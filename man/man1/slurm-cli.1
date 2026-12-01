@@ -84,7 +84,7 @@ List available profile fields for all resources, or for \fIRESOURCE\fR only.
 .SS Resource commands
 .TP
 .B show
-.RI ( get )
+.RI ( get ", " list ", " ls )
 List or inspect resources.
 .br
 Usage: \fBslurm\-cli show\fR \fIRESOURCE\fR [\fIFILTERS\fR] [\fIOPTIONS\fR]
@@ -230,8 +230,7 @@ Write the current Slurm configuration to a file.
 .B autocomplete
 Print the Bash autocomplete function (source in your shell rc).
 .TP
-.B list\-resources
-.RI ( ls ", " list )
+.B resources
 List all available resource types.
 .TP
 .B help

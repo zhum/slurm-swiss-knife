@@ -231,7 +231,7 @@ class PrefixMatcher:
 
 # Pre-defined command configuration
 COMMANDS = {
-    "show": {"aliases": ["get"], "description": "Show/list resources"},
+    "show": {"aliases": ["get", "list", "ls"], "description": "Show/list resources"},
     "create": {
         "aliases": ["new", "add"],
         "description": "Create new resources",
@@ -244,8 +244,8 @@ COMMANDS = {
         "aliases": ["remove", "rm"],
         "description": "Delete resources",
     },
-    "list-resources": {
-        "aliases": ["ls", "list"],
+    "resources": {
+        "aliases": [],
         "description": "List available resources",
     },
     "autocomplete": {

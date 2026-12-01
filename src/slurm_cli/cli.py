@@ -932,7 +932,7 @@ def register_commands() -> None:
     main.add_command(update, name="update")
     main.add_command(create, name="create")
     main.add_command(delete, name="delete")
-    main.add_command(list_resources, name="list-resources")
+    main.add_command(list_resources, name="resources")
     main.add_command(autocomplete, name="autocomplete")
     main.add_command(help, name="help")
     main.add_command(version, name="version")
@@ -963,11 +963,11 @@ def register_commands() -> None:
     main.add_command(suspend, name="suspend")
 
     # Modify help text to show aliases inline
-    show.help = "Show information about Slurm resources (aliases: get)"
+    show.help = "Show information about Slurm resources (aliases: get, list, ls)"
     update.help = "Update Slurm resource fields " "(aliases: edit, change, modify)"
     create.help = "Create Slurm resources (aliases: new, add)"
     delete.help = "Delete Slurm resources (aliases: remove, rm)"
-    list_resources.help = "List available Slurm resources (aliases: ls)"
+    list_resources.help = "List available Slurm resource types"
     version.help = "Show slurm-cli and slurmctld version (aliases: ver)"
     reconfigure.help = "Reconfigure slurmctld (aliases: reconf, confreload)"
     ping.help = "Ping slurmctld"
@@ -1099,7 +1099,7 @@ def show(
     if not canonical_resource:
         console.print(
             f"[red]Unknown resource: {resource}[/red]\n"
-            "Use 'slurm-cli list-resources' to see available resources."
+            "Use 'slurm-cli resources' to see available resources."
         )
         return
     # Check for --profile-str=help
@@ -2819,7 +2819,7 @@ _slurm_cli_initialize_autocomplete() {{
             COMPREPLY=($(compgen -W "--dry-run -v --verbose -h --help" -- "$cur"))
             return
             ;;
-        autocomplete|help|list-resources)
+        autocomplete|help|resources)
             # These commands take -h/--help option
             COMPREPLY=($(compgen -W "-h --help" -- "$cur"))
             return
@@ -2987,7 +2987,7 @@ complete -o default -o bashdefault -o nosort -F _slurm_cli_initialize_autocomple
     return
 
 
-# list-resources command
+# resources command
 @click.command(context_settings=CONTEXT_SETTINGS)
 @common_options
 @click.pass_context
@@ -3002,7 +3002,7 @@ def list_resources(
     **kwargs,
 ) -> None:
     """List all available resource types and their fields
-    (aliases: list, ls, l)."""
+    ."""
     zebra = get_zebra(ctx, zebra)
     table = Table(
         title="Available Slurm Resources",

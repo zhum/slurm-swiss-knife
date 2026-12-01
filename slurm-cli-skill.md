@@ -19,7 +19,7 @@ slurm-cli [global opts] <verb> <resource> [filters/args] [subcommand opts]
 - `delete` (remove, rm) — delete
 - `write_config` (wconf)
 
-Plus direct action commands (no resource arg needed): `drain`/`undrain`, `reboot`/`cancel-reboot`, `hold`/`release`, `requeue`, `suspend`, `top`, `reconfigure`, `ping`, `takeover`, `daemons`, `token`, `batch-script`, `list-resources`, `autocomplete`, `help`, `version`.
+Plus direct action commands (no resource arg needed): `drain`/`undrain`, `reboot`/`cancel-reboot`, `hold`/`release`, `requeue`, `suspend`, `top`, `reconfigure`, `ping`, `takeover`, `daemons`, `token`, `batch-script`, `resources`, `autocomplete`, `help`, `version`.
 
 Prefix-matching works: `sho par` → `show partitions`. When unsure of exact syntax for a resource, run `slurm-cli <verb> <resource> --help` rather than guessing.
 
@@ -78,5 +78,5 @@ Results are cached per-resource in `/tmp/slurm_cli_<resource>.json`, default tim
 - `-y/--yes` — skip confirmation prompts on mutating ops
 - `--dry-run` — preview without executing (also via `SLURM_CLI_DRYRUN=y` env var; `--no-dry-run` overrides)
 - `-v/--verbose` — debug filter resolution
-- `slurm-cli list-resources` — list all resource types
+- `slurm-cli resources` — list all resource types
 - `slurm-cli <verb> <resource> --help` — canonical per-resource examples

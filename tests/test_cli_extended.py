@@ -669,19 +669,19 @@ class TestCreateCommand:
 
 
 class TestListResourcesCommand:
-    """Tests for the list-resources command."""
+    """Tests for the resources command."""
 
     def test_list_resources(self, runner):
-        """Test list-resources command."""
+        """Test resources command."""
         register_commands()
-        result = runner.invoke(main, ["list-resources"])
+        result = runner.invoke(main, ["resources"])
         assert result.exit_code == 0
         assert "Resource" in result.output or "partitions" in result.output
 
     def test_list_resources_with_zebra(self, runner):
-        """Test list-resources with zebra option."""
+        """Test resources with zebra option."""
         register_commands()
-        result = runner.invoke(main, ["--zebra", "list-resources"])
+        result = runner.invoke(main, ["--zebra", "resources"])
         assert result.exit_code == 0
 
 
@@ -1096,12 +1096,12 @@ class TestDeleteCommand:
 
 
 class TestListResourcesCommand:
-    """Tests for list-resources command."""
+    """Tests for resources command."""
 
     def test_list_resources_basic(self, runner):
-        """Test list-resources command."""
+        """Test resources command."""
         register_commands()
-        result = runner.invoke(main, ["list-resources"])
+        result = runner.invoke(main, ["resources"])
         assert result.exit_code == 0
         # Should list resources
         assert (
@@ -1109,9 +1109,9 @@ class TestListResourcesCommand:
         )
 
     def test_list_resources_with_zebra(self, runner):
-        """Test list-resources with zebra option."""
+        """Test resources with zebra option."""
         register_commands()
-        result = runner.invoke(main, ["--zebra", "list-resources"])
+        result = runner.invoke(main, ["--zebra", "resources"])
         assert result.exit_code == 0
 
 
