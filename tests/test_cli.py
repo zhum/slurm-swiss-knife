@@ -2721,7 +2721,7 @@ def test_assoc_mgr_command(runner):
         assert result.exit_code == 0
         mock_run.assert_called_once()
         call_args = mock_run.call_args[0][0]
-        assert call_args == ["scontrol", "assoc_mgr"]
+        assert call_args == ["scontrol", "show", "assoc_mgr"]
 
 
 def test_assoc_mgr_command_with_users(runner):
@@ -2736,7 +2736,7 @@ def test_assoc_mgr_command_with_users(runner):
         result = runner.invoke(main, ["assoc_mgr", "users=john,jane"])
         assert result.exit_code == 0
         call_args = mock_run.call_args[0][0]
-        assert call_args == ["scontrol", "assoc_mgr", "users=john,jane"]
+        assert call_args == ["scontrol", "show", "assoc_mgr", "users=john,jane"]
 
 
 def test_assoc_mgr_command_with_accounts(runner):
@@ -2753,6 +2753,7 @@ def test_assoc_mgr_command_with_accounts(runner):
         call_args = mock_run.call_args[0][0]
         assert call_args == [
             "scontrol",
+            "show",
             "assoc_mgr",
             "accounts=physics,chemistry",
         ]
@@ -2770,7 +2771,7 @@ def test_assoc_mgr_command_with_qos(runner):
         result = runner.invoke(main, ["assoc_mgr", "qos=normal,high"])
         assert result.exit_code == 0
         call_args = mock_run.call_args[0][0]
-        assert call_args == ["scontrol", "assoc_mgr", "qos=normal,high"]
+        assert call_args == ["scontrol", "show", "assoc_mgr", "qos=normal,high"]
 
 
 def test_assoc_mgr_command_with_flags(runner):
@@ -2785,7 +2786,7 @@ def test_assoc_mgr_command_with_flags(runner):
         result = runner.invoke(main, ["assoc_mgr", "flags=users"])
         assert result.exit_code == 0
         call_args = mock_run.call_args[0][0]
-        assert call_args == ["scontrol", "assoc_mgr", "flags=users"]
+        assert call_args == ["scontrol", "show", "assoc_mgr", "flags=users"]
 
 
 def test_assoc_mgr_command_invalid_flags(runner):
@@ -2811,7 +2812,7 @@ def test_assoc_mgr_command_dry_run(runner):
     )
     assert result.exit_code == 0
     assert "DRY RUN" in result.output
-    assert "scontrol assoc_mgr users=john flags=users" in result.output
+    assert "scontrol show assoc_mgr users=john flags=users" in result.output
 
 
 def test_assoc_mgr_command_user_filter_account(runner):

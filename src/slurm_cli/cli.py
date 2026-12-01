@@ -3984,7 +3984,7 @@ def assoc_mgr(
       slurm-cli assoc_mgr qos=normal,high flags=qos
     """
     dry_run = get_dry_run(ctx) or dry_run
-    args = ["scontrol", "assoc_mgr"]
+    args = ["scontrol", "show", "assoc_mgr"]
 
     # Parse options
     for opt in options:

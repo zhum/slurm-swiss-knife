@@ -75,7 +75,7 @@ Handles cluster control. Supported subcommands:
 | `reboot [...]` | Mock reboot |
 | `cancel_reboot [...]` | Mock cancel-reboot |
 | `hold` / `release` / `top` / `requeue` / `suspend` / `uhold` | Mock job control |
-| `assoc_mgr [flags=...]` | Mock association manager (flags: users, assoc, qos) |
+| `show assoc_mgr [flags=...]` | Mock association manager (flags: users, assoc, qos) |
 | `setdebug LEVEL [nodes=...]` | Validates level; supports nodes= argument |
 | `setdebugflags +FLAG/-FLAG [nodes=...]` | Mock setdebugflags |
 | `schedloglevel [LEVEL]` | Mock schedloglevel |

@@ -189,7 +189,7 @@ elif [ "$1" = "suspend" ]; then
     # Mock suspend command
     echo "MOCK: scontrol $*"
     exit 0
-elif [ "$1" = "assoc_mgr" ]; then
+elif [ "$1" = "show" ] && [ "$2" = "assoc_mgr" ]; then
     # Mock assoc_mgr command
     echo "MOCK: scontrol $*"
     echo ""
@@ -296,7 +296,7 @@ elif [ "$1" = "setdebugflags" ]; then
 else
     # For other arguments, show usage or error
     echo "Usage: $0 show {nodes|partitions|reservations|config} [--json]" >&2
-    echo "       $0 {reconfigure|ping|takeover|write config|write batch_script|version|token|assoc_mgr}" >&2
+    echo "       $0 {reconfigure|ping|takeover|write config|write batch_script|version|token|show assoc_mgr}" >&2
     echo "       $0 setdebug {quiet|fatal|error|info|verbose|debug|debug2|debug3|debug4|debug5} [nodes=nodelist]" >&2
     echo "       $0 {burstbuffer|daemons|dwstat|topology}" >&2
     echo "This is a mock scontrol script for testing purposes." >&2
