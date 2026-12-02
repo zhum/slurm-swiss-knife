@@ -9,7 +9,7 @@ from rich.box import SIMPLE_HEAVY
 from rich.table import Table
 
 from .base_resource import BaseSlurmResource
-from .profiles import format_with_template, get_profile_config, sort_data
+from .profiles import format_rows, get_profile_config, sort_data
 from .utils import console
 
 
@@ -546,8 +546,8 @@ class Job(BaseSlurmResource):
                     print(delimiter.join(row))
             elif template:
                 # Template-based output
-                for job in jobs:
-                    console.print(format_with_template(template, job))
+                for output in format_rows(template, jobs):
+                    console.print(output)
             else:
                 # Pretty table output
                 table = Table(

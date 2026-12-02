@@ -9,7 +9,7 @@ from rich.table import Table
 
 from .base_resource import BaseSlurmResource
 from .profiles import (
-    format_with_template,
+    format_rows,
     get_profile_config,
     sort_data,
     sort_hierarchical_data,
@@ -461,10 +461,9 @@ _slurm_cli_accounts_autocomplete() {{
             else:  # pretty style
                 # If template is specified, use template-based output
                 if template:
-                    for account in accounts:
-                        output = format_with_template(
-                            template, account, resource="accounts"
-                        )
+                    for output in format_rows(
+                        template, accounts, resource="accounts"
+                    ):
                         console.print(output)
                 else:
                     # Create a rich table

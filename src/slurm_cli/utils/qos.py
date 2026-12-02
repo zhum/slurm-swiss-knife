@@ -8,7 +8,7 @@ from rich.box import SIMPLE_HEAVY
 from rich.table import Table
 
 from .base_resource import BaseSlurmResource
-from .profiles import format_with_template, get_profile_config, sort_data
+from .profiles import format_rows, get_profile_config, sort_data
 from .utils import console
 
 # QoS configuration options (sacctmgr field names)
@@ -392,11 +392,8 @@ class Qos(BaseSlurmResource):
                 console.print_json(json.dumps({"qos": qos_list}, indent=2))
             elif template_cfg and style == "pretty":
                 # Use template-based output
-                for qos in qos_list:
-                    prepared = cls._prepare_template_data(qos)
-                    output = format_with_template(
-                        template_cfg, prepared, resource="qos"
-                    )
+                prepared = [cls._prepare_template_data(q) for q in qos_list]
+                for output in format_rows(template_cfg, prepared, resource="qos"):
                     console.print(output)
             elif style in ["csv", "pretty"]:
                 # Column definitions (used by both CSV and pretty styles)

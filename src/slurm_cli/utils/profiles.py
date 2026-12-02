@@ -39,7 +39,7 @@ Template syntax:
 import os
 import re
 from pathlib import Path
-from typing import Any, Callable, Dict, List, Optional, Tuple, Union
+from typing import Any, Callable, Dict, Iterable, List, Optional, Tuple, Union
 
 # Profile file locations (in order of precedence, later overrides earlier)
 PROFILE_FILES = [
@@ -951,11 +951,16 @@ def is_field_empty(
     return False
 
 
+# {field} or {field:[-+=]N[!][+]}
+FIELD_PATTERN = re.compile(r"\{(\w+)(?::([-+=]?)(\d+)(!?)(\+?))?\}")
+
+
 def format_with_template(
     template: str,
     data: Dict[str, Any],
     value_formatter: Optional[Callable[[str, Any], str]] = None,
     resource: Optional[str] = None,
+    min_widths: Optional[Dict[str, int]] = None,
 ) -> str:
     """Format data using a template string.
 
@@ -967,6 +972,11 @@ def format_with_template(
 
     Template syntax:
         {field}           - replaced with field value
+        {field:WIDTH}     - padded to WIDTH; WIDTH = [-|+|=]N[!][+]
+                            '-' left (default), '+' right, '=' center;
+                            '!' truncates longer values;
+                            '+' postfix: N is a minimum, the actual width is
+                            the max over all rows (see format_rows)
         {?field TEXT}     - show TEXT only if field is not empty
                             TEXT can contain {field} placeholders
 
@@ -996,10 +1006,7 @@ def format_with_template(
     result = conditional_pattern.sub(replace_conditional, result)
 
     # Now process regular {field} placeholders
-    field_pattern = re.compile(r"\{(\w+)\}")
-
-    def replace_field(match: re.Match) -> str:
-        field = match.group(1)
+    def render(field: str) -> str:
         value = data.get(field)
 
         if value is None:
@@ -1022,7 +1029,34 @@ def format_with_template(
 
         return str(value) if value != "" else "-"
 
-    return field_pattern.sub(replace_field, result)
+    def replace_field(match: re.Match) -> str:
+        text = render(match.group(1))
+        if match.group(3) is None:
+            return text
+        align, width = match.group(2), int(match.group(3))
+        if match.group(5):  # minimum width: widest value over all rows
+            if min_widths is not None:
+                key = match.group(0)
+                min_widths[key] = max(min_widths.get(key, width), len(text))
+                width = min_widths[key]
+            width = max(width, len(text))
+        elif match.group(4):
+            text = text[:width]
+        return {"+": text.rjust, "=": text.center}.get(align, text.ljust)(width)
+
+    return FIELD_PATTERN.sub(replace_field, result)
+
+
+def format_rows(template: str, rows: Iterable[Dict[str, Any]], **kwargs) -> List[str]:
+    """Format every row; '+'-postfix widths ({f:10+}) are shared by all rows."""
+    rows = list(rows)
+    widths: Dict[str, int] = {}
+    for row in rows:  # first pass only collects widths
+        format_with_template(template, row, min_widths=widths, **kwargs)
+    return [
+        format_with_template(template, row, min_widths=widths, **kwargs)
+        for row in rows
+    ]
 
 
 def extract_fields_from_template(template: str) -> List[str]:
@@ -1035,10 +1069,8 @@ def extract_fields_from_template(template: str) -> List[str]:
         List of field names found in the template
     """
     # Match both regular {field} and conditional {?field ...}
-    pattern = re.compile(r"\{(\w+)\}|\{\?(\w+)\s+")
-    matches = pattern.findall(template)
-    # Flatten and filter empty strings
-    return [m[0] or m[1] for m in matches if m[0] or m[1]]
+    pattern = re.compile(r"\{(\w+)(?::[-+=]?\d+!?\+?)?\}|\{\?(\w+)\s+")
+    return [m[0] or m[1] for m in pattern.findall(template)]
 
 
 def _get_resource_fields() -> Dict[str, Dict[str, str]]:
@@ -1130,9 +1162,13 @@ def show_profile_help(resource: str) -> bool:
     print()
     print("Template syntax:")
     print("  {field}           - Show field value")
+    print("  {field:WIDTH}     - Pad field; WIDTH=[-|+|=]N[!][+] (see below)")
     print("  {?field TEXT}     - Show TEXT only if field is not empty")
     print("  [color]...[/]     - Rich markup for colors")
     print("  \\n                - Newline")
+    print("WIDTH: prefix - left (default), + right, = center; N is the width;")
+    print("  postfix ! truncates longer values; postfix + makes N a minimum")
+    print("  (actual width = widest value over all rows). Example: {name:-12+}")
     print()
     print("Example:")
     print('  --profile-str "[cyan]{name}[/] - description"')
@@ -1165,6 +1201,7 @@ def show_all_profile_fields() -> None:
     print("  field-              - Sort descending by field")
     print("\nTemplate syntax:")
     print("  {field}             - Show field value")
+    print("  {field:WIDTH}       - Pad field; WIDTH=[-|+|=]N[!][+]")
     print("  {?field TEXT}       - Show TEXT only if field is not empty")
     print("  [color]...[/]       - Rich markup for colors")
     print("  \\n                  - Newline")

@@ -9,6 +9,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- Optional width in output templates: `{field:WIDTH}` (`-`/`+`/`=` alignment,
+  `!` truncation, `+` minimum width across all rows)
 - **`burstbuffer` command** — Show burst buffer configuration via `scontrol burstbuffer`
 - **`daemons` command** — Show running Slurm daemons via `scontrol daemons`
 - **`dwstat` command** — Show DataWarp burst buffer status via `scontrol dwstat`

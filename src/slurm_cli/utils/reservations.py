@@ -8,7 +8,7 @@ from typing import Any, Dict, Optional, Union
 from rich.markup import escape
 
 from .base_resource import BaseSlurmResource
-from .profiles import format_with_template, get_profile_config, sort_data
+from .profiles import format_rows, format_with_template, get_profile_config, sort_data
 
 # from .resources import Resource
 from .utils import console
@@ -307,11 +307,12 @@ class Reservation(BaseSlurmResource):
                     )
                     console.print(output)
                 else:
-                    for res_name, res_data in data.items():
-                        prepared = cls._prepare_template_data(res_name, res_data)
-                        output = format_with_template(
-                            template, prepared, resource="reservations"
-                        )
+                    prepared = [
+                        cls._prepare_template_data(n, d) for n, d in data.items()
+                    ]
+                    for output in format_rows(
+                        template, prepared, resource="reservations"
+                    ):
                         console.print(output)
             else:  # default pretty style
                 if name:

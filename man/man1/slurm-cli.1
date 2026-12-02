@@ -334,6 +334,8 @@ RESOURCE.styles.col2 = COLOR STYLE
 
 # Template-based format (free-form output)
 # Use {field} for field values, Rich markup for colors, \\n for newlines
+# Use {field:WIDTH} to pad: WIDTH=[-|+|=]N[!][+] (left/right/center, ! truncate,
+# + minimum width = widest value over all rows)
 # Use {?field STRING} to conditionally include text only if field is non-empty
 RESOURCE.template = TEMPLATE_STRING
 .EE

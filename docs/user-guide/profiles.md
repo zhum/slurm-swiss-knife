@@ -91,6 +91,21 @@ Use Rich markup for formatted output:
 --profile-str='users.template={name}\n  Admin: {adminlevel}\n  Account: {default.account}'
 ```
 
+#### Field width
+
+`{field:WIDTH}` pads a field so template output lines up. `WIDTH` is
+`[-|+|=]N[!][+]`:
+
+| Part | Meaning |
+|------|---------|
+| `-N` / `+N` / `=N` | Left (default), right or center alignment in `N` characters |
+| `N!` | Truncate values longer than `N` (otherwise the field expands) |
+| `N+` | `N` is a minimum; the width becomes the widest value over all rows |
+
+```bash
+--profile-str='users.template={name:-12+} {default_account:+8!}'
+```
+
 ### Styles
 
 Apply Rich styles to columns:

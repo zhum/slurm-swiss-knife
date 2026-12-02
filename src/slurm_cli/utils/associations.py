@@ -11,7 +11,7 @@ from rich.table import Table
 
 from .base_resource import BaseSlurmResource
 from .profiles import (
-    format_with_template,
+    format_rows,
     get_profile_config,
     sort_data,
     sort_hierarchical_data,
@@ -619,10 +619,9 @@ _slurm_cli_associations_autocomplete() {{
             else:  # pretty style
                 # If template is specified, use template-based output
                 if template:
-                    for assoc in associations:
-                        output = format_with_template(
-                            template, assoc, resource="associations"
-                        )
+                    for output in format_rows(
+                        template, associations, resource="associations"
+                    ):
                         console.print(output)
                 else:
                     # Create a rich table

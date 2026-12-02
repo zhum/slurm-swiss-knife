@@ -9,7 +9,7 @@ from rich.markup import escape
 from rich.table import Table
 
 from .base_resource import BaseSlurmResource
-from .profiles import format_with_template, get_profile_config, sort_data
+from .profiles import format_rows, get_profile_config, sort_data
 from .utils import console
 
 
@@ -416,12 +416,10 @@ _slurm_cli_nodes_autocomplete() {{
             elif template_cfg and style == "pretty":
                 # Use template-based output (e.g., oneline profile)
                 nodes_to_show = {name: data[name]} if name and name in data else data
-                for node_name, node_data in sorted(nodes_to_show.items()):
-                    # Prepare data with name included
-                    prepared = {"name": node_name, **node_data}
-                    output = format_with_template(
-                        template_cfg, prepared, resource="nodes"
-                    )
+                prepared = [
+                    {"name": n, **d} for n, d in sorted(nodes_to_show.items())
+                ]
+                for output in format_rows(template_cfg, prepared, resource="nodes"):
                     console.print(output)
             elif columns_cfg and columns_cfg != "*" and style == "pretty":
                 # Use column-based table output (e.g., compact, minimal)

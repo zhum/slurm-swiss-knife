@@ -1122,3 +1122,24 @@ class TestSortHierarchicalData:
         data = [{"account": "root", "_depth": 0}]
         result = sort_hierarchical_data(data, None, ascending=True)
         assert result == data
+
+
+class TestTemplateWidth:
+    """Tests for {field:WIDTH} formatting."""
+
+    def test_align_and_truncate(self):
+        d = {"n": "abcdef"}
+        assert format_with_template("[{n:-8}]", d) == "[abcdef  ]"
+        assert format_with_template("[{n:+8}]", d) == "[  abcdef]"
+        assert format_with_template("[{n:=8}]", d) == "[ abcdef ]"
+        assert format_with_template("[{n:4}]", d) == "[abcdef]"
+        assert format_with_template("[{n:4!}]", d) == "[abcd]"
+
+    def test_min_width_over_rows(self):
+        from slurm_cli.utils.profiles import format_rows
+
+        out = format_rows("{n:2+}|", [{"n": "a"}, {"n": "abcd"}])
+        assert out == ["a   |", "abcd|"]
+
+    def test_extract_fields(self):
+        assert extract_fields_from_template("{a:+5!} {b:3+}") == ["a", "b"]
