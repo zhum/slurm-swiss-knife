@@ -1,6 +1,6 @@
 [tool.poetry]
 name = "slurm-cli"
-version = "1.0.3"
+version = "1.0.4"
 description = "A CLI tool for Slurm cluster management with autocomplete functionality"
 authors = ["Sergey Zhumatiy <szhumatiy@gmail.com>"]
 maintainers = ["Sergey Zhumatiy <szhumatiy@gmail.com>"]
