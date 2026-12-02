@@ -21,7 +21,6 @@ Note: This requires Click's completion support
 which is available in Click 8.0+.
 """
 
-import importlib.metadata
 import json
 import os
 import subprocess
@@ -33,6 +32,7 @@ from fast_autocomplete import AutoComplete  # pyright: ignore
 from rich.box import SIMPLE_HEAVY  # pyright: ignore[reportMissingImports]
 from rich.table import Table  # pyright: ignore[reportMissingImports]
 
+from . import __version__
 from .utils.accounts import Account
 from .utils.associations import Association
 from .utils.autocomplete_helpers import get_common_autocomplete_functions
@@ -3050,7 +3050,7 @@ def list_resources(
 @click.option("--verbose", "-v", is_flag=True, help="Enable verbose output")
 def version(verbose: bool = False) -> None:
     """Show version information."""
-    _version = importlib.metadata.version("slurm-cli")
+    _version = __version__
     console.print(f"[bold blue]slurm-cli:[/] Slurm CLI v{_version}")
     console.print("A CLI tool for Slurm cluster management")
 
