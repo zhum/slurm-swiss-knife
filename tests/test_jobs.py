@@ -639,3 +639,25 @@ class TestJobInheritance:
         assert hasattr(Job, "update")
         assert hasattr(Job, "delete")
         assert hasattr(Job, "show")
+
+
+def test_show_filter_keeps_completed_jobs():
+    """get jobs user=X must use scontrol data (squeue hides COMPLETED jobs)."""
+    from unittest.mock import patch
+
+    from click.testing import CliRunner
+
+    from slurm_cli.cli import main, register_commands
+
+    register_commands()
+    jobs = [
+        {"job_id": 1, "user_name": "bob", "job_state": ["COMPLETED"], "partition": "batch"},
+        {"job_id": 2, "user_name": "bobby", "job_state": ["RUNNING"], "partition": "batch"},
+    ]
+    with patch("slurm_cli.utils.resources.Resource.cached_resource",
+               return_value={"jobs": jobs}), \
+         patch("slurm_cli.utils.job_filter.subprocess.run") as squeue:
+        r = CliRunner().invoke(main, ["--csv", "show", "jobs", "user=bob", "state=completed"])
+        assert r.exit_code == 0, r.output
+        assert "No jobs" not in r.output and "bobby" not in r.output and "bob" in r.output
+        squeue.assert_not_called()

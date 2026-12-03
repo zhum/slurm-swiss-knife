@@ -1410,7 +1410,22 @@ def show(
         # Jobs support job filters
         if field:
             has_filters = any(is_job_filter(f) for f in field)
-            if has_filters:
+            simple = {"user", "account", "partition", "state", "name"}
+            if has_filters and all(
+                f.partition("=")[0].lower() in simple and "=" in f for f in field
+            ):
+                # One table from scontrol data; unlike squeue it keeps
+                # completed jobs that are still known to slurmctld
+                Job.show(
+                    field=" ".join(field),
+                    style=style,
+                    force_cache_update=force_update,
+                    delimiter=delimiter,
+                    zebra=zebra,
+                    profile=profile,
+                    profile_str=profile_str,
+                )
+            elif has_filters:
                 resolved_jobs, _ = resolve_job_ids(list(field), verbose)
                 if not resolved_jobs:
                     console.print("[yellow]No jobs matched filters[/yellow]")

@@ -3479,3 +3479,22 @@ def test_bbstat_command_no_dry_run_overrides_global(runner):
         assert result.exit_code == 0
         assert "DRY RUN" not in result.output
         mock_run.assert_called_once()
+
+
+def test_autocomplete_value_after_bare_equals():
+    """'user=<TAB>' makes '=' its own word; completions must not repeat 'user='."""
+    import shutil
+    import subprocess
+
+    from slurm_cli.utils.autocomplete_helpers import get_common_autocomplete_functions
+
+    if not shutil.which("bash"):
+        return
+    script = get_common_autocomplete_functions() + """
+COMP_WORDS=(slurm-cli get jobs user =); COMP_CWORD=4
+_slurm_complete_value "alice bob" user "" "="; echo "${COMPREPLY[*]}"
+COMP_WORDS=(slurm-cli get jobs user=); COMP_CWORD=3
+_slurm_complete_value "alice bob" user "" "user="; echo "${COMPREPLY[*]}"
+"""
+    out = subprocess.run(["bash", "-c", script], capture_output=True, text=True).stdout
+    assert out.splitlines()[-2:] == ["alice bob", "user=alice user=bob"]

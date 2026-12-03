@@ -431,22 +431,24 @@ class Job(BaseSlurmResource):
                 result = [j for j in result if str(j.get("job_id", "")) == value]
             elif key_lower == "user":
                 result = [
-                    j for j in result if value_lower in j.get("user_name", "").lower()
+                    j for j in result if value_lower == j.get("user_name", "").lower()
                 ]
             elif key_lower == "account":
                 result = [
-                    j for j in result if value_lower in j.get("account", "").lower()
+                    j for j in result if value_lower == j.get("account", "").lower()
                 ]
             elif key_lower == "partition":
                 result = [
-                    j for j in result if value_lower in j.get("partition", "").lower()
+                    j
+                    for j in result
+                    if value_lower in j.get("partition", "").lower().split(",")
                 ]
             elif key_lower == "state":
                 result = [
                     j for j in result if value_lower in j.get("job_state", "").lower()
                 ]
             elif key_lower == "name":
-                result = [j for j in result if value_lower in j.get("name", "").lower()]
+                result = [j for j in result if value_lower == j.get("name", "").lower()]
             elif key_lower == "nodes":
                 result = [
                     j for j in result if value_lower in j.get("nodes", "").lower()

@@ -125,8 +125,14 @@ _slurm_parse_keyval_ext() {{
     _val=""
     _op=""
 
+    # "key=<TAB>": bash makes the operator its own word, key is the previous word
+    if [[ $cur == "=" ]]; then
+        _key="${{prev,,}}"
+        _key="${{_key%[-+]}}"
+        _op="="
+        return 0
     # Check cur for key+=val, key-=val, or key=val
-    if [[ $cur == *[-+]=* ]] || [[ $cur == *=* ]]; then
+    elif [[ $cur == *[-+]=* ]] || [[ $cur == *=* ]]; then
         _key="${{cur%%[-+]*=*}}"
         _key="${{_key%%=*}}"
         _key="${{_key,,}}"
@@ -167,8 +173,9 @@ _slurm_complete_value() {{
     COMPREPLY=($(compgen -W "$words" -- "$val"))
 
     # Only add key+op prefix when cur contains = (bash didn't split)
-    # If bash split on =, the key= is already on command line
-    if [[ $cur == *=* && ${{#COMPREPLY[@]}} -gt 0 ]]; then
+    # If bash split on =, the key= is already on command line; a cur that is
+    # just an operator ("key=<TAB>" makes "=" its own word) is such a case
+    if [[ $cur == *=* && $cur != [-+]=  && $cur != "=" && ${{#COMPREPLY[@]}} -gt 0 ]]; then
         COMPREPLY=("${{COMPREPLY[@]/#/$key$op}}")
     fi
 }}
