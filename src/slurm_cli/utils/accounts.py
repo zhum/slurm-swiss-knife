@@ -10,6 +10,7 @@ from rich.table import Table
 from .base_resource import BaseSlurmResource
 from .profiles import (
     format_rows,
+    header_kwargs,
     get_profile_config,
     sort_data,
     sort_hierarchical_data,
@@ -462,7 +463,10 @@ _slurm_cli_accounts_autocomplete() {{
                 # If template is specified, use template-based output
                 if template:
                     for output in format_rows(
-                        template, accounts, resource="accounts"
+                        template,
+                        accounts,
+                        resource="accounts",
+                        **header_kwargs(profile, "accounts", profile_str),
                     ):
                         console.print(output)
                 else:

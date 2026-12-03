@@ -19,7 +19,7 @@ slurm-cli [global opts] <verb> <resource> [filters/args] [subcommand opts]
 - `delete` (remove, rm) — delete
 - `write_config` (wconf)
 
-Plus direct action commands (no resource arg needed): `drain`/`undrain`, `reboot`/`cancel-reboot`, `hold`/`release`, `requeue`, `suspend`, `top`, `reconfigure`, `ping`, `takeover`, `daemons`, `token`, `batch-script`, `resources`, `autocomplete`, `help`, `version`.
+Plus direct action commands (no resource arg needed): `drain`/`undrain`, `reboot`/`cancel-reboot`, `hold`/`release`, `requeue`, `suspend`, `top`, `reconfigure`, `ping`, `takeover`, `daemons`, `pstats` (partition stats: node/job state counts, users, CPU/GPU usage; `-U` per-user, `-o help` for fields), `token`, `batch-script`, `resources`, `autocomplete`, `help`, `version`.
 
 Prefix-matching works: `sho par` → `show partitions`. When unsure of exact syntax for a resource, run `slurm-cli <verb> <resource> --help` rather than guessing.
 

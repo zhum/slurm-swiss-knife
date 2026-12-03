@@ -225,7 +225,21 @@ Usage: \fBslurm\-cli batch\-script\fR \fIJOBID\fR
 .B write\-config
 .RI ( wconf )
 Write the current Slurm configuration to a file.
-.SS Utility commands
+.SS Statistics
+.TP
+.B pstats
+Partition statistics (data is always fetched live).
+.br
+Usage: \fBslurm\-cli pstats\fR [\fIPARTITION\fR ...] [\fIOPTIONS\fR]
+.br
+Per partition: node counts by group (idle, mixed, alloc, drain, down, other),
+jobs running/pending/other, distinct users and accounts per job state group,
+and CPU/GPU/memory used, total and free.
+.br
+Options: \fB\-u\fR (per-user job tables), \fB\-a\fR (per-account tables),
+\fB\-s\fR (raw node/job states), \fB\-U\fR, \fB\-\-by\-user\fR (one row per user;
+one row per partition and user when the format uses a \fIpartition\fR field),
+\fB\-o\fR \fISTR\fR (format; \fB\-o help\fR lists fields), \fB\-\-json\fR, \fB\-\-csv\fR.
 .TP
 .B autocomplete
 Print the Bash autocomplete function (source in your shell rc).
@@ -335,7 +349,10 @@ RESOURCE.styles.col2 = COLOR STYLE
 # Template-based format (free-form output)
 # Use {field} for field values, Rich markup for colors, \\n for newlines
 # Use {field:WIDTH} to pad: WIDTH=[-|+|=]N[!][+] (left/right/center, ! truncate,
-# + minimum width = widest value over all rows)
+# + minimum width = widest value over all rows; {field::} = {field:0+},
+# alignment as {field::+} or {field:+:})
+# Header line for templates: --header=full|short|trunc, -H, --no-header,
+# RESOURCE.header=MODE, RESOURCE.titles.FIELD=Full|Short, SLURM_CLI_HEADER
 # Use {?field STRING} to conditionally include text only if field is non-empty
 RESOURCE.template = TEMPLATE_STRING
 .EE

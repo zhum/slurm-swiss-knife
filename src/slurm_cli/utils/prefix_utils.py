@@ -326,6 +326,10 @@ COMMANDS = {
         "description": "Show network topology information",
     },
     "suspend": {"aliases": [], "description": "Suspend jobs"},
+    "pstats": {
+        "aliases": [],
+        "description": "Show partition statistics: nodes, jobs, users, resources",
+    },
 }
 
 # Pre-defined resource configuration with help info

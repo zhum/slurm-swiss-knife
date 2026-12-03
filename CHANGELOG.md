@@ -5,6 +5,30 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.1.0] - 2026-12-03
+
+### Added
+
+- **`pstats` command** — per-partition statistics, like `sinfo` but richer:
+  - node counts by group (idle/mixed/alloc/drain/down/other);
+  - jobs running/pending/other, and how many distinct users and accounts have jobs in each group;
+  - CPU/GPU/memory used/total/free (idle capacity of drained/down nodes is not counted as free).
+  - `--users`/`--accounts` add per-user/account job tables, `--states` adds raw node/job states,
+    `--by-user` (`-U`) is a user-centric view (one row per user, or per partition+user pair when
+    the format uses a `partition` field).
+  - `-o/--format` selects columns/templates (`pstats.columns=...`); `-o help` lists the fields.
+  - `--json`/`--csv` for scripting; optional partition names restrict the output.
+- Header line for custom templates: `--header=full|short|trunc`, `-H`, `--no-header`,
+  `RESOURCE.header=MODE`, `RESOURCE.titles.FIELD=Full|Short`, `SLURM_CLI_HEADER`. Works for all
+  resources via `format_rows`; for `pstats` it also sets table/CSV titles. Short titles are curated for known fields and generated for the rest
+- Optional width in output templates: `{field:WIDTH}` (`-`/`+`/`=` alignment, `!` truncation,
+  `+` minimum width across all rows); `{field::}` is a shortcut for `{field:0+}` (alignment as
+  `{field::+}` or `{field:+:}`)
+
+### Fixed
+
+- Inline profile strings: `;` followed by a setting with several dots (`res.styles.field=...`) now starts a new setting
+
 ## [1.0.5] - 2026-12-02
 
 ### Added

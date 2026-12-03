@@ -12,6 +12,7 @@ from rich.table import Table
 from .base_resource import BaseSlurmResource
 from .profiles import (
     format_rows,
+    header_kwargs,
     get_profile_config,
     sort_data,
     sort_hierarchical_data,
@@ -620,7 +621,10 @@ _slurm_cli_associations_autocomplete() {{
                 # If template is specified, use template-based output
                 if template:
                     for output in format_rows(
-                        template, associations, resource="associations"
+                        template,
+                        associations,
+                        resource="associations",
+                        **header_kwargs(profile, "associations", profile_str),
                     ):
                         console.print(output)
                 else:

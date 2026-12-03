@@ -101,10 +101,56 @@ Use Rich markup for formatted output:
 | `-N` / `+N` / `=N` | Left (default), right or center alignment in `N` characters |
 | `N!` | Truncate values longer than `N` (otherwise the field expands) |
 | `N+` | `N` is a minimum; the width becomes the widest value over all rows |
+| `::` | Shortcut for `0+`: width of the widest value. Alignment goes after (`::+`) or between (`:+:`) |
 
 ```bash
 --profile-str='users.template={name:-12+} {default_account:+8!}'
+
+# Auto width, right-aligned account
+--profile-str='users.template={name::} {default_account::+}'
 ```
+
+#### Header line
+
+Templates print no header by default. Ask for one on the command line, in a profile or
+in the environment:
+
+| Setting | Effect |
+|---------|--------|
+| `--header=MODE` | `full`, `short`, `trunc` or `none` |
+| `-H` | Same as `--header=full` |
+| `--no-header` | Same as `--header=none` |
+| `resource.header=MODE` | In an inline string or profile file |
+| `resource.titles.FIELD=Full\|Short` | Override a title (`Full` alone sets only the full title) |
+| `SLURM_CLI_HEADER=MODE` | Environment default |
+
+Precedence: command line, inline string, profile file, environment.
+
+| Mode | Titles | Column width |
+|------|--------|--------------|
+| `full` | `State`, `Nodes Idle` | A title widens its column |
+| `short` | `STAT`, `NOID` | A title widens its column |
+| `trunc` | Full titles | Titles do not widen: cut to the width of the field |
+
+```bash
+slurm-cli pstats -H -o '{name::} {state::} {nodes_idle::+} {cpu_free::+}'
+slurm-cli show nodes --header=short -o '{name::} {state::}'
+slurm-cli pstats --header=trunc -o '{name:-8} {state:-3}'
+slurm-cli show nodes -o 'nodes.header=full;nodes.titles.name=Host|H;{name::}'
+```
+
+How it works:
+
+- Fields get automatic width, so titles line up: `{f}` acts as `{f::}` and `{f:N}` as `{f:N+}`.
+  A field with `!` keeps its fixed width and its title is cut to it.
+- Literal text between fields is blank in the header; `{?field ...}` blocks are skipped.
+- No header is printed for multi-line templates or when there is nothing to show.
+- Titles are the field name with spaces (`nodes_idle` is `Nodes Idle`, `TotalCPUs` is
+  `Total CPUs`). Built-in short titles are curated for the known fields (`job_id` is `JOBID`,
+  `grp_tres` is `GRPTR`, ...; see `src/slurm_cli/utils/titles.py`); other fields get the first 4
+  letters of a one-word name, or the first 2 letters of each word (`nodes_idle` is `NOID`).
+  Profiles can override both with `RESOURCE.titles.FIELD=Full|Short`.
+- For `pstats` the header mode also applies to tables and CSV (default there: `full`).
 
 ### Styles
 
@@ -189,6 +235,42 @@ jobs.columns=job_id-,user_name,partition,job_state
 | `memory` | Total memory |
 | `timelimit` | Default time limit |
 | `maxtime` | Maximum time limit |
+
+### Partition statistics (pstats)
+
+Resource name: `pstats` (e.g. `-o 'pstats.columns=name,cpu_free'`; a bare list or
+template is applied to `pstats` automatically). Default columns: `name`, `state`,
+`nodes`, `nodes_*`, `cpu`, `cpu_free`, `gpu`, `gpu_free`, `mem`, `mem_free`, `jobs_*`.
+
+| Field | Description |
+|-------|-------------|
+| `name` | Partition name (user name with `--by-user`) |
+| `state`, `max_time` | Partition state and time limit |
+| `nodes` | Total nodes |
+| `nodes_idle`, `nodes_mixed`, `nodes_alloc`, `nodes_drain`, `nodes_down`, `nodes_other` | Nodes per state group |
+| `cpu`, `gpu`, `mem` | `used/total` (memory in GiB) |
+| `cpu_used`, `cpu_total`, `cpu_free` | CPUs in use / total / free |
+| `gpu_used`, `gpu_total`, `gpu_free` | GPUs in use / total / free |
+| `mem_used`, `mem_total`, `mem_free` | Memory GiB in use / total / free |
+| `jobs_running`, `jobs_pending`, `jobs_other` | Jobs per state group |
+| `users_total`, `users_running`, `users_pending`, `users_other` | Distinct users with jobs (any / running / pending / other) |
+| `accounts_total`, `accounts_running`, `accounts_pending`, `accounts_other` | Same for accounts |
+
+Free resources exclude idle capacity of drained and down nodes.
+
+Additional fields with `--by-user` (`name`, `jobs_*`, `cpu_used` and `gpu_used` also apply):
+
+| Field | Description |
+|-------|-------------|
+| `partition` | Using it gives one row per partition+user pair |
+| `jobs` | Jobs as `running/pending/total` |
+| `jobs_total` | All jobs |
+| `nodes_running` | Distinct nodes used by running jobs |
+| `nodes_pending` | Nodes requested by pending jobs (summed per job) |
+| `cpus_running`, `cpus_pending` | CPUs of running / requested by pending jobs |
+| `gpus_running`, `gpus_pending` | GPUs of running / requested by pending jobs |
+| `partitions` | `partition:run/pend/other` for every partition |
+| *(partition name)* | `run/pend/other` for that partition |
 
 ### Nodes
 

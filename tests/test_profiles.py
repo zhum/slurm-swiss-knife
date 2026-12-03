@@ -1143,3 +1143,93 @@ class TestTemplateWidth:
 
     def test_extract_fields(self):
         assert extract_fields_from_template("{a:+5!} {b:3+}") == ["a", "b"]
+
+
+class TestAutoWidth:
+    def test_double_colon(self):
+        from slurm_cli.utils.profiles import format_rows
+
+        rows = [{"n": "a"}, {"n": "abcd"}]
+        assert format_rows("[{n::}]", rows) == ["[a   ]", "[abcd]"]
+        assert format_rows("[{n::+}]", rows) == ["[   a]", "[abcd]"]
+        assert format_rows("[{n:=:}]", rows) == ["[ a  ]", "[abcd]"]
+        assert format_rows("[{n:-:}]", rows) == ["[a   ]", "[abcd]"]
+        assert extract_fields_from_template("{a::} {b:+:} {c::=}") == ["a", "b", "c"]
+
+
+class TestHeader:
+    ROWS = [{"name": "a", "state": "UP", "nodes_idle": 7}, {"name": "bbbb", "state": "DOWN", "nodes_idle": 12}]
+
+    def test_titles(self):
+        from slurm_cli.utils.profiles import auto_title, column_title
+
+        assert auto_title("nodes_idle") == "Nodes Idle"
+        assert auto_title("nodes_idle", True) == "NOID"
+        assert auto_title("TotalCPUs") == "Total CPUs"
+        assert auto_title("state", True) == "STAT"
+        assert auto_title("cpu", True) == "CPU"
+        assert column_title("state", "full", {"state": "Status|ST"}) == "Status"
+        assert column_title("state", "short", {"state": "Status|ST"}) == "ST"
+
+    def test_no_header_by_default(self):
+        from slurm_cli.utils.profiles import format_rows
+
+        assert len(format_rows("{name::}", self.ROWS)) == 2
+        assert len(format_rows("{name::}", self.ROWS, header="none")) == 2
+
+    def test_full_short_trunc(self):
+        from slurm_cli.utils.profiles import format_rows
+
+        t = "{name} {state:+6} [cyan]{nodes_idle:+3}[/]"
+        out = format_rows(t, self.ROWS, header="full")
+        assert out[0] == "[bold]Name  State Nodes Idle[/bold]"
+        assert out[1] == "a        UP [cyan]         7[/]"
+        short = format_rows(t, self.ROWS, header="short")
+        assert short[0] == "[bold]NAME   STAT NOID[/bold]"
+        trunc = format_rows(t, self.ROWS, header="trunc")
+        assert trunc[0] == "[bold]Name  State Nod[/bold]"
+
+    def test_literals_blanked_and_bang_truncates(self):
+        from slurm_cli.utils.profiles import format_rows
+
+        out = format_rows("x={name:-3!} y={state::}", self.ROWS, header="full")
+        assert out[0] == "[bold]  Nam   State[/bold]"
+
+    def test_multiline_and_empty_have_no_header(self):
+        from slurm_cli.utils.profiles import format_rows
+
+        assert len(format_rows("{name}\\n{state}", self.ROWS, header="full")) == 2
+        assert format_rows("{name}", [], header="full") == []
+
+    def test_config_precedence(self, monkeypatch):
+        from slurm_cli.utils import profiles as p
+
+        monkeypatch.setenv("SLURM_CLI_HEADER", "short")
+        assert p.get_header_config("default", "nodes")[0] == "short"
+        assert p.get_header_config("default", "nodes", "nodes.header=full")[0] == "full"
+        p.set_header_override("none")
+        try:
+            assert p.get_header_config("default", "nodes", "nodes.header=full")[0] == "none"
+        finally:
+            p.set_header_override(None)
+        mode, titles = p.get_header_config(
+            "default", "nodes", "nodes.header=trunc;nodes.titles.name=Host|H", {"x": "X"}
+        )
+        assert mode == "trunc" and titles["x"] == "X|" and titles["name"] == "Host|H"
+
+
+class TestBuiltinTitles:
+    def test_curated_short_titles(self):
+        from slurm_cli.utils.profiles import format_rows, get_header_config
+
+        mode, titles = get_header_config("default", "jobs")
+        assert titles["job_id"] == "|JOBID" and titles["user_name"] == "|UNAME"
+        out = format_rows("{job_id::} {user_name::}", [{"job_id": 1, "user_name": "u"}],
+                          header="short", titles=titles)
+        assert out[0] == "[bold]JOBID UNAME[/bold]"
+        # user override keeps the built-in short title when only a full title is given
+        _, titles = get_header_config("default", "jobs", "jobs.titles.job_id=Job")
+        assert titles["job_id"] == "Job|JOBID"
+        # cpus of jobs/nodes keeps its generated short title; pstats cpu_used is curated
+        assert "cpus" not in get_header_config("default", "jobs")[1]
+        assert get_header_config("default", "pstats")[1]["cpu_used"] == "|CPUU"

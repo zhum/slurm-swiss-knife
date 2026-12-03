@@ -43,6 +43,21 @@ from .utils.job_filter import is_job_filter, resolve_job_filters, resolve_job_id
 from .utils.jobs import Job
 from .utils.node_filter import is_node_filter, resolve_node_filters, resolve_nodes_value
 from .utils.nodes import Node
+from .utils.partition_stats import (
+    DEFAULT_COLUMNS as DEFAULT_PSTATS_COLUMNS,
+    FIELDS,
+    HEADERS as PSTATS_HEADERS,
+    USER_HEADERS,
+    compute_stats,
+    csv_lines,
+    flat_rows,
+    print_stats,
+    print_user_stats,
+    user_columns,
+    user_rows,
+    to_plain,
+    user_stats,
+)
 from .utils.partitions import Partition
 from .utils.prefix_utils import (  # get_all_resource_names,
     COMMANDS,
@@ -55,7 +70,16 @@ from .utils.prefix_utils import (  # get_all_resource_names,
     get_resource_help,
     get_resources_epilog,
 )
-from .utils.profiles import is_profile_help, show_all_profile_fields, show_profile_help
+from .utils.profiles import (
+    extract_fields_from_template,
+    get_header_config,
+    get_profile_config,
+    is_profile_help,
+    set_header_override,
+    show_all_profile_fields,
+    show_profile_help,
+    sort_data,
+)
 from .utils.qos import Qos
 from .utils.reservations import Reservation
 from .utils.resources import Resource
@@ -218,6 +242,13 @@ def resolve_command_alias(command: str) -> str:
     return canonical
 
 
+def apply_header_option(
+    header: Optional[str], header_flag: bool = False, no_header: bool = False
+) -> None:
+    """Set the command-line header mode (None leaves profiles/env in charge)."""
+    set_header_override("none" if no_header else header or ("full" if header_flag else None))
+
+
 def common_options(func):
     """Decorator to add common options to commands.
 
@@ -266,6 +297,18 @@ def common_options(func):
         "-p",
         is_flag=True,
         help="Use pretty output format (overrides global)",
+    )(func)
+    func = click.option(
+        "--no-header", "no_header", is_flag=True, help="Same as --header=none"
+    )(func)
+    func = click.option(
+        "-H", "header_flag", is_flag=True, help="Same as --header=full"
+    )(func)
+    func = click.option(
+        "--header",
+        type=click.Choice(["none", "full", "short", "trunc"]),
+        default=None,
+        help="Header line for custom formats (full, short, trunc, none)",
     )(func)
     func = click.option(
         "--style",
@@ -831,6 +874,25 @@ def show_command_help_with_resources(
     "Format: resource.columns=col1,col2;resource.styles.field=style",
 )
 @click.option(
+    "--header",
+    type=click.Choice(["none", "full", "short", "trunc"]),
+    default=None,
+    help="Header line for custom formats: full titles, short titles, "
+    "titles truncated to the column width, or none (SLURM_CLI_HEADER)",
+)
+@click.option(
+    "-H",
+    "header_flag",
+    is_flag=True,
+    help="Same as --header=full",
+)
+@click.option(
+    "--no-header",
+    "no_header",
+    is_flag=True,
+    help="Same as --header=none",
+)
+@click.option(
     "--list-fields",
     default=None,
     is_flag=False,
@@ -857,8 +919,12 @@ def main(
     cache_timeout: int,
     profile: str,
     profile_str: str,
+    header: Optional[str] = None,
+    header_flag: bool = False,
+    no_header: bool = False,
 ) -> None:
     """Slurm CLI - A tool for Slurm cluster management."""
+    apply_header_option(header, header_flag, no_header)  # also resets it
     # Handle convenience flags
     if pretty:
         style = "pretty"
@@ -961,6 +1027,7 @@ def register_commands() -> None:
     main.add_command(top, name="top")
     main.add_command(requeue, name="requeue")
     main.add_command(suspend, name="suspend")
+    main.add_command(pstats, name="pstats")
 
     # Modify help text to show aliases inline
     show.help = "Show information about Slurm resources (aliases: get, list, ls)"
@@ -990,6 +1057,7 @@ def register_commands() -> None:
     dwstat.help = "Show DataWarp/burst buffer status"
     topology.help = "Show network topology information"
     suspend.help = "Suspend running jobs (aliases: sus)"
+    pstats.help = "Show partition statistics: nodes, jobs, users, resources"
     help.help = "Show help information"
 
 
@@ -1082,6 +1150,10 @@ def show(
     force_update = get_force_update(ctx)
     profile = get_profile(ctx, profile)
     profile_str = get_profile_str(ctx, profile_str)
+    if kwargs.get("header") or kwargs.get("header_flag") or kwargs.get("no_header"):
+        apply_header_option(
+            kwargs.get("header"), kwargs.get("header_flag"), kwargs.get("no_header")
+        )
     if isinstance(field, str):
         field = (field,)
     canonical_resource, field_result, data = ensure_resource_name(
@@ -3619,6 +3691,108 @@ def _scontrol_simple(cmd_name: str, verbose: bool, dry_run: bool) -> None:
         console.print(f"[red]Error: {e.stderr.strip() or e}[/red]")
     except FileNotFoundError:
         console.print("[red]Error: scontrol not found[/red]")
+
+
+@click.command(context_settings=CONTEXT_SETTINGS)
+@click.argument("partitions", nargs=-1)
+@click.option("--users", "-u", is_flag=True, help="Per-user job counts")
+@click.option("--accounts", "-a", is_flag=True, help="Per-account job counts")
+@click.option("--states", "-s", is_flag=True, help="Detailed node/job states")
+@click.option(
+    "--by-user",
+    "-U",
+    is_flag=True,
+    help="User-centric view: jobs by state group per user, split by partition",
+)
+@common_options
+@click.pass_context
+def pstats(
+    ctx: click.Context,
+    partitions: Tuple[str, ...],
+    users: bool = False,
+    accounts: bool = False,
+    states: bool = False,
+    by_user: bool = False,
+    profile_str: Optional[str] = None,
+    profile: Optional[str] = None,
+    delimiter: Optional[str] = None,
+    zebra: Optional[bool] = None,
+    csv: bool = False,
+    json: bool = False,
+    pretty: bool = False,
+    style: Optional[str] = None,
+    header: Optional[str] = None,
+    header_flag: bool = False,
+    no_header: bool = False,
+) -> None:
+    """Partition statistics: node states, jobs, users, CPU/GPU/memory usage.
+
+    Optionally restrict to the given PARTITIONS. Data is always fetched live.
+    """
+    style = style or ("json" if json else "csv" if csv else None)
+    style = get_output_style(ctx, style)
+    profile_str = get_profile_str(ctx, profile_str)
+    if is_profile_help(profile_str):
+        show_profile_help("pstats")
+        return
+    if header or header_flag or no_header:
+        apply_header_option(header, header_flag, no_header)
+    columns, styles, template, sort_field, sort_asc = get_profile_config(
+        get_profile(ctx, profile), "pstats", profile_str
+    )
+    mode, titles = get_header_config(
+        get_profile(ctx, profile),
+        "pstats",
+        profile_str,
+        USER_HEADERS if by_user else PSTATS_HEADERS,
+    )
+    nodes = Resource.cached_resource("nodes", True) or {}
+    jobs = (Resource.cached_resource("jobs", True) or {}).get("jobs", [])
+    parts = Resource.cached_resource("partitions", True) or {}
+    if by_user:
+        ustats = user_stats(jobs, list(partitions))
+        if style == "json":
+            import json as jsonlib
+
+            console.print_json(jsonlib.dumps(ustats, indent=2))
+            return
+        # a "partition" field asks for one row per partition+user pair
+        used = columns if isinstance(columns, list) else []
+        used = used + (extract_fields_from_template(template) if template else [])
+        urows = sort_data(
+            user_rows(ustats, "partition" in used), sort_field, sort_asc
+        )
+        ucols = user_columns(urows) if columns in (None, "*") else columns
+        # partition names are fields too; their title is the name itself
+        known = set(USER_HEADERS) | set(PSTATS_HEADERS) | set(FIELDS)
+        titles = {**{c: f"{c}|{c}" for c in ucols if c not in known}, **titles}
+        if style == "csv":
+            for line in csv_lines(
+                urows, ucols, get_delimiter(ctx, delimiter), titles, mode
+            ):
+                print(line)
+        else:
+            print_user_stats(
+                urows, ucols, template, styles, get_zebra(ctx, zebra), mode, titles
+            )
+        return
+    stats = compute_stats(nodes, jobs, parts, list(partitions))
+    columns = DEFAULT_PSTATS_COLUMNS if columns in (None, "*") else columns
+    rows = sort_data(flat_rows(stats), sort_field, sort_asc)
+    if style == "json":
+        import json as jsonlib
+
+        console.print_json(jsonlib.dumps(to_plain(stats), indent=2, default=list))
+    elif style == "csv":
+        for line in csv_lines(
+            rows, columns, get_delimiter(ctx, delimiter), titles, mode
+        ):
+            print(line)
+    else:
+        print_stats(
+            stats, rows, columns, template, styles, users, accounts, states,
+            get_zebra(ctx, zebra), mode, titles,
+        )  # fmt: skip
 
 
 @click.command(context_settings=CONTEXT_SETTINGS)

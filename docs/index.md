@@ -73,6 +73,7 @@ slurm-cli show accounts organization=nvidia
 | `setdebug` | `sd` | Set slurmctld/slurmd debug level |
 | `setdebugflags` | `sdf` | Enable/disable debug flag categories |
 | `schedloglevel` | `sll` | Set scheduler log verbosity |
+| `pstats` | | Partition statistics: nodes, jobs, users, CPU/GPU/memory usage |
 | `bbstat` | `bbs` | Show burst buffer status |
 | `burstbuffer` | | Show burst buffer configuration |
 | `daemons` | | Show running Slurm daemons |

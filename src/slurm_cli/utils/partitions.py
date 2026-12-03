@@ -9,7 +9,7 @@ from rich.markup import escape
 from rich.table import Table
 
 from .base_resource import BaseSlurmResource
-from .profiles import format_rows, get_profile_config, sort_data
+from .profiles import format_rows, get_profile_config, header_kwargs, sort_data
 
 # from .resources import Resource, ResourceType
 from .utils import console
@@ -456,7 +456,12 @@ class Partition(BaseSlurmResource):
             prepared = [
                 {"PartitionName": n, **d} for n, d in sorted(partitions_to_show.items())
             ]
-            for output in format_rows(template_cfg, prepared, resource="partitions"):
+            for output in format_rows(
+                template_cfg,
+                prepared,
+                resource="partitions",
+                **header_kwargs(profile, "partitions", profile_str),
+            ):
                 console.print(output)
         elif columns_cfg and columns_cfg != "*" and style == "pretty":
             # Use column-based table output (e.g., compact, minimal)

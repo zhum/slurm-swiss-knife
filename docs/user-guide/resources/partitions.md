@@ -177,5 +177,6 @@ Available filters:
 ## Related Commands
 
 - [Nodes](nodes.md) - View nodes in partitions
+- [Partition statistics](../commands.md#partition-statistics-pstats) - Node/job/user counts and resource usage per partition
 - [Reservations](reservations.md) - Create reservations on partitions
 

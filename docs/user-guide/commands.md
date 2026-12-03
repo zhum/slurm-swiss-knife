@@ -907,6 +907,51 @@ Job control commands support the following filters:
 | `not:state=` | `not:state=running` | Exclude jobs with state |
 | `not:jobname=` | `not:jobname=test.*` | Exclude jobs matching name regex |
 
+## Partition Statistics (pstats)
+
+`pstats` is a richer `sinfo`: for every partition it combines node, job and
+resource information. Data is always fetched live (the cache is bypassed).
+
+```bash
+slurm-cli pstats                  # all partitions
+slurm-cli pstats gpu cpu          # selected partitions only
+slurm-cli pstats -u -a            # + per-user and per-account job tables
+slurm-cli pstats -s               # + raw node and job states (IDLE+DRAIN, COMPLETING, ...)
+slurm-cli pstats --json           # full nested data
+slurm-cli pstats --csv            # summary table as CSV
+```
+
+The summary table shows, per partition:
+
+- **Nodes** by group: `idle`, `mixed`, `alloc`, `drain` (DRAIN/FAIL/NOT_RESPONDING),
+  `down` (DOWN/FUTURE/powered down) and `other`.
+- **CPU, GPU and memory (GiB)** as used/total plus free. Idle capacity of drained or
+  down nodes is not counted as free.
+- **Jobs** running, pending and in other states.
+
+A node or job that belongs to several partitions is counted in each of them (as `sinfo` does).
+
+### Per-user view
+
+`--by-user` (`-U`) shows one row per user: running/pending/other jobs, CPUs/GPUs of
+running jobs and a `running/pending/other` cell for each partition. A job submitted to
+several partitions counts once in the user's totals.
+
+If the format uses a `partition` field, rows are grouped by partition: one row for every
+partition+user pair that has jobs.
+
+```bash
+slurm-cli pstats -U
+slurm-cli pstats -U -o '{partition::} {name::} {jobs_running::+} {jobs::+} {nodes_running::+} {gpus_pending::+}'
+```
+
+### Choosing fields
+
+`-o`/`--format`/`--profile-str` work as for other resources (see
+[Output Profiles](profiles.md#partition-statistics-pstats)): `-o 'name,nodes_idle,cpu_free'`
+selects columns (a trailing `-`/`+` sorts), `-o '{name::} {gpu}'` is a template and
+`-o help` lists all fields. Options `-u`, `-a`, `-s` print their extra tables regardless of the format.
+
 ## Special Commands
 
 ### Autocomplete

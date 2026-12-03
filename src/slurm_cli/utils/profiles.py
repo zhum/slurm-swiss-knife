@@ -41,6 +41,8 @@ import re
 from pathlib import Path
 from typing import Any, Callable, Dict, Iterable, List, Optional, Tuple, Union
 
+from .titles import SHORT_TITLES
+
 # Profile file locations (in order of precedence, later overrides earlier)
 PROFILE_FILES = [
     "/etc/slurm/cli.profiles",
@@ -602,7 +604,7 @@ class ProfileManager:
                 # Look ahead to see if this looks like a new setting
                 rest = profile_str[(i + 1) :].lstrip()
                 # Check if rest starts with word.word= pattern
-                if re.match(r"^\w+\.\w+=", rest):
+                if re.match(r"^\w+(\.\w+)+=", rest):
                     # This is a separator between settings
                     if current.strip():
                         parts.append(current.strip())
@@ -951,8 +953,111 @@ def is_field_empty(
     return False
 
 
-# {field} or {field:[-+=]N[!][+]}
-FIELD_PATTERN = re.compile(r"\{(\w+)(?::([-+=]?)(\d+)(!?)(\+?))?\}")
+# {field}, {field:[-+=]N[!][+]}, or {field::} / {field::A} / {field:A:} (A is one of
+# -+=), where "::" means ":0+" (width = widest value)
+FIELD_PATTERN = re.compile(
+    r"\{(?P<field>\w+)(?::(?:(?P<al>[-+=]?)(?P<w>\d+)(?P<cut>!?)(?P<min>\+?)"
+    r"|(?P<pre>[-+=]?):(?P<post>[-+=]?)))?\}"
+)
+
+
+HEADER_MODES = ("none", "full", "short", "trunc")
+_header_override: Optional[str] = None  # from --header / -H / --no-header
+
+
+def set_header_override(mode: Optional[str]) -> None:
+    """Command-line header mode; beats profiles and SLURM_CLI_HEADER."""
+    global _header_override
+    _header_override = mode
+
+
+def _norm_mode(mode: Optional[str]) -> Optional[str]:
+    if not mode:
+        return None
+    mode = mode.strip().lower()
+    mode = {"yes": "full", "true": "full", "1": "full", "on": "full",
+            "no": "none", "false": "none", "0": "none", "off": "none"}.get(mode, mode)  # fmt: skip
+    if mode in HEADER_MODES:
+        return mode
+    print(f"Warning: unknown header mode '{mode}' (use {', '.join(HEADER_MODES)})")
+    return None
+
+
+def auto_title(field: str, short: bool = False) -> str:
+    """nodes_idle -> 'Nodes Idle' (short 'NOID'); state -> 'State' (short 'STAT')."""
+    # words are split at _ - . and camelCase (TotalCPUs -> Total, CPUs)
+    words = re.findall(r"[A-Z]+s?(?![a-z])|[A-Z]?[a-z]+|\d+", field)
+    if not words:
+        return field
+    if not short:
+        return " ".join(w[:1].upper() + w[1:] for w in words)
+    if len(words) > 1:
+        return "".join(w[:2] for w in words).upper()
+    return words[0][:4].upper()
+
+
+def column_title(field: str, mode: str, titles: Optional[Dict[str, str]] = None) -> str:
+    """Header text of a field. titles maps field -> 'Full' or 'Full|Short'."""
+    full, _, short = ((titles or {}).get(field) or "").partition("|")
+    if mode == "short":
+        return short or auto_title(field, True)
+    return full or auto_title(field)
+
+
+def merge_titles(*sources: Dict[str, str]) -> Dict[str, str]:
+    """Merge 'Full|Short' maps; later sources win, per part (a bare 'Full' keeps the short)."""
+    out: Dict[str, List[str]] = {}
+    for src in sources:
+        for field, value in src.items():
+            full, _, short = value.partition("|")
+            cur = out.setdefault(field, ["", ""])
+            cur[0], cur[1] = full or cur[0], short or cur[1]
+    return {f: "|".join(v) for f, v in out.items()}
+
+
+def get_header_config(
+    profile_name: str,
+    resource: str,
+    profile_str: Optional[str] = None,
+    default_titles: Optional[Dict[str, str]] = None,
+) -> Tuple[Optional[str], Dict[str, str]]:
+    """(mode, titles) for a resource; mode is None when nobody asked for a header.
+
+    Precedence: command line, inline profile string, profile file, SLURM_CLI_HEADER.
+    Profile keys: resource.header=MODE, resource.titles.FIELD=Full[|Short].
+    """
+    manager = get_profile_manager()
+    config = manager.get_resource_config(profile_name, resource) or {}
+    inline: Dict[str, Any] = {}
+    if profile_str:
+        norm = _normalize_profile_str(profile_str, resource)
+        inline = manager.parse_profile_string(norm).get(resource, {}) if norm else {}
+    mode = (
+        _header_override
+        or _norm_mode(inline.get("header"))
+        or _norm_mode(config.get("header"))
+        or _norm_mode(os.environ.get("SLURM_CLI_HEADER"))
+    )
+    builtin = {f: "|" + s for f, s in SHORT_TITLES.get(resource, {}).items()}
+    titles = merge_titles(
+        builtin, default_titles or {}, config.get("titles", {}), inline.get("titles", {})
+    )
+    return mode, titles
+
+
+def header_kwargs(
+    profile_name: str,
+    resource: str,
+    profile_str: Optional[str] = None,
+    default_titles: Optional[Dict[str, str]] = None,
+) -> Dict[str, Any]:
+    """Keyword arguments for format_rows()."""
+    mode, titles = get_header_config(profile_name, resource, profile_str, default_titles)
+    return {"header": mode, "titles": titles}
+
+
+COND_PATTERN = re.compile(r"\{\?(\w+)\s+([^{}]*(?:\{[^{}]*\}[^{}]*)*)\}")
+_MARKUP = re.compile(r"\[/?[\w #(),.]*\]")  # Rich tags: zero width on screen
 
 
 def format_with_template(
@@ -977,6 +1082,8 @@ def format_with_template(
                             '!' truncates longer values;
                             '+' postfix: N is a minimum, the actual width is
                             the max over all rows (see format_rows)
+        {field::}         - shortcut for {field:0+}; alignment may be added
+                            as {field::A} or {field:A:} (A is - + or =)
         {?field TEXT}     - show TEXT only if field is not empty
                             TEXT can contain {field} placeholders
 
@@ -989,7 +1096,6 @@ def format_with_template(
     # First, process conditional blocks {?field TEXT}
     # Pattern matches {?field_name any text including {field} until }
     # We need to handle nested braces carefully
-    conditional_pattern = re.compile(r"\{\?(\w+)\s+([^{}]*(?:\{[^{}]*\}[^{}]*)*)\}")
 
     def replace_conditional(match: re.Match) -> str:
         field = match.group(1)
@@ -1003,7 +1109,7 @@ def format_with_template(
         # Field is not empty, return the content (will be processed later)
         return content
 
-    result = conditional_pattern.sub(replace_conditional, result)
+    result = COND_PATTERN.sub(replace_conditional, result)
 
     # Now process regular {field} placeholders
     def render(field: str) -> str:
@@ -1030,33 +1136,95 @@ def format_with_template(
         return str(value) if value != "" else "-"
 
     def replace_field(match: re.Match) -> str:
-        text = render(match.group(1))
-        if match.group(3) is None:
+        text = render(match.group("field"))
+        auto = match.group("w") is None and ":" in match.group(0)[1:]  # "::" forms
+        if match.group("w") is None and not auto:
             return text
-        align, width = match.group(2), int(match.group(3))
-        if match.group(5):  # minimum width: widest value over all rows
+        align = match.group("al") or match.group("pre") or match.group("post")
+        width = 0 if auto else int(match.group("w"))
+        if auto or match.group("min"):  # minimum width: widest value over all rows
             if min_widths is not None:
                 key = match.group(0)
-                min_widths[key] = max(min_widths.get(key, width), len(text))
+                min_widths[key] = max(min_widths.get(key, 0), width, len(text))
                 width = min_widths[key]
             width = max(width, len(text))
-        elif match.group(4):
+        elif match.group("cut"):
             text = text[:width]
         return {"+": text.rjust, "=": text.center}.get(align, text.ljust)(width)
 
     return FIELD_PATTERN.sub(replace_field, result)
 
 
-def format_rows(template: str, rows: Iterable[Dict[str, Any]], **kwargs) -> List[str]:
-    """Format every row; '+'-postfix widths ({f:10+}) are shared by all rows."""
+def _header_template(template: str) -> str:
+    """Make fields auto-width (so a header can line up): {f} -> {f::}, {f:N} -> {f:N+}."""
+
+    def fix(m: re.Match) -> str:
+        if ":" not in m.group(0):
+            return "{%s::}" % m.group("field")
+        if m.group("w") is not None and not m.group("cut") and not m.group("min"):
+            return m.group(0)[:-1] + "+}"
+        return m.group(0)
+
+    return FIELD_PATTERN.sub(fix, template)
+
+
+def _header_line(
+    template: str, mode: str, titles: Dict[str, str], widths: Dict[str, int]
+) -> str:
+    """Titles in place of the fields, same width/alignment; other text blanked."""
+    text = COND_PATTERN.sub("", template)
+    out, pos = [], 0
+    for m in FIELD_PATTERN.finditer(text):
+        out.append(" " * len(_MARKUP.sub("", text[pos : m.start()])))
+        title = column_title(m.group("field"), mode, titles)
+        width = len(title) if m.group("w") is None and ":" not in m.group(0) else None
+        if m.group("w") is not None and not m.group("min"):
+            width = int(m.group("w"))  # fixed ("!") width
+        elif width is None:
+            width = widths.get(m.group(0), len(title))
+        if mode == "trunc" or m.group("cut"):
+            title = title[:width]
+        align = m.group("al") or m.group("pre") or m.group("post")
+        out.append({"+": title.rjust, "=": title.center}.get(align, title.ljust)(width))
+        pos = m.end()
+    return "[bold]" + "".join(out).rstrip() + "[/bold]"
+
+
+def format_rows(
+    template: str,
+    rows: Iterable[Dict[str, Any]],
+    header: Optional[str] = None,
+    titles: Optional[Dict[str, str]] = None,
+    **kwargs,
+) -> List[str]:
+    """Format every row; '+'-postfix widths ({f:10+}) are shared by all rows.
+
+    header: None/"none", "full", "short" or "trunc" adds a title line (single-line
+    templates only). Fields become auto-width so titles line up; in full/short
+    mode a title also widens its column, in trunc mode it is cut to the width.
+    """
     rows = list(rows)
+    mode = header if header in ("full", "short", "trunc") else None
+    template = template.replace("\\n", "\n")
+    if mode and ("\n" in template or not rows):
+        mode = None
+    if mode:
+        template = _header_template(template)
     widths: Dict[str, int] = {}
+    if mode in ("full", "short"):
+        for m in FIELD_PATTERN.finditer(COND_PATTERN.sub("", template)):
+            if ":" in m.group(0) and not m.group("cut"):
+                title = column_title(m.group("field"), mode, titles or {})
+                widths[m.group(0)] = max(widths.get(m.group(0), 0), len(title))
     for row in rows:  # first pass only collects widths
         format_with_template(template, row, min_widths=widths, **kwargs)
-    return [
+    lines = [
         format_with_template(template, row, min_widths=widths, **kwargs)
         for row in rows
     ]
+    if mode:
+        lines.insert(0, _header_line(template, mode, titles or {}, widths))
+    return lines
 
 
 def extract_fields_from_template(template: str) -> List[str]:
@@ -1069,8 +1237,8 @@ def extract_fields_from_template(template: str) -> List[str]:
         List of field names found in the template
     """
     # Match both regular {field} and conditional {?field ...}
-    pattern = re.compile(r"\{(\w+)(?::[-+=]?\d+!?\+?)?\}|\{\?(\w+)\s+")
-    return [m[0] or m[1] for m in pattern.findall(template)]
+    pattern = re.compile(FIELD_PATTERN.pattern + r"|\{\?(?P<cond>\w+)\s+")
+    return [m.group("field") or m.group("cond") for m in pattern.finditer(template)]
 
 
 def _get_resource_fields() -> Dict[str, Dict[str, str]]:
@@ -1090,7 +1258,10 @@ def _get_resource_fields() -> Dict[str, Dict[str, str]]:
     from .reservations import Reservation
     from .users import User
 
+    from .partition_stats import get_profile_fields as pstats_fields
+
     return {
+        "pstats": pstats_fields(),
         "accounts": Account.get_profile_fields(),
         "associations": Association.get_profile_fields(),
         "coordinators": Coordinator.get_profile_fields(),
@@ -1169,6 +1340,9 @@ def show_profile_help(resource: str) -> bool:
     print("WIDTH: prefix - left (default), + right, = center; N is the width;")
     print("  postfix ! truncates longer values; postfix + makes N a minimum")
     print("  (actual width = widest value over all rows). Example: {name:-12+}")
+    print("  {f::} = {f:0+}; with alignment {f::+} or {f:+:} (right)")
+    print("Header line (single-line templates): --header=full|short|trunc, -H, --no-header,")
+    print("  resource.header=MODE, resource.titles.FIELD=Full|Short, SLURM_CLI_HEADER")
     print()
     print("Example:")
     print('  --profile-str "[cyan]{name}[/] - description"')
