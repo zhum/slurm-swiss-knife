@@ -2539,6 +2539,13 @@ class TestResourceTypeAutodetection:
             # Should show jobs for each ID
             assert mock_show.call_count >= 1
 
+    def test_show_jobs_auser_aaccount_alias(self):
+        """auser=/aaccount= behave as user=/account=."""
+        runner = CliRunner()
+        with patch("slurm_cli.cli.Job.show") as mock_show:
+            runner.invoke(main, ["show", "jobs", "auser=foo", "aaccount=bar"])
+            assert mock_show.call_args.kwargs["field"] == ["user=foo", "account=bar"]
+
     def test_show_explicit_resource_type(self):
         """Test that explicit resource type still works."""
         runner = CliRunner()

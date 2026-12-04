@@ -211,6 +211,17 @@ _slurm_cache_users() {{
     _slurm_cache_get "$_SLURM_CACHE_DIR/slurm_cli_users.json" '.users[].name'
 }}
 
+# Users / accounts that have a job (any state)
+_slurm_cache_active_users() {{
+    _slurm_ensure_cache "$_SLURM_CACHE_DIR/slurm_cli_jobs.json" "jobs"
+    _slurm_cache_get "$_SLURM_CACHE_DIR/slurm_cli_jobs.json" '[.jobs[].user_name] | unique[]'
+}}
+
+_slurm_cache_active_accounts() {{
+    _slurm_ensure_cache "$_SLURM_CACHE_DIR/slurm_cli_jobs.json" "jobs"
+    _slurm_cache_get "$_SLURM_CACHE_DIR/slurm_cli_jobs.json" '[.jobs[].account] | unique[]'
+}}
+
 _slurm_cache_reservations() {{
     _slurm_ensure_cache "$_SLURM_CACHE_DIR/slurm_cli_reservations.json" "reservations"
     _slurm_cache_get "$_SLURM_CACHE_DIR/slurm_cli_reservations.json" 'keys[]'

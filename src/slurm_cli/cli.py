@@ -23,6 +23,7 @@ which is available in Click 8.0+.
 
 import json
 import os
+import re
 import subprocess
 import sys
 from typing import Any, Dict, List, Optional, Tuple, Union
@@ -1239,6 +1240,8 @@ def show(
             Event.show(field=first_field, **live)
     elif kind[:3] == "job":
         job_field: Any = first_field
+        # auser=/aaccount= are user=/account= with completion limited to active ones
+        field = tuple(re.sub(r"^(?i:a)(user=|account=)", r"\1", f) for f in field)
         if field and any(is_job_filter(f) for f in field):
             simple = {"user", "account", "partition", "state", "name"}
             if all(f.partition("=")[0].lower() in simple and "=" in f for f in field):

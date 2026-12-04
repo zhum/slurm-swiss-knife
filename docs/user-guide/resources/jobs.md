@@ -54,6 +54,7 @@ slurm-cli show jobs user=john state=pending partition=gpu
 |--------|---------|-------------|
 | `user=` | `user=john` | Jobs by username |
 | `account=` | `account=research` | Jobs charged to account |
+| `auser=` / `aaccount=` | `auser=foo` | Same as `user=` / `account=`; autocomplete offers only users / accounts that have jobs |
 | `partition=` | `partition=gpu` | Jobs in partition |
 | `state=` | `state=pending` | Jobs with state |
 | `name=` | `name=myjob` | Jobs matching name |

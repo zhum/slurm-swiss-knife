@@ -152,6 +152,8 @@ class Job(BaseSlurmResource):
         "name",
         "nodes",
         "reservation",
+        "auser",
+        "aaccount",
     ]
 
     # Update options by type (from scontrol update job)
@@ -771,6 +773,10 @@ _slurm_cli_jobs_autocomplete() {{
                 _slurm_complete_value "$(_slurm_cache_users)" "$_key" "$_val" "$cur" ;;
             account)
                 _slurm_complete_value "$(_slurm_cache_accounts)" "$_key" "$_val" "$cur" ;;
+            auser)
+                _slurm_complete_value "$(_slurm_cache_active_users)" "$_key" "$_val" "$cur" ;;
+            aaccount)
+                _slurm_complete_value "$(_slurm_cache_active_accounts)" "$_key" "$_val" "$cur" ;;
             partition)
                 _slurm_complete_value "$(_slurm_cache_partitions)" "$_key" "$_val" "$cur" ;;
             nodes|nodelist|excnodelist|reqnodelist)

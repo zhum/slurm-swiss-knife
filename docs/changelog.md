@@ -12,6 +12,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 
 - `show users auser` and `show accounts aaccount`: only users that have a job (any state, any partition) and only accounts that include such users
+- `show jobs auser=NAME` / `aaccount=NAME`: same as `user=` / `account=`, but completion offers only users and accounts that have jobs
 
 ### Changed
 
