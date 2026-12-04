@@ -46,6 +46,7 @@ from .utils.nodes import Node
 from .utils.partition_stats import (
     DEFAULT_COLUMNS as DEFAULT_PSTATS_COLUMNS,
     FIELDS,
+    FIELDS as PSTATS_FIELDS,
     HEADERS as PSTATS_HEADERS,
     USER_HEADERS,
     compute_stats,
@@ -2302,6 +2303,7 @@ def autocomplete(word: str, max_cost: int, size: int) -> None:
 
     # Generate resource case patterns from RESOURCES config
     resource_case_patterns = generate_bash_resource_case()
+    pstats_fields = " ".join(f for f in PSTATS_FIELDS if not f.startswith("<"))
     # all_resources_str = get_all_resource_names()
 
     # Print the script with proper escaping for bash variables
@@ -2906,6 +2908,46 @@ _slurm_cli_initialize_autocomplete() {{
             COMPREPLY=($(compgen -W "--dry-run -v --verbose -h --help" -- "$cur"))
             return
             ;;
+        pstats)
+            # "--opt=<TAB>" makes "=" its own word: the option is the previous word
+            local opt="$prev" val="$cur"
+            if [[ "$cur" == "=" ]]; then
+                val=""
+            elif [[ "$prev" == "=" ]]; then
+                opt="${{COMP_WORDS[COMP_CWORD-2]}}"
+            fi
+            case "$opt" in
+                --header)
+                    COMPREPLY=($(compgen -W "none full short trunc" -- "$val"))
+                    return ;;
+                --style)
+                    COMPREPLY=($(compgen -W "{' '.join(STYLE_OPTIONS)}" -- "$val"))
+                    return ;;
+                --profile|-P|--delimiter|-d)
+                    return ;;
+                --profile-str|--format|-o)
+                    # comma-separated field names (sort marks and templates are not completed)
+                    local prefix="" partial="$val" selected=""
+                    if [[ "$val" == *,* ]]; then
+                        prefix="${{val%,*}},"
+                        partial="${{val##*,}}"
+                        selected=",${{val%,*}},"
+                    fi
+                    local remaining=""
+                    for f in {pstats_fields}; do
+                        [[ "$selected" != *",$f,"* ]] && remaining="$remaining $f"
+                    done
+                    COMPREPLY=($(compgen -W "$remaining" -- "$partial"))
+                    [[ -n "$prefix" && ${{#COMPREPLY[@]}} -gt 0 ]] && COMPREPLY=("${{COMPREPLY[@]/#/$prefix}}")
+                    return ;;
+            esac
+            if [[ "$cur" == -* ]]; then
+                COMPREPLY=($(compgen -W "-u --users -a --accounts -s --states -U --by-user --header -H --no-header -o --format --profile-str -P --profile -j --json --csv -p --pretty -z --zebra -d --delimiter --style -h --help" -- "$cur"))
+            else
+                COMPREPLY=($(compgen -W "$(_slurm_cache_partitions)" -- "$cur"))
+            fi
+            return
+            ;;
         autocomplete|help|resources)
             # These commands take -h/--help option
             COMPREPLY=($(compgen -W "-h --help" -- "$cur"))
@@ -2972,6 +3014,10 @@ _slurm_cli_initialize_autocomplete() {{
             # Handle --profile=value format (when = is a separate word)
             if [[ ${{COMP_CWORD}} -ge 2 ]]; then
                 local opt="${{COMP_WORDS[COMP_CWORD-2]}}"
+                if [[ "$opt" == "--header" ]]; then
+                    COMPREPLY=($(compgen -W "none full short trunc" -- "$cur"))
+                    return
+                fi
                 if [[ "$opt" == "--profile" || "$opt" == "-P" ]]; then
                     local profiles="default compact minimal oneline detailed"
                     if [ -f "$HOME/.config/slurm-cli.profiles" ]; then
@@ -2986,6 +3032,11 @@ _slurm_cli_initialize_autocomplete() {{
                     return
                 fi
             fi
+            ;;
+        --header)
+            [[ "$cur" == "=" ]] && cur=""
+            COMPREPLY=($(compgen -W "none full short trunc" -- "$cur"))
+            return
             ;;
         --delimiter|-d|--cache-timeout|-t)
             # These options need a value, no completion

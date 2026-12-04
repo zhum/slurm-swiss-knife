@@ -3498,3 +3498,28 @@ _slurm_complete_value "alice bob" user "" "user="; echo "${COMPREPLY[*]}"
 """
     out = subprocess.run(["bash", "-c", script], capture_output=True, text=True).stdout
     assert out.splitlines()[-2:] == ["alice bob", "user=alice user=bob"]
+
+
+def test_autocomplete_pstats_header_values():
+    """pstats --header=<TAB> completes modes (not files), -o completes fields."""
+    import shutil
+    import subprocess
+    import tempfile
+
+    from click.testing import CliRunner
+
+    from slurm_cli.cli import main, register_commands
+
+    if not shutil.which("bash"):
+        return
+    register_commands()
+    script = CliRunner().invoke(main, ["autocomplete"]).output
+    probe = script + """
+t() { COMP_WORDS=("$@"); COMP_CWORD=$(($#-1)); COMPREPLY=(); _slurm_cli_initialize_autocomplete; echo "${COMPREPLY[*]}"; }
+t slurm-cli pstats --header =
+t slurm-cli pstats --header = tr
+t slurm-cli pstats -o = name,nodes_i
+"""
+    out = subprocess.run(["bash", "-c", probe], capture_output=True, text=True,
+                         env={"SLURM_CLI_NO_CACHE_UPDATE": "1", "PATH": "/usr/bin:/bin"}).stdout
+    assert out.splitlines()[-3:] == ["none full short trunc", "trunc", "name,nodes_idle"]
