@@ -14,9 +14,16 @@ slurm-cli show accounts myaccount
 # Filter by organization
 slurm-cli show accounts organization=nvidia
 
+# Only active accounts: accounts that include a user having a job
+slurm-cli show accounts aaccount
+
 # JSON output
 slurm-cli show accounts --json
 ```
+
+`aaccount` keeps the accounts that have an association with an active user (see
+`show users auser`). Parent accounts are not added; they appear only if they have
+such a user themselves.
 
 ## Create Accounts
 

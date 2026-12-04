@@ -5,6 +5,27 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+## [1.2.0] - 2026-12-03
+
+### Added
+
+- `show users auser` and `show accounts aaccount`: only users that have a job (any state, any partition) and only accounts that include such users
+
+### Changed
+
+- Jobs and nodes are cached for 30 seconds (other resources: 10 minutes); `-t/--cache-timeout` still sets one timeout for all
+- Removed unused dependencies `click-aliases`, `rapidfuzz` and `Levenshtein` (still installed through `fast-autocomplete[levenshtein]`)
+- `show` command: one table-driven dispatch instead of 24 near-identical calls (no behaviour change)
+- The bash autocomplete generator moved from `cli.py` to `utils/autocomplete_script.py` (output is byte-identical)
+- A failing scontrol/sacctmgr call ends the command with `sys.exit(1)` (the `exit` builtin is missing under `python -S`)
+
+### Fixed
+
+- A truncated or damaged cache file is refreshed instead of crashing; caches are written atomically
+- `show jobs` with `nodes=`, `jobname=`, `reservation=` or `not:` filters prints one table and reads the job cache once (was one table and one full parse per job)
+
 ## [1.1.3] - 2026-12-03
 
 ### Fixed

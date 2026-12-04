@@ -672,8 +672,8 @@ class TestAccountAutocomplete:
     def test_autocomplete_show_includes_filter_options(self):
         """Test autocomplete script for show includes filter options."""
         result = Account.generate_autocomplete_options()
-        # Check that show/delete command case exists
-        assert "show|delete)" in result
+        # Check that the show command case exists, with the active filter
+        assert "show)" in result and "aaccount" in result
         # Check filter_options variable is defined
         assert "filter_options" in result
         # Check helper functions are used

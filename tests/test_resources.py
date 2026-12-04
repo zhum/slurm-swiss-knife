@@ -909,3 +909,64 @@ class TestPrivateCacheDir:
         d = cache_dir()
         assert not d.startswith(str(tmp_path / f"slurm_cli-{os.getuid()}"))
         assert os.path.isdir(d) and d != str(evil) + "/"
+
+
+class TestDamagedCache:
+    def test_truncated_cache_is_refreshed(self, tmp_path):
+        import json
+        import os
+        from unittest.mock import patch
+
+        files, lists = dict(Resource.CACHE_FILES), dict(Resource.CACHE_LIST_FILES)
+        try:
+            Resource.CACHE_FILES["qos"] = str(tmp_path / "qos.json")
+            Resource.CACHE_LIST_FILES["qos"] = str(tmp_path / "qos.list")
+            (tmp_path / "qos.json").write_text('{"qos": [')  # cut off mid-write
+            with patch.object(Resource, "run_cmd_json", return_value={"qos": []}):
+                assert Resource.cached_resource("qos") == {"qos": []}
+            assert json.load(open(tmp_path / "qos.json")) == {"qos": []}
+            assert oct(os.stat(tmp_path / "qos.json").st_mode & 0o777) == "0o600"
+            assert not [p for p in os.listdir(tmp_path) if p.startswith(".tmp-")]
+        finally:
+            Resource.CACHE_FILES, Resource.CACHE_LIST_FILES = files, lists
+
+
+class TestPerResourceTimeout:
+    def test_jobs_expire_sooner_than_users(self, tmp_path):
+        import json
+        import os
+        import time
+        from unittest.mock import patch
+
+        files, timeouts, default = (
+            dict(Resource.CACHE_FILES), dict(Resource.CACHE_TIMEOUTS), Resource.CACHE_TIMEOUT)
+        try:
+            Resource.CACHE_TIMEOUTS = {"jobs": 30, "nodes": 30}  # the defaults
+            Resource.CACHE_TIMEOUT = 600
+            for name in ("jobs", "users"):
+                path = tmp_path / f"{name}.json"
+                path.write_text(json.dumps({name: [{"job_id": 1}]}))
+                old = time.time() - 120  # two minutes old
+                os.utime(path, (old, old))
+                Resource.CACHE_FILES[name] = str(path)
+                Resource.CACHE_LIST_FILES[name] = str(tmp_path / f"{name}.list")
+            with patch.object(Resource, "run_cmd_json", return_value={"jobs": [{"job_id": 2}]}):
+                assert Resource.cached_resource("users") == {"users": [{"job_id": 1}]}
+                assert Resource.cached_resource("jobs") == {"jobs": [{"job_id": 2}]}
+            # -t forces one timeout for all
+            Resource.set_cache_timeout(600)
+            assert Resource.cached_resource("jobs") == {"jobs": [{"job_id": 2}]}  # fresh
+        finally:
+            Resource.CACHE_FILES.update(files)
+            Resource.CACHE_TIMEOUTS, Resource.CACHE_TIMEOUT = timeouts, default
+
+
+def test_failed_command_exits_with_status_1():
+    import subprocess
+    from unittest.mock import patch
+
+    err = subprocess.CalledProcessError(1, ["scontrol"], stderr="boom")
+    with patch("subprocess.run", side_effect=err):
+        with pytest.raises(SystemExit) as e:
+            Resource.run_cmd_json(["scontrol", "show", "nodes", "--json"])
+    assert e.value.code == 1

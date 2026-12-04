@@ -2,12 +2,13 @@ import json
 import os
 import re
 import subprocess
+import sys
 import time
 
 # from enum import Enum
 from typing import Any, Dict, List, Tuple, Union
 
-from .utils import cache_dir, console
+from .utils import cache_dir, console, write_json_atomic
 
 SPINNER_STYLE = "dots2"
 # moon, dots, simpleDots, dots2, dots12
@@ -17,6 +18,8 @@ SPINNER_SPEED = 1.0
 
 class Resource:
     CACHE_TIMEOUT = 600
+    # Fast-changing data gets a short timeout (unless -t/--cache-timeout is given)
+    CACHE_TIMEOUTS = {"jobs": 30, "nodes": 30}
     CACHE_DIR = cache_dir()
     CACHE_FILES = {
         "nodes": f"{CACHE_DIR}slurm_cli_nodes.json",
@@ -57,8 +60,9 @@ class Resource:
 
     @classmethod
     def set_cache_timeout(cls, timeout: int) -> None:
-        """Set the cache timeout."""
+        """Set the cache timeout for every resource."""
         cls.CACHE_TIMEOUT = timeout
+        cls.CACHE_TIMEOUTS = {}
 
     @classmethod
     def guess_resource_type(
@@ -161,15 +165,11 @@ class Resource:
         else:
             raw_data = cls.run_cmd_json(cls.CACHE_CMD[name])
         if raw_data:
-            with open(cls.CACHE_FILES[name], "w") as f:
-                json.dump(raw_data, f)
-                os.chmod(cls.CACHE_FILES[name], 0o600)
-            with open(cls.CACHE_LIST_FILES[name], "w") as f:
-                if list_data is not None:
-                    json.dump(list_data, f)
-                else:
-                    json.dump(list(raw_data.keys()), f)
-                os.chmod(cls.CACHE_LIST_FILES[name], 0o600)
+            write_json_atomic(cls.CACHE_FILES[name], raw_data)
+            write_json_atomic(
+                cls.CACHE_LIST_FILES[name],
+                list_data if list_data is not None else list(raw_data.keys()),
+            )
         else:
             console.print(f"[red]Failed to fetch {name} data.[/red]")
             raw_data = {}
@@ -187,13 +187,13 @@ class Resource:
             return None
         if not force_update and os.path.exists(file):
             file_mtime = os.path.getmtime(file)
-            if time.time() - file_mtime < cls.CACHE_TIMEOUT:
-                with open(cls.CACHE_FILES[name], "r") as f:
-                    raw_data = json.load(f)
-                # The cache file already has the correct
-                # structure (name -> data)
-                # so we can use it directly
-                return raw_data
+            if time.time() - file_mtime < cls.CACHE_TIMEOUTS.get(name, cls.CACHE_TIMEOUT):
+                try:
+                    with open(cls.CACHE_FILES[name], "r") as f:
+                        # already in the final structure (name -> data)
+                        return json.load(f)
+                except (ValueError, OSError):
+                    pass  # damaged cache file: refresh it below
 
         # Update cache and check again
         with console.status(
@@ -249,7 +249,7 @@ class Resource:
                 console.print(result.stderr)
             if result and result.stdout:
                 console.print(result.stdout)
-            exit(1)
+            sys.exit(1)
         return None
 
     @classmethod

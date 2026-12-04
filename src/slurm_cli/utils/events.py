@@ -12,7 +12,7 @@ from rich.table import Table  # pyright: ignore[reportMissingImports]
 from .base_resource import BaseSlurmResource
 from .node_filter import is_node_filter, resolve_node_filter
 from .profiles import get_profile_config, sort_data
-from .utils import cache_dir, console
+from .utils import cache_dir, console, write_json_atomic
 
 
 def expand_node_ranges(node_spec: str) -> set:
@@ -533,8 +533,7 @@ class Event(BaseSlurmResource):
                 # Save to cache only if not using CondFlags=Open
                 if use_cache and events:
                     # Save as JSON for faster loading next time
-                    with open(EVENTS_JSON_CACHE_FILE, "w") as f:
-                        json.dump({"events": events}, f)
+                    write_json_atomic(EVENTS_JSON_CACHE_FILE, {"events": events})
 
             if not events:
                 console.print("[yellow]No events found.[/yellow]")

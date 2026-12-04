@@ -7,6 +7,7 @@ from typing import Any, Dict, List, Optional, Union
 from rich.box import SIMPLE_HEAVY
 from rich.table import Table
 
+from .active import active_accounts
 from .base_resource import BaseSlurmResource
 from .profiles import (
     format_rows,
@@ -83,7 +84,8 @@ _slurm_cli_accounts_autocomplete() {{
     # First argument after 'accounts' (not completing a value)
     if [[ $name == accounts && $prev == accounts && $cur != *=* ]]; then
         case "$cmd" in
-            show|delete) _slurm_complete "$filter_options $cached_accounts" "$cur" ;;
+            show)        _slurm_complete "$filter_options aaccount $cached_accounts" "$cur" ;;
+            delete)      _slurm_complete "$filter_options $cached_accounts" "$cur" ;;
             update)      _slurm_complete "$update_options $cached_accounts" "$cur" ;;
         esac
         return
@@ -102,7 +104,8 @@ _slurm_cli_accounts_autocomplete() {{
 
     # Complete option names
     case "$cmd" in
-        show|delete) _slurm_complete "$filter_options" "$cur" ;;
+        show)        _slurm_complete "$filter_options aaccount" "$cur" ;;
+        delete)      _slurm_complete "$filter_options" "$cur" ;;
         create|update) _slurm_complete "$update_options" "$cur" ;;
     esac
 }}
@@ -372,7 +375,8 @@ _slurm_cli_accounts_autocomplete() {{
         """Show account information.
 
         Args:
-            field: Optional account name or filter (e.g., organization=nvidia)
+            field: Optional account name or filter (e.g., organization=nvidia);
+                "aaccount" selects accounts that include a user having a job
             style: Output style ("pretty", "json", or "csv")
             force_cache_update: Whether to force cache update (unused)
             delimiter: Delimiter for CSV output (default: ";")
@@ -399,7 +403,14 @@ _slurm_cli_accounts_autocomplete() {{
             accounts = data.get("accounts", [])
 
             # Filter by field if specified
-            if field:
+            if field == "aaccount":
+                # active accounts: include a user that has a job (any state)
+                active = active_accounts(force_cache_update)
+                accounts = [acc for acc in accounts if acc.get("name") in active]
+                if not accounts:
+                    console.print("[yellow]No active accounts (no jobs).[/yellow]")
+                    return
+            elif field:
                 # Check if field is a filter (contains '=') or a name
                 parsed_filter = cls._parse_filter(field)
                 if parsed_filter:

@@ -173,7 +173,6 @@ slurm-cli/
   - click>=8.1.0
   - rich>=13.0.0
   - fast-autocomplete[levenshtein]>=0.9.0
-  - rapidfuzz>=3.13.0
 
 ## License
 

@@ -684,3 +684,26 @@ def test_filters_like_squeue():
     assert ids(state="running") == ["2"]
     assert ids(partition="gpu") == ["1", "3"] and ids(partition="cpu,gpu") == ["1", "2", "3"]
     assert ids(name="my job") == ["1"] and ids(account="b") == ["2", "3"]
+
+
+def test_complex_filter_shows_one_table_and_reads_cache_once():
+    """nodes=/jobname=/not: filters resolve ids first; show must not reload per job."""
+    from unittest.mock import patch
+
+    from click.testing import CliRunner
+
+    from slurm_cli.cli import main, register_commands
+
+    register_commands()
+    jobs = [
+        {"job_id": i, "user_name": "bob", "job_state": ["RUNNING"], "partition": "p"}
+        for i in range(1, 6)
+    ]
+    with patch("slurm_cli.cli.resolve_job_ids", return_value=({"2", "4", "5"}, [])), \
+         patch("slurm_cli.utils.resources.Resource.cached_resource",
+               return_value={"jobs": jobs}) as cache:
+        r = CliRunner().invoke(main, ["--csv", "show", "jobs", "jobname=x"])
+    assert r.exit_code == 0, r.output
+    assert r.output.count("job_id;") == 1
+    assert [l.split(";")[0] for l in r.output.splitlines()[1:]] == ["2", "4", "5"]
+    assert cache.call_count == 1

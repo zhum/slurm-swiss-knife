@@ -1,5 +1,7 @@
+import json
 import os
 import tempfile
+from typing import Any
 
 from rich.console import Console
 from rich.theme import Theme
@@ -41,3 +43,15 @@ def cache_dir() -> str:
     except OSError:
         path = tempfile.mkdtemp(prefix="slurm_cli-")
     return path + "/"
+
+
+def write_json_atomic(path: str, data: Any) -> None:
+    """Write JSON (mode 0600) so readers never see a half-written file."""
+    fd, tmp = tempfile.mkstemp(dir=os.path.dirname(path) or ".", prefix=".tmp-")
+    try:
+        with os.fdopen(fd, "w") as f:
+            json.dump(data, f)
+        os.replace(tmp, path)
+    except BaseException:
+        os.unlink(tmp)
+        raise

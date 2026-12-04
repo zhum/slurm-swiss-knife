@@ -7,6 +7,7 @@ from typing import Any, Dict, List, Optional, Union
 from rich.box import SIMPLE_HEAVY
 from rich.table import Table
 
+from .active import active_users
 from .base_resource import BaseSlurmResource
 from .profiles import get_profile_config, sort_data
 from .utils import console
@@ -323,7 +324,7 @@ _slurm_cli_users_autocomplete() {{
                 esac
                 return
             fi
-            _slurm_complete "$filter_options" "$cur"
+            _slurm_complete "$filter_options auser" "$cur"
             ;;
         create)
             if _slurm_parse_keyval "$cur" "$prev"; then
@@ -519,7 +520,8 @@ _slurm_cli_users_autocomplete() {{
         """Show user information.
 
         Args:
-            name: Optional username or filter (e.g., administrator_level=Admin)
+            name: Optional username or filter (e.g., administrator_level=Admin);
+                "auser" selects users that have a job (any state)
             data: Pre-loaded data (unused, for API compatibility)
             style: Output style ("pretty", "json", or "csv")
             force_cache_update: Whether to force cache update (unused)
@@ -546,7 +548,14 @@ _slurm_cli_users_autocomplete() {{
             users = data.get("users", [])
 
             # Filter by name if specified
-            if name:
+            if name == "auser":
+                # active users: have a job in any state
+                active = active_users(force_cache_update)
+                users = [u for u in users if u.get("name") in active]
+                if not users:
+                    console.print("[yellow]No active users (no jobs).[/yellow]")
+                    return
+            elif name:
                 # Check if it's a filter (contains '=')
                 if "=" in name:
                     key, value = name.split("=", 1)

@@ -439,7 +439,8 @@ class Job(BaseSlurmResource):
             values = [v.lower() for v in value.split(",") if v]
 
             if key_lower == "job_id":
-                result = [j for j in result if str(j.get("job_id", "")) == value]
+                ids = set(value.split(","))
+                result = [j for j in result if str(j.get("job_id", "")) in ids]
             elif key_lower == "user":
                 result = [j for j in result if j.get("user_name", "").lower() in values]
             elif key_lower == "account":
@@ -525,8 +526,8 @@ class Job(BaseSlurmResource):
                     key, value = part.split("=", 1)
                     filters[key] = value
                 else:
-                    # Treat as job_id filter
-                    filters["job_id"] = part
+                    # Treat as job_id filter; several ids are comma-joined
+                    filters["job_id"] = ",".join(filter(None, [filters.get("job_id"), part]))
 
         try:
             # Fetch jobs

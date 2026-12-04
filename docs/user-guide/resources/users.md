@@ -17,9 +17,15 @@ slurm-cli show users defaultaccount=myaccount
 # Filter by admin level
 slurm-cli show users adminlevel=Admin
 
+# Only active users: those that have a job (any state, any partition)
+slurm-cli show users auser
+
 # JSON output
 slurm-cli show users --json
 ```
+
+`auser` uses the jobs slurmctld still knows about (running, pending and recently
+finished), so a user whose jobs have all aged out is not active.
 
 ## Create Users
 
