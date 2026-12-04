@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.2.1] - 2026-12-04
+
+### Fixed
+
+- Python 3.9: 1.2.0 failed at startup (`TypeError` on `Dict[str, Any] | None`); annotations use `Optional` again, and a test guards against `|` in annotations
+
 ## [1.2.0] - 2026-12-03
 
 ### Added

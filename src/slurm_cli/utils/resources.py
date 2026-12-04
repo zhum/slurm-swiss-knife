@@ -6,7 +6,7 @@ import sys
 import time
 
 # from enum import Enum
-from typing import Any, Dict, List, Tuple, Union
+from typing import Any, Dict, List, Optional, Tuple, Union
 
 from .utils import cache_dir, console, write_json_atomic
 
@@ -226,7 +226,7 @@ class Resource:
         return []
 
     @classmethod
-    def run_cmd_json(cls, cmd: List[str]) -> Dict[str, Any] | None:
+    def run_cmd_json(cls, cmd: List[str]) -> Optional[Dict[str, Any]]:
         """Run a command and return the JSON output."""
         result = None
         try:
