@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.2.2] - 2026-12-04
+
+### Added
+
+- `slurm-cli skill` prints the Claude Code skill file (`slurm-cli skill > ~/.claude/skills/slurm-cli/SKILL.md`); the file now ships inside the package
+
 ## [1.2.1] - 2026-12-04
 
 ### Fixed

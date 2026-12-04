@@ -3530,3 +3530,13 @@ t slurm-cli pstats -o = name,nodes_i
     out = subprocess.run(["bash", "-c", probe], capture_output=True, text=True,
                          env={"SLURM_CLI_NO_CACHE_UPDATE": "1", "PATH": "/usr/bin:/bin"}).stdout
     assert out.splitlines()[-3:] == ["none full short trunc", "trunc", "name,nodes_idle"]
+
+
+def test_skill_command_prints_skill_file():
+    """`skill` prints slurm-cli-skill.md unchanged; --help explains installing it."""
+    import pathlib
+
+    root = pathlib.Path(__file__).parent.parent / "slurm-cli-skill.md"
+    runner = CliRunner()
+    assert runner.invoke(main, ["skill"]).output == root.read_text()
+    assert "SKILL.md" in runner.invoke(main, ["skill", "--help"]).output

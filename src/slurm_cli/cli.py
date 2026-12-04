@@ -24,6 +24,7 @@ which is available in Click 8.0+.
 import json
 import os
 import re
+from importlib.resources import files
 import subprocess
 import sys
 from typing import Any, Dict, List, Optional, Tuple, Union
@@ -1029,6 +1030,7 @@ def register_commands() -> None:
     main.add_command(requeue, name="requeue")
     main.add_command(suspend, name="suspend")
     main.add_command(pstats, name="pstats")
+    main.add_command(skill, name="skill")
 
     # Modify help text to show aliases inline
     show.help = "Show information about Slurm resources (aliases: get, list, ls)"
@@ -2034,6 +2036,34 @@ def delete(
 def autocomplete(word: str, max_cost: int, size: int) -> None:
     """Print bash autocomplete function."""
     print_autocomplete_script(main)
+
+
+# skill command
+@click.command(context_settings=CONTEXT_SETTINGS)
+def skill() -> None:
+    """Print the Claude Code skill file for slurm-cli.
+
+    \b
+    Save it as a skill so Claude knows how to build slurm-cli commands:
+      mkdir -p ~/.claude/skills/slurm-cli
+      slurm-cli skill > ~/.claude/skills/slurm-cli/SKILL.md
+    For one project only, use .claude/skills/slurm-cli/SKILL.md instead.
+
+    \b
+    Other harnesses: same SKILL.md layout in their skills directory:
+      Gemini CLI               ~/.gemini/skills/slurm-cli/SKILL.md
+      Universal                ~/.agents/skills/slurm-cli/SKILL.md
+    Or, for tools without skills, append it to their instruction file
+    (the leading front matter block is harmless):
+      Codex CLI, many others   slurm-cli skill >> AGENTS.md
+      GitHub Copilot           slurm-cli skill >> .github/copilot-instructions.md
+      Aider                    slurm-cli skill > slurm-cli.md; aider --read slurm-cli.md
+    Anything else: paste the output into the system prompt or rules.
+    """
+    click.echo(
+        files("slurm_cli").joinpath("slurm-cli-skill.md").read_text("utf-8"),
+        nl=False,
+    )
 
 
 # resources command
