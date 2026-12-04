@@ -1233,3 +1233,11 @@ class TestBuiltinTitles:
         # cpus of jobs/nodes keeps its generated short title; pstats cpu_used is curated
         assert "cpus" not in get_header_config("default", "jobs")[1]
         assert get_header_config("default", "pstats")[1]["cpu_used"] == "|CPUU"
+
+
+def test_bad_header_mode_warns_on_stderr(capsys):
+    from slurm_cli.utils.profiles import _norm_mode
+
+    assert _norm_mode("bogus") is None
+    out = capsys.readouterr()
+    assert out.out == "" and "unknown header mode" in out.err

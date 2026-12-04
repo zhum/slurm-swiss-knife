@@ -21,6 +21,9 @@ def get_common_autocomplete_functions() -> str:
 # Cache timeout in seconds
 _SLURM_CACHE_TIMEOUT={Resource.CACHE_TIMEOUT}
 
+# Per-user cache directory (same as utils.cache_dir() in Python)
+_SLURM_CACHE_DIR="${{TMPDIR:-/tmp}}/slurm_cli-$(id -u)"
+
 # Check if cache update is disabled via environment variable
 # Returns 0 if updates are disabled, 1 otherwise
 _slurm_cache_updates_disabled() {{
@@ -30,7 +33,7 @@ _slurm_cache_updates_disabled() {{
 }}
 
 # Ensure cache file exists and is fresh, update if needed
-# Usage: _slurm_ensure_cache "/tmp/slurm_cli_nodes.json" "nodes"
+# Usage: _slurm_ensure_cache "$_SLURM_CACHE_DIR/slurm_cli_nodes.json" "nodes"
 _slurm_ensure_cache() {{
     local file="$1"
     local resource="$2"
@@ -78,7 +81,8 @@ _slurm_complete() {{
 _slurm_cache_get() {{
     local file="$1"
     local jq_expr="$2"
-    if [ -f "$file" ]; then
+    # only read files that are ours
+    if [ -f "$file" ] && [ -O "$file" ]; then
         jq -r "$jq_expr" "$file" 2>/dev/null | tr '\\n' ' '
     fi
 }}
@@ -183,38 +187,38 @@ _slurm_complete_value() {{
 # Cache accessor functions for common resources
 # Each function ensures cache is fresh before reading
 _slurm_cache_accounts() {{
-    _slurm_ensure_cache "/tmp/slurm_cli_accounts.json" "accounts"
-    _slurm_cache_get "/tmp/slurm_cli_accounts.json" '.accounts[].name'
+    _slurm_ensure_cache "$_SLURM_CACHE_DIR/slurm_cli_accounts.json" "accounts"
+    _slurm_cache_get "$_SLURM_CACHE_DIR/slurm_cli_accounts.json" '.accounts[].name'
 }}
 
 _slurm_cache_qos() {{
-    _slurm_ensure_cache "/tmp/slurm_cli_qos.json" "qos"
-    _slurm_cache_get "/tmp/slurm_cli_qos.json" '.qos[].name'
+    _slurm_ensure_cache "$_SLURM_CACHE_DIR/slurm_cli_qos.json" "qos"
+    _slurm_cache_get "$_SLURM_CACHE_DIR/slurm_cli_qos.json" '.qos[].name'
 }}
 
 _slurm_cache_partitions() {{
-    _slurm_ensure_cache "/tmp/slurm_cli_partitions.json" "partitions"
-    _slurm_cache_get "/tmp/slurm_cli_partitions.json" 'keys[]'
+    _slurm_ensure_cache "$_SLURM_CACHE_DIR/slurm_cli_partitions.json" "partitions"
+    _slurm_cache_get "$_SLURM_CACHE_DIR/slurm_cli_partitions.json" 'keys[]'
 }}
 
 _slurm_cache_nodes() {{
-    _slurm_ensure_cache "/tmp/slurm_cli_nodes.json" "nodes"
-    _slurm_cache_get "/tmp/slurm_cli_nodes.json" 'keys[]'
+    _slurm_ensure_cache "$_SLURM_CACHE_DIR/slurm_cli_nodes.json" "nodes"
+    _slurm_cache_get "$_SLURM_CACHE_DIR/slurm_cli_nodes.json" 'keys[]'
 }}
 
 _slurm_cache_users() {{
-    _slurm_ensure_cache "/tmp/slurm_cli_users.json" "users"
-    _slurm_cache_get "/tmp/slurm_cli_users.json" '.users[].name'
+    _slurm_ensure_cache "$_SLURM_CACHE_DIR/slurm_cli_users.json" "users"
+    _slurm_cache_get "$_SLURM_CACHE_DIR/slurm_cli_users.json" '.users[].name'
 }}
 
 _slurm_cache_reservations() {{
-    _slurm_ensure_cache "/tmp/slurm_cli_reservations.json" "reservations"
-    _slurm_cache_get "/tmp/slurm_cli_reservations.json" 'keys[]'
+    _slurm_ensure_cache "$_SLURM_CACHE_DIR/slurm_cli_reservations.json" "reservations"
+    _slurm_cache_get "$_SLURM_CACHE_DIR/slurm_cli_reservations.json" 'keys[]'
 }}
 
 _slurm_cache_jobs() {{
-    _slurm_ensure_cache "/tmp/slurm_cli_jobs.json" "jobs"
-    _slurm_cache_get "/tmp/slurm_cli_jobs.json" '.jobs[].job_id'
+    _slurm_ensure_cache "$_SLURM_CACHE_DIR/slurm_cli_jobs.json" "jobs"
+    _slurm_cache_get "$_SLURM_CACHE_DIR/slurm_cli_jobs.json" '.jobs[].job_id'
 }}
 
 # Node filter prefixes for nodes= parameter

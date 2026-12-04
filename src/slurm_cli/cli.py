@@ -72,6 +72,7 @@ from .utils.prefix_utils import (  # get_all_resource_names,
     get_resources_epilog,
 )
 from .utils.profiles import (
+    HEADER_MODES,
     extract_fields_from_template,
     get_header_config,
     get_profile_config,
@@ -307,7 +308,7 @@ def common_options(func):
     )(func)
     func = click.option(
         "--header",
-        type=click.Choice(["none", "full", "short", "trunc"]),
+        type=click.Choice(list(HEADER_MODES)),
         default=None,
         help="Header line for custom formats (full, short, trunc, none)",
     )(func)
@@ -876,7 +877,7 @@ def show_command_help_with_resources(
 )
 @click.option(
     "--header",
-    type=click.Choice(["none", "full", "short", "trunc"]),
+    type=click.Choice(list(HEADER_MODES)),
     default=None,
     help="Header line for custom formats: full titles, short titles, "
     "titles truncated to the column width, or none (SLURM_CLI_HEADER)",
@@ -1418,7 +1419,7 @@ def show(
                 # One table from scontrol data; unlike squeue it keeps
                 # completed jobs that are still known to slurmctld
                 Job.show(
-                    field=" ".join(field),
+                    field=list(field),
                     style=style,
                     force_cache_update=force_update,
                     delimiter=delimiter,
@@ -2303,6 +2304,7 @@ def autocomplete(word: str, max_cost: int, size: int) -> None:
 
     # Generate resource case patterns from RESOURCES config
     resource_case_patterns = generate_bash_resource_case()
+    header_modes = " ".join(HEADER_MODES)
     pstats_fields = " ".join(f for f in PSTATS_FIELDS if not f.startswith("<"))
     # all_resources_str = get_all_resource_names()
 
@@ -2918,7 +2920,7 @@ _slurm_cli_initialize_autocomplete() {{
             fi
             case "$opt" in
                 --header)
-                    COMPREPLY=($(compgen -W "none full short trunc" -- "$val"))
+                    COMPREPLY=($(compgen -W "{header_modes}" -- "$val"))
                     return ;;
                 --style)
                     COMPREPLY=($(compgen -W "{' '.join(STYLE_OPTIONS)}" -- "$val"))
@@ -3015,7 +3017,7 @@ _slurm_cli_initialize_autocomplete() {{
             if [[ ${{COMP_CWORD}} -ge 2 ]]; then
                 local opt="${{COMP_WORDS[COMP_CWORD-2]}}"
                 if [[ "$opt" == "--header" ]]; then
-                    COMPREPLY=($(compgen -W "none full short trunc" -- "$cur"))
+                    COMPREPLY=($(compgen -W "{header_modes}" -- "$cur"))
                     return
                 fi
                 if [[ "$opt" == "--profile" || "$opt" == "-P" ]]; then
@@ -3035,7 +3037,7 @@ _slurm_cli_initialize_autocomplete() {{
             ;;
         --header)
             [[ "$cur" == "=" ]] && cur=""
-            COMPREPLY=($(compgen -W "none full short trunc" -- "$cur"))
+            COMPREPLY=($(compgen -W "{header_modes}" -- "$cur"))
             return
             ;;
         --delimiter|-d|--cache-timeout|-t)

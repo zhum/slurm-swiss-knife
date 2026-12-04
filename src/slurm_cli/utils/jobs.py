@@ -13,6 +13,16 @@ from .profiles import format_rows, get_profile_config, header_kwargs, sort_data
 from .utils import console
 
 
+# squeue's short state codes
+_STATE_CODES = {
+    "PD": "pending", "R": "running", "CG": "completing", "CD": "completed",
+    "CA": "cancelled", "F": "failed", "TO": "timeout", "NF": "node_fail",
+    "S": "suspended", "PR": "preempted", "OOM": "out_of_memory",
+    "DL": "deadline", "BF": "boot_fail", "RQ": "requeued", "RH": "requeue_hold",
+    "CF": "configuring", "ST": "stopped", "SE": "special_exit",
+}  # fmt: skip
+
+
 def _format_timestamp(epoch: int, default: str = "-") -> str:
     """Format Unix timestamp as YYYY-MM-DDTHH:MM:SS."""
     if not epoch or epoch <= 0:
@@ -425,37 +435,40 @@ class Job(BaseSlurmResource):
 
         for key, value in filters.items():
             key_lower = key.lower()
-            value_lower = value.lower()
+            # like squeue: comma lists, any value may match
+            values = [v.lower() for v in value.split(",") if v]
 
             if key_lower == "job_id":
                 result = [j for j in result if str(j.get("job_id", "")) == value]
             elif key_lower == "user":
-                result = [
-                    j for j in result if value_lower == j.get("user_name", "").lower()
-                ]
+                result = [j for j in result if j.get("user_name", "").lower() in values]
             elif key_lower == "account":
-                result = [
-                    j for j in result if value_lower == j.get("account", "").lower()
-                ]
+                result = [j for j in result if j.get("account", "").lower() in values]
             elif key_lower == "partition":
                 result = [
                     j
                     for j in result
-                    if value_lower in j.get("partition", "").lower().split(",")
+                    if set(j.get("partition", "").lower().split(",")) & set(values)
                 ]
             elif key_lower == "state":
+                # squeue short codes (PD, R, ...) or (part of) the state name
+                wanted = [_STATE_CODES.get(v.upper(), v) for v in values]
                 result = [
-                    j for j in result if value_lower in j.get("job_state", "").lower()
+                    j
+                    for j in result
+                    if any(w in j.get("job_state", "").lower() for w in wanted)
                 ]
             elif key_lower == "name":
-                result = [j for j in result if value_lower == j.get("name", "").lower()]
+                result = [j for j in result if j.get("name", "").lower() in values]
             elif key_lower == "nodes":
                 result = [
-                    j for j in result if value_lower in j.get("nodes", "").lower()
+                    j for j in result if value.lower() in j.get("nodes", "").lower()
                 ]
             elif key_lower == "reservation":
                 result = [
-                    j for j in result if value_lower in j.get("reservation", "").lower()
+                    j
+                    for j in result
+                    if value.lower() in j.get("reservation", "").lower()
                 ]
 
         return result
@@ -463,7 +476,7 @@ class Job(BaseSlurmResource):
     @classmethod
     def show(
         cls,
-        field: Union[str, None] = None,
+        field: Union[str, List[str], None] = None,
         style: str = "pretty",
         force_cache_update: bool = False,
         delimiter: str = ";",
@@ -474,7 +487,8 @@ class Job(BaseSlurmResource):
         """Show job information.
 
         Args:
-            field: Optional filter (e.g., user=john, state=running)
+            field: Optional filter (e.g., user=john, state=running); a string
+                is split on spaces, a list keeps values with spaces intact
             style: Output style ("pretty", "json", or "csv")
             force_cache_update: Whether to force cache update
             delimiter: Delimiter for CSV output (default: ";")
@@ -505,7 +519,7 @@ class Job(BaseSlurmResource):
         # Parse filters from field argument
         filters: Dict[str, str] = {}
         if field:
-            parts = field.split()
+            parts = field.split() if isinstance(field, str) else field
             for part in parts:
                 if "=" in part:
                     key, value = part.split("=", 1)

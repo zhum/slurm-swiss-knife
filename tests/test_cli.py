@@ -3489,7 +3489,7 @@ def test_autocomplete_value_after_bare_equals():
     from slurm_cli.utils.autocomplete_helpers import get_common_autocomplete_functions
 
     if not shutil.which("bash"):
-        return
+        pytest.skip("bash not available")
     script = get_common_autocomplete_functions() + """
 COMP_WORDS=(slurm-cli get jobs user =); COMP_CWORD=4
 _slurm_complete_value "alice bob" user "" "="; echo "${COMPREPLY[*]}"
@@ -3511,7 +3511,7 @@ def test_autocomplete_pstats_header_values():
     from slurm_cli.cli import main, register_commands
 
     if not shutil.which("bash"):
-        return
+        pytest.skip("bash not available")
     register_commands()
     script = CliRunner().invoke(main, ["autocomplete"]).output
     probe = script + """

@@ -24,8 +24,13 @@ class TestResourceConstants:
         assert Resource.CACHE_TIMEOUT == 600
 
     def test_cache_dir(self):
-        """Test cache directory."""
-        assert Resource.CACHE_DIR == "/tmp/"
+        """Cache directory is private to the user."""
+        import os
+        import stat
+
+        assert Resource.CACHE_DIR.endswith(f"slurm_cli-{os.getuid()}/")
+        mode = os.stat(Resource.CACHE_DIR).st_mode
+        assert stat.S_IMODE(mode) == 0o700
 
     def test_cache_files_exist(self):
         """Test cache files dictionary has expected keys."""
@@ -878,3 +883,29 @@ PartitionName=cpu
 
         assert result["test"]["Nodes"] == "node[001-010,020-030]"
         assert result["test"]["AllowGroups"] == "group1,group2"
+
+
+class TestPrivateCacheDir:
+    def test_creates_private_dir(self, tmp_path, monkeypatch):
+        import os
+        import stat
+
+        from slurm_cli.utils.utils import cache_dir
+
+        monkeypatch.setattr("tempfile.gettempdir", lambda: str(tmp_path))
+        d = cache_dir()
+        assert d == f"{tmp_path}/slurm_cli-{os.getuid()}/"
+        assert stat.S_IMODE(os.stat(d).st_mode) == 0o700
+
+    def test_symlink_is_not_used(self, tmp_path, monkeypatch):
+        import os
+
+        from slurm_cli.utils.utils import cache_dir
+
+        monkeypatch.setattr("tempfile.gettempdir", lambda: str(tmp_path))
+        evil = tmp_path / "evil"
+        evil.mkdir()
+        os.symlink(evil, tmp_path / f"slurm_cli-{os.getuid()}")
+        d = cache_dir()
+        assert not d.startswith(str(tmp_path / f"slurm_cli-{os.getuid()}"))
+        assert os.path.isdir(d) and d != str(evil) + "/"

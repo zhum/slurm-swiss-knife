@@ -120,13 +120,13 @@ Completion data is cached in `/tmp/`:
 
 | Cache File | Content |
 |------------|---------|
-| `/tmp/slurm_cli_users.json` | User data |
-| `/tmp/slurm_cli_accounts.json` | Account data |
-| `/tmp/slurm_cli_partitions.json` | Partition data |
-| `/tmp/slurm_cli_qos.json` | QoS data |
-| `/tmp/slurm_cli_jobs.json` | Job data |
-| `/tmp/slurm_cli_nodes.json` | Node data |
-| `/tmp/slurm_cli_reservations.json` | Reservation data |
+| `$TMPDIR/slurm_cli-UID/slurm_cli_users.json` | User data |
+| `$TMPDIR/slurm_cli-UID/slurm_cli_accounts.json` | Account data |
+| `$TMPDIR/slurm_cli-UID/slurm_cli_partitions.json` | Partition data |
+| `$TMPDIR/slurm_cli-UID/slurm_cli_qos.json` | QoS data |
+| `$TMPDIR/slurm_cli-UID/slurm_cli_jobs.json` | Job data |
+| `$TMPDIR/slurm_cli-UID/slurm_cli_nodes.json` | Node data |
+| `$TMPDIR/slurm_cli-UID/slurm_cli_reservations.json` | Reservation data |
 
 ## Automatic Cache Updates
 
@@ -187,7 +187,7 @@ slurm-cli show users --force-cache-update
 If completions are slow, it may be due to large cached files. Clear the cache:
 
 ```bash
-rm /tmp/slurm_cli_*.json
+rm -r "${TMPDIR:-/tmp}/slurm_cli-$(id -u)"
 ```
 
 ### Debug Mode

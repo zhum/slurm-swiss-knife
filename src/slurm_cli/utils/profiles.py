@@ -38,6 +38,7 @@ Template syntax:
 
 import os
 import re
+import sys
 from pathlib import Path
 from typing import Any, Callable, Dict, Iterable, List, Optional, Tuple, Union
 
@@ -979,7 +980,10 @@ def _norm_mode(mode: Optional[str]) -> Optional[str]:
             "no": "none", "false": "none", "0": "none", "off": "none"}.get(mode, mode)  # fmt: skip
     if mode in HEADER_MODES:
         return mode
-    print(f"Warning: unknown header mode '{mode}' (use {', '.join(HEADER_MODES)})")
+    print(
+        f"Warning: unknown header mode '{mode}' (use {', '.join(HEADER_MODES)})",
+        file=sys.stderr,
+    )
     return None
 
 
@@ -1211,6 +1215,13 @@ def format_rows(
     if mode:
         template = _header_template(template)
     widths: Dict[str, int] = {}
+    # the first pass only matters for {f::} / {f:N+} fields (and the header)
+    shared = any(
+        m.group("min") or (m.group("w") is None and ":" in m.group(0))
+        for m in FIELD_PATTERN.finditer(COND_PATTERN.sub("", template))
+    )
+    if not shared and not mode:
+        return [format_with_template(template, row, **kwargs) for row in rows]
     if mode in ("full", "short"):
         for m in FIELD_PATTERN.finditer(COND_PATTERN.sub("", template)):
             if ":" in m.group(0) and not m.group("cut"):

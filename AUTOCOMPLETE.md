@@ -97,13 +97,13 @@ Resource lists (nodes, partitions, users, reservations, accounts, QoS, jobs) are
 
 | Cache file | Resource | jq expression used |
 |---|---|---|
-| `/tmp/slurm_cli_nodes.json` | nodes | `keys[]` |
-| `/tmp/slurm_cli_partitions.json` | partitions | `keys[]` |
-| `/tmp/slurm_cli_users.json` | users | `.users[].name` |
-| `/tmp/slurm_cli_reservations.json` | reservations | `keys[]` |
-| `/tmp/slurm_cli_accounts.json` | accounts | `.accounts[].name` |
-| `/tmp/slurm_cli_qos.json` | qos | `.qos[].name` |
-| `/tmp/slurm_cli_jobs.json` | jobs | `.jobs[].job_id` |
+| `$TMPDIR/slurm_cli-UID/slurm_cli_nodes.json` | nodes | `keys[]` |
+| `$TMPDIR/slurm_cli-UID/slurm_cli_partitions.json` | partitions | `keys[]` |
+| `$TMPDIR/slurm_cli-UID/slurm_cli_users.json` | users | `.users[].name` |
+| `$TMPDIR/slurm_cli-UID/slurm_cli_reservations.json` | reservations | `keys[]` |
+| `$TMPDIR/slurm_cli-UID/slurm_cli_accounts.json` | accounts | `.accounts[].name` |
+| `$TMPDIR/slurm_cli-UID/slurm_cli_qos.json` | qos | `.qos[].name` |
+| `$TMPDIR/slurm_cli-UID/slurm_cli_jobs.json` | jobs | `.jobs[].job_id` |
 
 ### Cache freshness
 

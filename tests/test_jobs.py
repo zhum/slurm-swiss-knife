@@ -661,3 +661,26 @@ def test_show_filter_keeps_completed_jobs():
         assert r.exit_code == 0, r.output
         assert "No jobs" not in r.output and "bobby" not in r.output and "bob" in r.output
         squeue.assert_not_called()
+
+
+def test_filters_like_squeue():
+    """Comma lists, state short codes and values with spaces keep working."""
+    from slurm_cli.utils.jobs import Job
+
+    jobs = [
+        {"job_id": "1", "user_name": "ann", "account": "a", "name": "my job",
+         "job_state": "PENDING", "partition": "gpu,cpu"},
+        {"job_id": "2", "user_name": "bob", "account": "b", "name": "x",
+         "job_state": "RUNNING", "partition": "cpu"},
+        {"job_id": "3", "user_name": "bobby", "account": "b", "name": "y",
+         "job_state": "COMPLETED", "partition": "gpu"},
+    ]
+
+    def ids(**f):
+        return [j["job_id"] for j in Job._apply_filters(jobs, f)]
+
+    assert ids(user="ann,bob") == ["1", "2"]
+    assert ids(state="PD") == ["1"] and ids(state="pd,r") == ["1", "2"]
+    assert ids(state="running") == ["2"]
+    assert ids(partition="gpu") == ["1", "3"] and ids(partition="cpu,gpu") == ["1", "2", "3"]
+    assert ids(name="my job") == ["1"] and ids(account="b") == ["2", "3"]

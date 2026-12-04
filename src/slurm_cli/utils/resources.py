@@ -7,7 +7,7 @@ import time
 # from enum import Enum
 from typing import Any, Dict, List, Tuple, Union
 
-from .utils import console
+from .utils import cache_dir, console
 
 SPINNER_STYLE = "dots2"
 # moon, dots, simpleDots, dots2, dots12
@@ -17,7 +17,7 @@ SPINNER_SPEED = 1.0
 
 class Resource:
     CACHE_TIMEOUT = 600
-    CACHE_DIR = "/tmp/"
+    CACHE_DIR = cache_dir()
     CACHE_FILES = {
         "nodes": f"{CACHE_DIR}slurm_cli_nodes.json",
         "partitions": f"{CACHE_DIR}slurm_cli_partitions.json",

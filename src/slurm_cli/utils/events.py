@@ -12,7 +12,7 @@ from rich.table import Table  # pyright: ignore[reportMissingImports]
 from .base_resource import BaseSlurmResource
 from .node_filter import is_node_filter, resolve_node_filter
 from .profiles import get_profile_config, sort_data
-from .utils import console
+from .utils import cache_dir, console
 
 
 def expand_node_ranges(node_spec: str) -> set:
@@ -47,7 +47,7 @@ def expand_node_ranges(node_spec: str) -> set:
 
 
 # Cache file paths
-CACHE_DIR = "/tmp/"
+CACHE_DIR = cache_dir()
 EVENTS_CACHE_FILE = f"{CACHE_DIR}slurm_cli_events.txt"
 EVENTS_JSON_CACHE_FILE = f"{CACHE_DIR}slurm_cli_events.json"
 # Flag file to indicate JSON format is not supported

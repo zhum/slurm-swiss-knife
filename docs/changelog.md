@@ -5,6 +5,23 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.1.3] - 2026-12-03
+
+### Fixed
+
+- `show jobs` filters behave like squeue again: comma lists (`user=a,b`, `partition=gpu,cpu`),
+  state short codes (`state=PD`, `state=pd,r`) and values with spaces (`'name=my job'`)
+- Caches are now per user: `$TMPDIR/slurm_cli-UID/` (mode 0700) instead of shared `/tmp/slurm_cli_*`.
+  On a shared login node a second user no longer fails with `PermissionError` (always hit by
+  `pstats`). A directory owned by someone else or a symlink is never used. Autocomplete reads the
+  new location and ignores files it does not own
+- An unknown header mode (`SLURM_CLI_HEADER`, `RES.header`) warns on stderr, not stdout (JSON/CSV stay valid)
+
+### Changed
+
+- Template output is formatted in one pass when no field needs shared widths
+- Old `/tmp/slurm_cli_*.json` cache files are no longer used and can be deleted
+
 ## [1.1.2] - 2026-12-03
 
 ### Fixed
