@@ -44,21 +44,47 @@ Profiles are loaded from:
 1. `/etc/slurm/cli.profiles` (system-wide)
 2. `~/.config/slurm-cli.profiles` (user-specific)
 
+The wheel and source distribution include `slurm_cli/slurm-cli.profiles`,
+with every built-in profile commented out and extra examples for sorted jobs,
+conditional reservation summaries, and aligned output. To copy it to your user
+configuration using the Python environment where slurm-cli is installed:
+
+```bash
+python3 - <<'PY'
+from importlib.resources import files
+from pathlib import Path
+
+target = Path.home() / ".config" / "slurm-cli.profiles"
+target.parent.mkdir(parents=True, exist_ok=True)
+with target.open("x", encoding="utf-8") as output:
+    output.write(files("slurm_cli").joinpath("slurm-cli.profiles").read_text(encoding="utf-8"))
+print(target)
+PY
+```
+
+This refuses to overwrite an existing file. Uncomment a `[profile:NAME]` header
+and the desired settings, then select it with `slurm-cli -P NAME show jobs`.
+Editing `[profile:default]` changes the default output. Package installation
+does not write to your home directory.
+
+See the [executable example](profiles-demo.md) for a demonstration in a temporary
+configuration directory.
+
 ### Configuration Syntax
 
 ```ini
 # Profile name in brackets
-[compact]
+[profile:compact]
 # Resource-specific settings
 partitions.columns=name,state,nodes
 qos.columns=name,priority
 users.columns=name,adminlevel
 
-[detailed]
+[profile:detailed]
 partitions.columns=name,state,nodes,cpus,memory,timelimit
 users.columns=name,adminlevel,default.account,associations
 
-[oneline]
+[profile:oneline]
 partitions.template=[cyan]{name}[/]: {state} ({nodes} nodes)
 ```
 
@@ -231,10 +257,24 @@ jobs.columns=job_id-,user_name,partition,job_state
 | `name` | Partition name |
 | `state` | Partition state |
 | `nodes` | Number of nodes |
+| `NodeSets` | NodeSet names or `ALL` from Slurm's `NodeSets` field; empty when absent |
 | `cpus` | Total CPUs |
 | `memory` | Total memory |
 | `timelimit` | Default time limit |
 | `maxtime` | Maximum time limit |
+
+`NodeSets=ALL` is omitted from standard pretty output. Named NodeSets are
+displayed normally. JSON and CSV retain the reported value. Select the field
+explicitly with columns or a template:
+
+```bash
+slurm-cli show partitions -o 'partitions.columns=partitionname,NodeSets'
+slurm-cli show partitions -o 'partitions.template={PartitionName}: {NodeSets}'
+```
+
+Templates render an absent value as `-`. Use `{?NodeSets NodeSets: {NodeSets}}`
+to omit the text when the field is absent or equals `ALL`.
+Both `--list-fields=partitions` and `show partitions --list-fields` describe it.
 
 ### Partition statistics (pstats)
 

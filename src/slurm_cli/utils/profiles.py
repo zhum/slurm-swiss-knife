@@ -91,6 +91,7 @@ RESOURCE_FIELDS: Dict[str, List[str]] = {
         "partitionname",
         "state",
         "nodes",
+        "NodeSets",
         "totalnodes",
         "totalcpus",
         "maxtime",
@@ -903,6 +904,7 @@ DEFAULT_FIELD_VALUES: Dict[str, Dict[str, Any]] = {
     },
     "partitions": {
         "allow_accounts": "ALL",
+        "NodeSets": "ALL",
         "deny_accounts": "",
         "allow_qos": "ALL",
         "deny_qos": "",

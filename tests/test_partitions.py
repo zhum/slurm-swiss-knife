@@ -13,6 +13,7 @@ import pytest
 sys.path.insert(0, "src")
 
 from slurm_cli.utils.partitions import Partition  # noqa: E402
+from slurm_cli.utils.profiles import RESOURCE_FIELDS  # noqa: E402
 
 
 def create_sample_partition_data():
@@ -99,6 +100,45 @@ class TestPartitionInit:
         p = Partition("gpu", state="UP", nodes="node[001-010]")
         assert p.name == "gpu"
         assert p.kwargs == {"state": "UP", "nodes": "node[001-010]"}
+
+
+def test_nodesets_profile_field():
+    assert "NodeSets" in RESOURCE_FIELDS["partitions"]
+    assert "NodeSets" in Partition.get_profile_fields()
+
+
+@pytest.mark.parametrize("nodesets", [None, "ALL", "gpu,cpu"])
+def test_nodesets_default_output(nodesets, capsys):
+    data = create_sample_partition_data()["gpu"]
+    if nodesets is not None:
+        data["NodeSets"] = nodesets
+    Partition.show(data={"gpu": data})
+    output = capsys.readouterr().out
+    assert "Unknown partition fields" not in output
+    assert ("nodesets:" in output) == (nodesets == "gpu,cpu")
+
+
+@pytest.mark.parametrize("nodesets", [None, "ALL", "gpu,cpu"])
+def test_nodesets_custom_output(nodesets, capsys):
+    data = create_sample_partition_data()["gpu"]
+    if nodesets is not None:
+        data["NodeSets"] = nodesets
+    Partition.show(
+        data={"gpu": data}, profile_str="partitions.template=sets={NodeSets}"
+    )
+    assert capsys.readouterr().out.strip() == f"sets={nodesets or '-'}"
+    Partition.show(
+        data={"gpu": data}, style="csv", profile_str="partitions.columns=NodeSets"
+    )
+    lines = capsys.readouterr().out.splitlines()
+    assert lines[1] == (nodesets or "")
+    Partition.show(
+        data={"gpu": data},
+        profile_str="partitions.template=sets:{?NodeSets  {NodeSets}}",
+    )
+    assert capsys.readouterr().out.strip() == (
+        "sets:gpu,cpu" if nodesets == "gpu,cpu" else "sets:"
+    )
 
 
 class TestPartitionMaxWidth:

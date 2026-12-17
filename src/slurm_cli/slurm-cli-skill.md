@@ -53,7 +53,7 @@ Global flags precede the verb:
 - `--style {pretty,json,csv}` (default `pretty`), or shorthands `-p`/`-j`/`--csv`
 - `-d/--delimiter` — CSV delimiter (default `;`)
 - `-z/--zebra` — striped rows (pretty)
-- `-P/--profile NAME` — named profile from `~/.config/slurm-cli.profiles` (see `slurm-cli.profiles.example`)
+- `-P/--profile NAME` — named profile from `~/.config/slurm-cli.profiles` (see the bundled `slurm_cli/slurm-cli.profiles` example)
 - `-o/--profile-str STR` — inline profile override: `resource.columns=col1,col2;resource.styles.field=style`. Column suffix `+`/`-` = asc/desc sort.
 - `--list-fields[=RESOURCE]` — discover available columns for a resource
 

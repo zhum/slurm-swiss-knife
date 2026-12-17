@@ -1,6 +1,6 @@
 [tool.poetry]
 name = "slurm-cli"
-version = "1.2.2"
+version = "1.2.3"
 description = "A CLI tool for Slurm cluster management with autocomplete functionality"
 authors = ["Sergey Zhumatiy <szhumatiy@gmail.com>"]
 maintainers = ["Sergey Zhumatiy <szhumatiy@gmail.com>"]
@@ -27,6 +27,7 @@ classifiers = [
     "Environment :: Console",
 ]
 packages = [{include = "slurm_cli", from = "src"}]
+include = [{path = "src/slurm_cli/slurm-cli.profiles", format = ["sdist", "wheel"]}]
 
 [tool.poetry.dependencies]
 python = "^3.9"

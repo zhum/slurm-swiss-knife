@@ -265,7 +265,9 @@ def common_options(func):
         "--profile",
         "-P",
         default=None,
-        help="Output profile name (overrides global)",
+        help="Output profile name (overrides global). "
+        "User config: ~/.config/slurm-cli.profiles "
+        "(bundled example: slurm_cli/slurm-cli.profiles)",
     )(func)
     func = click.option(
         "--delimiter",
@@ -443,7 +445,11 @@ ACTION_OPTIONS = {
         ("--csv", "Output in CSV format"),
         ("-p, --pretty", "Output in pretty format (default)"),
         ("-z, --zebra", "Use zebra-striped rows"),
-        ("-P, --profile NAME", "Use output profile"),
+        (
+            "-P, --profile NAME",
+            "Use output profile from ~/.config/slurm-cli.profiles "
+            "(bundled example: slurm_cli/slurm-cli.profiles)",
+        ),
         ("-o, --format, --profile-str STR", "Inline profile string"),
         (
             "-L, --list-fields",
@@ -863,7 +869,8 @@ def show_command_help_with_resources(
     default="default",
     help="Output profile name (default: 'default'). "
     "Profiles are loaded from /etc/slurm/cli.profiles "
-    "or ~/.config/slurm-cli.profiles",
+    "or ~/.config/slurm-cli.profiles "
+    "(bundled example: slurm_cli/slurm-cli.profiles)",
 )
 @click.option(
     "--profile-str",

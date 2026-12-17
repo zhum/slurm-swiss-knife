@@ -29,6 +29,7 @@ class Partition(BaseSlurmResource):
             "MaxTime": "Max time limit",
             "DefaultTime": "Default time limit",
             "Nodes": "Node list",
+            "NodeSets": "NodeSets names or ALL; empty if absent, ALL hidden by default",
             "AllowGroups": "Allowed groups",
             "AllowAccounts": "Allowed accounts",
             "DenyAccounts": "Denied accounts",
@@ -236,6 +237,7 @@ class Partition(BaseSlurmResource):
         "allowaccounts": {"def": "ALL", "flag": False},
         "allowqos": {"def": "ALL", "flag": False},
         "allocnodes": {"def": "ALL", "flag": False},
+        "nodesets": {"def": "ALL", "flag": False},
         "default": {"def": "NO", "flag": True},
         "defmempernode": {"def": "UNLIMITED", "flag": False},
         "defmempercpu": {"def": "UNLIMITED", "flag": False},
@@ -454,7 +456,8 @@ class Partition(BaseSlurmResource):
             # Use template-based output (e.g., oneline profile)
             partitions_to_show = {name: data[name]} if name and name in data else data
             prepared = [
-                {"PartitionName": n, **d} for n, d in sorted(partitions_to_show.items())
+                {"PartitionName": n, "NodeSets": "", **d}
+                for n, d in sorted(partitions_to_show.items())
             ]
             for output in format_rows(
                 template_cfg,

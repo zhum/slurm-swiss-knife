@@ -35,6 +35,17 @@ def test_main_help(runner):
     )
 
 
+@pytest.mark.parametrize(
+    "args", [["--help"], ["show", "--help"], ["show", "jobs", "--help"]]
+)
+def test_profile_help_mentions_example(runner, args):
+    result = runner.invoke(main, args, terminal_width=240)
+    assert result.exit_code == 0
+    help_text = " ".join(result.output.split())
+    assert "~/.config/slurm-cli.profiles" in help_text
+    assert "example: slurm_cli/slurm-cli.profiles" in help_text
+
+
 def test_show_command(runner):
     """Test the show command."""
     with patch("slurm_cli.cli.ensure_resource_name") as mock_ensure:
@@ -1729,6 +1740,16 @@ class TestProfileOutput:
 
 class TestListFields:
     """Tests for --list-fields option."""
+
+    @pytest.mark.parametrize(
+        "args",
+        [["--list-fields=partitions"], ["show", "partitions", "--list-fields"]],
+    )
+    def test_partition_nodesets_help(self, runner, args):
+        result = runner.invoke(main, args)
+        assert result.exit_code == 0
+        assert "NodeSets" in result.output
+        assert "ALL" in result.output
 
     def test_list_fields_all(self, runner):
         """Test --list-fields shows all resource fields."""

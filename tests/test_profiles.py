@@ -3,6 +3,7 @@
 import os
 import sys
 import tempfile
+from importlib.resources import files
 from typing import Any, Dict, Optional
 from unittest.mock import patch
 
@@ -88,6 +89,29 @@ class TestProfileManager:
 
 class TestProfileFileParsing:
     """Tests for profile file parsing."""
+
+    def test_bundled_example_profiles(self, tmp_path):
+        """The shipped example is inert and documents every built-in setting."""
+        example = files("slurm_cli").joinpath("slurm-cli.profiles")
+        content = example.read_text(encoding="utf-8")
+        assert all(
+            not line.strip() or line.startswith("#") for line in content.splitlines()
+        )
+        manager = ProfileManager()
+        uncommented = tmp_path / "slurm-cli.profiles"
+        uncommented.write_text(
+            "\n".join(
+                line[2:] if line.startswith("# ") else line
+                for line in content.splitlines()
+            ),
+            encoding="utf-8",
+        )
+        parsed = manager._parse_profile_file(str(uncommented))
+        for name, profile in DEFAULT_PROFILES.items():
+            assert parsed[name] == profile
+        assert "jobs-sorted" in parsed
+        assert "reservations-summary" in parsed
+        assert "jobs-aligned" in parsed
 
     def test_parse_simple_profile(self):
         """Test parsing a simple profile file."""

@@ -1,0 +1,129 @@
+## Slurm CLI output profiles
+##
+## Bundled example for ~/.config/slurm-cli.profiles (user) or
+## /etc/slurm/cli.profiles (system-wide). All settings are commented out.
+## Uncomment a [profile:NAME] header and its settings to customize that profile.
+## Built-in profiles work without this file; user settings override system settings.
+## Select a profile with: slurm-cli -P NAME show jobs
+##
+## Syntax:
+##   resource.columns = field1,field2   (use * for all non-empty columns)
+##   resource.styles.field = cyan bold (Rich styles)
+##   resource.template = {field} text  (Rich markup and literal \n supported)
+##   resource.header = short           (full, short, trunc, none)
+##   resource.titles.field = Full|Short
+## Append + or - to a column name to sort ascending or descending.
+## Templates support {?field optional text containing {field}} conditionals.
+## Use slurm-cli show RESOURCE -o help to list available fields.
+##
+## Built-in profiles: every setting below matches the shipped defaults.
+
+# [profile:default]
+# accounts.columns = *
+# accounts.styles.name = cyan
+# accounts.styles.description = white
+# accounts.styles.organization = green
+# accounts.styles.coordinators = yellow
+# qos.columns = *
+# qos.styles.name = cyan bold
+# qos.styles.id = dim
+# qos.styles.priority = green
+# qos.styles.flags = yellow
+# partitions.columns = *
+# partitions.styles.name = cyan bold
+# partitions.styles.state = green
+# partitions.styles.nodes = yellow
+# nodes.columns = *
+# nodes.styles.name = cyan
+# nodes.styles.state = green
+# reservations.columns = *
+# reservations.styles.name = cyan bold
+# reservations.styles.users = hot_pink
+# reservations.styles.accounts = green
+# coordinators.columns = *
+# coordinators.styles.account = cyan
+# coordinators.styles.name = green
+# users.columns = *
+# users.styles.name = cyan
+# associations.columns = *
+# associations.styles.account = cyan
+# associations.styles.user = green
+# associations.styles.cluster = yellow
+# associations.styles.partition = magenta
+# jobs.columns = job_id,user_name,partition,job_state,start_time,endlimit,node_count,gres,reason
+# jobs.styles.job_id = cyan bold
+# jobs.styles.user_name = blue
+# jobs.styles.partition = green
+# jobs.styles.job_state = yellow
+# jobs.styles.start_time = green
+# jobs.styles.endlimit = dim
+# jobs.styles.node_count = cyan
+# jobs.styles.gres = magenta
+
+# [profile:compact]
+# accounts.columns = name,description
+# accounts.styles.name = cyan bold
+# qos.columns = name,priority,max_wall
+# qos.styles.name = cyan bold
+# partitions.columns = name,state,nodes
+# partitions.styles.name = cyan bold
+# nodes.columns = name,state,cpus,real_memory,gres
+# nodes.styles.name = cyan
+# reservations.columns = name,start_time,end_time,nodes,users
+# reservations.styles.name = cyan bold
+# reservations.styles.users = hot_pink
+# coordinators.columns = account,name
+# coordinators.styles.account = cyan
+# users.columns = name,default_account
+# users.styles.name = cyan
+# associations.columns = account,user,cluster,partition
+# associations.styles.account = cyan
+# jobs.columns = job_id,name,user_name,partition,job_state,endlimit,nodes
+# jobs.styles.job_id = cyan bold
+# jobs.styles.job_state = yellow
+
+# [profile:minimal]
+# accounts.columns = name
+# qos.columns = name
+# partitions.columns = name,state
+# nodes.columns = name,state,gres
+# reservations.columns = name
+# coordinators.columns = account,name
+# users.columns = name
+# associations.columns = account,user
+# jobs.columns = job_id,user_name,job_state
+
+# [profile:oneline]
+# accounts.template = [cyan]{name}[/cyan] - {description} ({organization})
+# qos.template = [cyan bold]{name}[/cyan bold] priority=[green]{priority}[/green] max_jobs/user={max_jobs_per_user} max_active/user={max_jobs_active_per_user} max_tres/job=[yellow]{max_tres_per_job}[/yellow] max_tres/user=[yellow]{max_tres_per_user}[/yellow] max_tres_total=[yellow]{max_tres_total}[/yellow]
+# partitions.template = [cyan bold]{PartitionName}[/cyan bold] state=[green]{State}[/green] nodes={TotalNodes}
+# nodes.template = [cyan]{name}[/cyan] state=[green]{state}[/green] cpus={cpus} mem={real_memory} gres={gres}
+# reservations.template = [cyan bold]{name}[/cyan bold] {start_time} -> {end_time} users=[hot_pink]{users}[/hot_pink]
+# coordinators.template = [cyan]{account}[/cyan]: [green]{name}[/green]
+# users.template = [cyan]{name}[/cyan] ({default_account})
+# jobs.template = [cyan bold]{job_id}[/cyan bold] [white]{name}[/white] user=[blue]{user_name}[/blue] state=[yellow]{job_state}[/yellow] end=[dim]{endlimit}[/dim] nodes={node_count}
+
+# [profile:detailed]
+# accounts.template = [bold cyan]{name}[/bold cyan]\n  Description: {description}\n  Organization: [green]{organization}[/green]\n  Coordinators: [yellow]{coordinators}[/yellow]
+# reservations.template = [bold cyan]{name}[/bold cyan]\n  Time: {start_time} → {end_time}\n  Nodes: {node_list} ({node_count})\n  Users: [hot_pink]{users}[/hot_pink]\n  Accounts: [green]{accounts}[/green]
+# jobs.template = [bold cyan]{job_id}[/bold cyan] - {name}\n  User: [blue]{user_name}[/blue] Account: [green]{account}[/green]\n  State: [yellow]{job_state}[/yellow] Partition: [magenta]{partition}[/magenta]\n  Nodes: {node_count} ({nodes}) GRES: [magenta]{gres}[/magenta]\n  Start: {start_time} End/Limit: {endlimit}\n  Reason: {reason}
+
+## Extra examples: uncomment a section and select it with -P NAME.
+
+## Show NodeSet membership explicitly, including ALL (empty on older Slurm).
+# [profile:partition-nodesets]
+# partitions.columns = partitionname,NodeSets
+
+## Newest jobs first, with a short list of columns.
+# [profile:jobs-sorted]
+# jobs.columns = job_id-,user_name,partition,job_state,endlimit,reason
+# jobs.styles.job_state = yellow
+
+## Reservation summary; omit users/accounts labels when the field is empty.
+# [profile:reservations-summary]
+# reservations.template = [cyan bold]{name}[/] | {start_time} -> {end_time}{?users  | Users: {users}}{?accounts  | Accounts: {accounts}}
+
+## Aligned job output with short headers and a truncated name.
+# [profile:jobs-aligned]
+# jobs.header = short
+# jobs.template = {job_id:+10} {user_name:-12} {name:-24!} {job_state:-12} {endlimit}
