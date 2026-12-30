@@ -7,6 +7,32 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.2.5] - 2026-12-30
+
+### Added
+
+- `--inspect` (`-i`) prints shell-quoted native Slurm commands to stderr while
+  keeping command results on stdout.
+- Regression checks cover Bash completion, native command routing, and dry-run
+  behavior across top-level commands and advertised resources.
+
+### Fixed
+
+- Preview exact native arguments for resource listings, creation, updates,
+  deletion, and other Slurm commands. Feature rechecks preview their probe plan
+  without running probes or refreshing the saved report.
+- Route `get resources` to the accounting software-resource list, and remove
+  archive and dump listings from Bash completion.
+- Render empty reservation listings without errors in text, JSON, and CSV.
+- Keep Bash write-command completions limited to resources supported by each action.
+- Route `get stats` and `show stats` to native accounting database statistics,
+  preserving Slurm permission errors and nonzero exit status.
+- Complete problems, licenses, TRES and transaction listings; fix license and
+  runaway-job aliases and honor dry-run for runaway-job reports.
+- Preserve event query errors as nonzero exits and pass through multiple filters.
+- Explain that dumps require an explicit native accounting export, rather than
+  reporting an advertised resource as missing.
+
 ## [1.2.4] - 2026-12-30
 
 ### Added

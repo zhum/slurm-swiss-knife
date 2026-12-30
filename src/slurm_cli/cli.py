@@ -480,6 +480,7 @@ GLOBAL_OPTIONS = [
     ("-h, --help", "Show this help message"),
     ("--dry-run", "Show what would be done (or SLURM_CLI_DRYRUN=y)"),
     ("--no-dry-run", "Override SLURM_CLI_DRYRUN and disable dry-run"),
+    ("--inspect, -i", "Print native Slurm commands to stderr before running them"),
 ]
 
 
@@ -568,9 +569,11 @@ def ensure_resource_name(
         return "dump", field, {}
     elif resource[:2] == "ev":
         return "events", field, {}
-    elif resource[:3] == "lic" or resource[:4] == "reso":
-        return "`licens`es", field, {}
-    elif resource[:3] == "bad" or resource in ("runawayjobs", "runaway", "runa"):
+    elif resource[:3] == "lic":
+        return "licenses", field, {}
+    elif resource[:4] == "reso":
+        return "resources", field, {}
+    elif resource[:3] == "bad" or resource in ("b", "runawayjobs", "runaway", "runa"):
         return "runawayjobs", field, {}
     elif resource[:3] == "tra":
         return "transactions", field, {}
@@ -774,13 +777,12 @@ def show_command_help_with_resources(
         ]:
             table.add_row(field, "N/A", "get")
         for field in [
-            "dump",
             "licenses",
+            "resources",
             "associations",
             "runawayjobs (bad)",
             "transactions",
             "tres",
-            "archive",
         ]:
             table.add_row(field, "N/A", "get")
     console.print(table)
@@ -849,6 +851,13 @@ def show_command_help_with_resources(
     "--no-dry-run",
     is_flag=True,
     help="Override SLURM_CLI_DRYRUN env var and disable dry-run",
+)
+@click.option(
+    "--inspect",
+    "-i",
+    "inspect_commands",
+    is_flag=True,
+    help="Print native Slurm commands to stderr before running them.",
 )
 @click.option(
     "--cache-timeout",
@@ -926,6 +935,7 @@ def main(
     header: Optional[str] = None,
     header_flag: bool = False,
     no_header: bool = False,
+    inspect_commands: bool = False,
 ) -> None:
     """Slurm CLI - A tool for Slurm cluster management."""
     apply_header_option(header, header_flag, no_header)  # also resets it
@@ -958,6 +968,18 @@ def main(
     # Set the cache timeout in the Resource class
     if cache_timeout is not None:
         Resource.set_cache_timeout(cache_timeout)
+
+
+@main.result_callback()
+@click.pass_context
+def report_local_command(ctx: click.Context, result: Any, **kwargs: Any) -> Any:
+    """Keep native-command status separate from local command output."""
+    name = ctx.invoked_subcommand
+    if name and ctx.params.get("inspect_commands"):
+        canonical = name if name in main.commands else resolve_command_alias(name)
+        if canonical in {"_cache-dir", "autocomplete", "help", "resources", "skill"}:
+            click.echo("Slurm: no native command to run", err=True)
+    return result
 
 
 class CustomGroup(click.Group):
@@ -1185,7 +1207,8 @@ def show(
         show_command_help(ctx, None, True)
         return
 
-    require_resource("show", resolve_resource_alias(resource))
+    canonical = resolve_resource_alias(resource)
+    require_resource("show", canonical)
 
     # Handle command-level style overrides
     if pretty:
@@ -1208,9 +1231,45 @@ def show(
         )
     if isinstance(field, str):
         field = (field,)
-    canonical_resource, field_result, data = ensure_resource_name(
-        resource, field, force_update
-    )
+    dry_run = get_dry_run(ctx)
+    local_job_filters = {"user", "account", "partition", "state", "name"}
+    if dry_run:
+        if is_profile_help(profile_str):
+            show_profile_help(canonical)
+            return
+        if canonical not in RESOURCES:
+            raise click.UsageError("Specify an explicit resource type for a dry run.")
+        if canonical == "coordinators":
+            _scontrol_output(
+                ["sacctmgr", "show", "accounts", "withcoord", "--json"], verbose, True
+            )
+            return
+        if canonical == "config":
+            _scontrol_output(Config.show_command(style), verbose, True)
+            return
+        if canonical in Resource.CACHE_CMD:
+            if canonical == "nodes" and any(is_node_filter(f) for f in field):
+                raise click.UsageError("For a node preview, use explicit node names.")
+            if canonical == "jobs":
+                selectors = [
+                    re.sub(r"^(?i:a)(user=|account=)", r"\1", f) for f in field
+                ]
+                if any(is_job_filter(f) for f in selectors) and not all(
+                    f.partition("=")[0].lower() in local_job_filters and "=" in f
+                    for f in selectors
+                ):
+                    raise click.UsageError(
+                        "For a job preview, use job IDs or simple job filters."
+                    )
+            _scontrol_output(Resource.CACHE_CMD[canonical], verbose, True)
+            return
+        resource = canonical if canonical != "bads" else "bad"
+    if canonical == "config":
+        canonical_resource, field_result, data = canonical, field, {}
+    else:
+        canonical_resource, field_result, data = ensure_resource_name(
+            resource, field, force_update
+        )
 
     # Normalize field to tuple and recompute first_field
     # (ensure_resource_name may return a string when guessing resource type)
@@ -1245,7 +1304,27 @@ def show(
     by_field = {"field": first_field} if first_field else {}
     kind = canonical_resource
 
-    if kind[:4] == "conf":
+    native_queries = {
+        "stats": ["sacctmgr", "--", "list", "stats"],
+        "problems": ["sacctmgr", "--", "list", "problem"],
+        "licenses": ["scontrol", "--", "show", "licenses"],
+        "resources": ["sacctmgr", "--", "list", "resource"],
+        "tres": ["sacctmgr", "--", "list", "tres"],
+        "transactions": ["sacctmgr", "--", "list", "transaction"],
+    }
+    if kind in native_queries:
+        _scontrol_output([*native_queries[kind], *field], verbose, dry_run)
+    elif kind == "dump":
+        raise click.UsageError(
+            "Slurm has no dump-listing operation. To export accounting configuration, "
+            "use sacctmgr dump CLUSTER file=PATH."
+        )
+    elif kind == "archive":
+        raise click.UsageError(
+            "Slurm has no archive-listing operation. "
+            "See ArchiveDir in the slurmdbd configuration for the archive location."
+        )
+    elif kind[:4] == "conf":
         Config.show(
             data=data,
             style=style,
@@ -1282,15 +1361,24 @@ def show(
     elif kind[:5] == "event":
         # Events support node filters (like nodes command)
         if field and any(is_node_filter(f) for f in field):
+            if dry_run:
+                raise click.UsageError("For an event preview, use explicit node names.")
             resolved_nodes, _ = resolve_node_filters(list(field), verbose)
             if not resolved_nodes:
                 console.print("[yellow]No nodes matched filters[/yellow]")
                 return
             Event.show(field=",".join(resolved_nodes), **live)
         else:
-            Event.show(field=first_field, **live)
+            Event.show(
+                field=" ".join(field) if field else None, dry_run=dry_run, **live
+            )
     elif kind == "runawayjobs":
         # sacctmgr offers to repair the records after listing them.
+        if dry_run:
+            _scontrol_output(
+                ["sacctmgr", "--", "show", "runawayjobs", *field], verbose, True
+            )
+            return
         try:
             result = run_slurm(
                 ["sacctmgr", "--", "show", "runawayjobs", *field],
@@ -1302,15 +1390,17 @@ def show(
         except FileNotFoundError:
             raise click.ClickException("sacctmgr not found")
         except subprocess.CalledProcessError as exc:
-            raise click.ClickException(exc.stderr.strip() or str(exc))
+            raise click.ClickException((exc.stderr or "").strip() or str(exc))
         click.echo(result.stdout, nl=False)
     elif kind[:3] == "job":
         job_field: Any = first_field
         # auser=/aaccount= are user=/account= with completion limited to active ones
         field = tuple(re.sub(r"^(?i:a)(user=|account=)", r"\1", f) for f in field)
         if field and any(is_job_filter(f) for f in field):
-            simple = {"user", "account", "partition", "state", "name"}
-            if all(f.partition("=")[0].lower() in simple and "=" in f for f in field):
+            if all(
+                f.partition("=")[0].lower() in local_job_filters and "=" in f
+                for f in field
+            ):
                 # One table from scontrol data; unlike squeue it keeps
                 # completed jobs that are still known to slurmctld
                 job_field = list(field)
@@ -1772,110 +1862,100 @@ def create(
     else:
         additional_args = None
 
-    if dry_run:
-        console.print(
-            f"[yellow]DRY RUN:[/yellow] Would create "
-            f"{canonical_resource} {field} {additional_args}"
-        )
-    else:
-        if verbose:
-            console.print(
-                f"Creating {canonical_resource} {field} " f"{additional_args}"
-            )
+    if verbose and not dry_run:
+        console.print(f"Creating {canonical_resource} {field} " f"{additional_args}")
 
-        if canonical_resource[:4] == "part":
-            Partition.create(field, verbose, **create_options)
-        elif canonical_resource[:4] == "node":
-            Node.create(field, verbose, **create_options)
-        elif canonical_resource[:4] == "user":
-            # Support name= syntax: if field contains =, parse it as option
-            user_name = field
-            if "=" in field:
-                key, value_part = field.split("=", 1)
-                create_options[key] = value_part
-                # Get name from options
-                user_name = create_options.pop("name", None)
-                if not user_name:
-                    console.print(
-                        "[red]Error: User name required. Use 'name=' or "
-                        "provide name as first argument.[/red]"
-                    )
+    if canonical_resource[:4] == "part":
+        Partition.create(field, verbose, dry_run=dry_run, **create_options)
+    elif canonical_resource[:4] == "node":
+        Node.create(field, verbose, dry_run=dry_run, **create_options)
+    elif canonical_resource[:4] == "user":
+        # Support name= syntax: if field contains =, parse it as option
+        user_name = field
+        if "=" in field:
+            key, value_part = field.split("=", 1)
+            create_options[key] = value_part
+            # Get name from options
+            user_name = create_options.pop("name", None)
+            if not user_name:
+                console.print(
+                    "[red]Error: User name required. Use 'name=' or "
+                    "provide name as first argument.[/red]"
+                )
+                return
+
+        # Check if account or wckey is specified
+        skip_confirm = get_skip_confirm(ctx, yes, force)
+        has_account = any(
+            k.lower() in ("account", "defaultaccount") for k in create_options
+        )
+        has_wckey = any(k.lower() in ("wckey", "defaultwckey") for k in create_options)
+        if not dry_run and not has_account and not has_wckey:
+            console.print(
+                "[yellow]Warning: Neither 'account' nor 'wckey' "
+                "is specified.[/yellow]"
+            )
+            console.print(
+                "[yellow]User creation will likely fail without "
+                "an account association.[/yellow]"
+            )
+            if not skip_confirm:
+                if not confirm_single_key("Do you want to continue?"):
+                    console.print("Aborted.")
                     return
 
-            # Check if account or wckey is specified
-            skip_confirm = get_skip_confirm(ctx, yes, force)
-            has_account = any(
-                k.lower() in ("account", "defaultaccount") for k in create_options
-            )
-            has_wckey = any(
-                k.lower() in ("wckey", "defaultwckey") for k in create_options
-            )
-            if not has_account and not has_wckey:
-                console.print(
-                    "[yellow]Warning: Neither 'account' nor 'wckey' "
-                    "is specified.[/yellow]"
-                )
-                console.print(
-                    "[yellow]User creation will likely fail without "
-                    "an account association.[/yellow]"
-                )
-                if not skip_confirm:
-                    if not confirm_single_key("Do you want to continue?"):
-                        console.print("Aborted.")
-                        return
-
-            User.create(user_name, verbose, **create_options)
-        elif canonical_resource[:3] == "qos":
-            Qos.create(field, verbose, **create_options)
-        elif canonical_resource[:3] == "acc":
-            Account.create(field, verbose, **create_options)
-        elif canonical_resource[:3] == "res":
-            Reservation.create(field, verbose, **create_options)
-        elif canonical_resource[:5] == "coord":
-            if names[:2] == "-h" or names == "help":
-                print_help("create coordinator", ctx)
-                return
-            # Parse first arg if it's a key=value
-            if "=" in field:
-                key, value_part = field.split("=", 1)
-                create_options[key] = value_part
-                user_name = None
-            else:
-                user_name = field
-
-            # Get user from options if not set from positional arg
-            # Handle name= or user= keys
-            if not user_name:
-                user_name = create_options.pop("name", None) or create_options.pop(
-                    "user", None
-                )
-
-            Coordinator.create(user_name, verbose, **create_options)
-        elif canonical_resource[:5] == "assoc":
-            # Parse first arg if it's a key=value
-            if "=" in field:
-                key, value_part = field.split("=", 1)
-                create_options[key] = value_part
-                user_name = None
-            else:
-                user_name = field
-
-            # Get name from options if not set from positional arg
-            # Accept both name= and user= as the username
-            if not user_name:
-                user_name = create_options.pop("name", None) or create_options.pop(
-                    "user", None
-                )
-
-            if not user_name:
-                console.print(
-                    "[red]Error: User name required. Use 'name=' or 'user=' "
-                    "or provide name as first argument.[/red]"
-                )
-                return
-            Association.create(user_name, verbose, **create_options)
+        User.create(user_name, verbose, dry_run=dry_run, **create_options)
+    elif canonical_resource[:3] == "qos":
+        Qos.create(field, verbose, dry_run=dry_run, **create_options)
+    elif canonical_resource[:3] == "acc":
+        Account.create(field, verbose, dry_run=dry_run, **create_options)
+    elif canonical_resource[:3] == "res":
+        Reservation.create(field, verbose, dry_run=dry_run, **create_options)
+    elif canonical_resource[:5] == "coord":
+        if names[:2] == "-h" or names == "help":
+            print_help("create coordinator", ctx)
+            return
+        # Parse first arg if it's a key=value
+        if "=" in field:
+            key, value_part = field.split("=", 1)
+            create_options[key] = value_part
+            user_name = None
         else:
-            console.print(f"[red]Resource '{canonical_resource}' not found.[/red]")
+            user_name = field
+
+        # Get user from options if not set from positional arg
+        # Handle name= or user= keys
+        if not user_name:
+            user_name = create_options.pop("name", None) or create_options.pop(
+                "user", None
+            )
+
+        Coordinator.create(user_name, verbose, dry_run=dry_run, **create_options)
+    elif canonical_resource[:5] == "assoc":
+        # Parse first arg if it's a key=value
+        if "=" in field:
+            key, value_part = field.split("=", 1)
+            create_options[key] = value_part
+            user_name = None
+        else:
+            user_name = field
+
+        # Get name from options if not set from positional arg
+        # Accept both name= and user= as the username
+        if not user_name:
+            user_name = create_options.pop("name", None) or create_options.pop(
+                "user", None
+            )
+
+        if not user_name:
+            console.print(
+                "[red]Error: User name required. Use 'name=' or 'user=' "
+                "or provide name as first argument.[/red]"
+            )
+            return
+        Association.create(user_name, verbose, dry_run=dry_run, **create_options)
+    else:
+        console.print(f"[red]Resource '{canonical_resource}' not found.[/red]")
 
 
 # delete command
@@ -1984,15 +2064,13 @@ def delete(
         # All names are filter conditions for associations
         conditions_str = " ".join(resource_names)
 
-        if dry_run:
-            console.print(
-                f"[yellow]DRY RUN:[/yellow] Would delete associations "
-                f"where {conditions_str}"
+        if (
+            not dry_run
+            and not skip_confirm
+            and not confirm_single_key(
+                f"Are you sure you want to delete associations "
+                f"where {conditions_str}?"
             )
-            return
-
-        if not skip_confirm and not confirm_single_key(
-            f"Are you sure you want to delete associations " f"where {conditions_str}?"
         ):
             console.print("[red]Operation cancelled.[/red]")
             raise click.Abort()
@@ -2020,15 +2098,12 @@ def delete(
             show_resource_help("delete", "coordinators")
             return
 
-        if dry_run:
-            console.print(
-                f"[yellow]DRY RUN:[/yellow] Would delete coordinator "
-                f"'{user}' from account '{account}'"
+        if (
+            not dry_run
+            and not skip_confirm
+            and not confirm_single_key(
+                f"Delete coordinator '{user}' from account '{account}'?"
             )
-            return
-
-        if not skip_confirm and not confirm_single_key(
-            f"Delete coordinator '{user}' from account '{account}'?"
         ):
             console.print("[red]Operation cancelled.[/red]")
             raise click.Abort()
@@ -2037,6 +2112,7 @@ def delete(
             account=account,
             names=[user],
             verbose=verbose,
+            dry_run=dry_run,
         )
         return
 
@@ -2061,22 +2137,8 @@ def delete(
             )
             return
 
-        if dry_run:
-            for user in user_filters:
-                console.print(
-                    f"[yellow]DRY RUN:[/yellow] "
-                    f"Would cancel ALL jobs for user: {user}"
-                )
-            if sorted_job_ids:
-                console.print(
-                    f"[yellow]DRY RUN:[/yellow] "
-                    f"Would cancel {len(sorted_job_ids)} job(s): "
-                    f"{', '.join(sorted_job_ids)}"
-                )
-            return
-
         # Confirmation
-        if not skip_confirm:
+        if not dry_run and not skip_confirm:
             confirm_parts = []
             if user_filters:
                 confirm_parts.append(f"ALL jobs for user(s): {', '.join(user_filters)}")
@@ -2091,47 +2153,46 @@ def delete(
 
         # Cancel by user (scancel -u USER)
         for user in user_filters:
-            console.print(f"[yellow]Cancelling ALL jobs for user: {user}[/yellow]")
-            Job._cancel_by_user(user, verbose=verbose)
+            if not dry_run:
+                console.print(f"[yellow]Cancelling ALL jobs for user: {user}[/yellow]")
+            Job._cancel_by_user(user, verbose=verbose, dry_run=dry_run)
 
         # Cancel specific job IDs
         if sorted_job_ids:
-            Job._cancel_jobs(sorted_job_ids, verbose=verbose)
+            Job._cancel_jobs(sorted_job_ids, verbose=verbose, dry_run=dry_run)
         return
 
     # Standard handling for other resources
     if not resource_names:
-        resource_names = [None]
+        raise click.UsageError("Specify at least one name to delete.")
 
-    if dry_run:
-        for rname in resource_names:
-            console.print(
-                "[yellow]DRY RUN:[/yellow] "
-                f"Would delete {canonical_resource} '{rname}'"
-            )
-        return
-
-    if not skip_confirm and not confirm_single_key(
-        f"Are you sure you want to delete {canonical_resource}?"
+    if (
+        not dry_run
+        and not skip_confirm
+        and not confirm_single_key(
+            f"Are you sure you want to delete {canonical_resource}?"
+        )
     ):
         console.print("[red]Operation cancelled.[/red]")
         raise click.Abort()
 
     for rname in resource_names:
         if canonical_resource[:3] == "qos":
-            Qos.delete(rname, verbose=verbose)
+            Qos.delete(rname, verbose=verbose, dry_run=dry_run)
         elif canonical_resource[:4] == "user":
-            User.delete(rname, verbose=verbose)
+            User.delete(rname, verbose=verbose, dry_run=dry_run)
         elif canonical_resource[:3] == "acc":
-            Account.delete(rname)
+            Account.delete(rname, dry_run=dry_run)
         elif canonical_resource[:3] == "res":
-            Reservation.delete(rname)
+            Reservation.delete(rname, dry_run=dry_run)
         elif canonical_resource[:4] == "part":
-            Partition.delete(rname)
+            Partition.delete(rname, dry_run=dry_run)
         elif canonical_resource[:4] == "node":
-            Node.delete(rname, verbose=verbose)
+            Node.delete(rname, verbose=verbose, dry_run=dry_run)
         else:
-            console.print(f"Deleting {canonical_resource} '{rname}'")
+            raise click.UsageError(
+                f"Deletion is unsupported for '{canonical_resource}'."
+            )
 
 
 # autocomplete command
@@ -2250,8 +2311,12 @@ def list_resources(
 
 @click.command(context_settings=CONTEXT_SETTINGS)
 @click.option("--verbose", "-v", is_flag=True, help="Enable verbose output")
-def version(verbose: bool = False) -> None:
+@click.pass_context
+def version(ctx: click.Context, verbose: bool = False) -> None:
     """Show version information."""
+    if get_dry_run(ctx):
+        _scontrol_output(["scontrol", "version"], verbose, True)
+        return
     _version = __version__
     console.print(f"[bold blue]slurm-cli:[/] Slurm CLI v{_version}")
     console.print("A CLI tool for Slurm cluster management")
@@ -2295,7 +2360,7 @@ def reconfigure(
     args = ["scontrol", "reconfigure"]
 
     if dry_run:
-        console.print(f"[yellow]DRY RUN:[/yellow] {' '.join(args)}")
+        features.preview_slurm(args)
         return
 
     if verbose:
@@ -2334,7 +2399,7 @@ def ping(ctx: click.Context, verbose: bool = False, dry_run: bool = False) -> No
     args = ["scontrol", "ping"]
 
     if dry_run:
-        console.print(f"[yellow]DRY RUN:[/yellow] {' '.join(args)}")
+        features.preview_slurm(args)
         return
 
     if verbose:
@@ -2373,7 +2438,7 @@ def takeover(ctx: click.Context, verbose: bool = False, dry_run: bool = False) -
     args = ["scontrol", "takeover"]
 
     if dry_run:
-        console.print(f"[yellow]DRY RUN:[/yellow] {' '.join(args)}")
+        features.preview_slurm(args)
         return
 
     if verbose:
@@ -2472,7 +2537,7 @@ def schedloglevel(
         args.append(level)
 
     if dry_run:
-        console.print(f"[yellow]DRY RUN:[/yellow] {' '.join(args)}")
+        features.preview_slurm(args)
         return
 
     if verbose:
@@ -2582,7 +2647,7 @@ def setdebug(
         args.append(f"nodes={nodelist}")
 
     if dry_run:
-        console.print(f"[yellow]DRY RUN:[/yellow] {' '.join(args)}")
+        features.preview_slurm(args)
         return
 
     if verbose:
@@ -2624,7 +2689,7 @@ def bbstat(ctx: click.Context, verbose: bool = False, dry_run: bool = False) -> 
     args = ["scontrol", "show", "bbstat"]
 
     if dry_run:
-        console.print(f"[yellow]DRY RUN:[/yellow] {' '.join(args)}")
+        features.preview_slurm(args)
         return
 
     if verbose:
@@ -2774,7 +2839,7 @@ def setdebugflags(
         args.append(f"nodes={nodelist}")
 
     if dry_run:
-        console.print(f"[yellow]DRY RUN:[/yellow] {' '.join(args)}")
+        features.preview_slurm(args)
         return
 
     if verbose:
@@ -2855,6 +2920,10 @@ def pstats(
     profile_str = get_profile_str(ctx, profile_str)
     if is_profile_help(profile_str):
         show_profile_help("pstats")
+        return
+    if get_dry_run(ctx):
+        for name in ("nodes", "jobs", "partitions"):
+            _scontrol_output(Resource.CACHE_CMD[name], False, True)
         return
     if header or header_flag or no_header:
         apply_header_option(header, header_flag, no_header)
@@ -3011,7 +3080,10 @@ def _scontrol_output(args: List[str], verbose: bool, dry_run: bool) -> None:
     quoted = args[0] == "sbatch" or args[:4] == ["sacctmgr", "-i", "modify", "job"]
     command = shlex.join(args) if quoted else " ".join(args)
     if dry_run:
-        if quoted:
+        ctx = click.get_current_context(silent=True)
+        if ctx is not None and ctx.find_root().params.get("inspect_commands"):
+            click.echo(f"Slurm: {shlex.join(args)}", err=True)
+        elif quoted:
             click.echo(f"DRY RUN: {command}")
         else:
             console.print(f"[yellow]DRY RUN:[/yellow] {command}")
@@ -3192,7 +3264,7 @@ def load(
         )
     command = shlex.join(args)
     if get_dry_run(ctx, dry_run):
-        click.echo(f"DRY RUN: {command}")
+        features.preview_slurm(args)
         return
     if not get_skip_confirm(ctx, yes):
         message = "Load accounting configuration?"
@@ -3278,7 +3350,7 @@ def swait(
             "Run slurm-cli recheck-features."
         )
     if get_dry_run(ctx, dry_run):
-        click.echo(f"DRY RUN: {' '.join(args)}")
+        features.preview_slurm(args)
         return
     try:
         result = run_slurm(args, check=False)
@@ -3686,6 +3758,10 @@ def assoc_mgr(
 
         if key == "users":
             # Resolve user filter
+            if dry_run and value.startswith("account="):
+                raise click.UsageError(
+                    "For an association-manager preview, use explicit user names."
+                )
             resolved = _resolve_user_filter(value, verbose)
             if resolved is None:
                 return
@@ -3707,7 +3783,7 @@ def assoc_mgr(
             args.append(f"{key}={value}")
 
     if dry_run:
-        console.print(f"[yellow]DRY RUN:[/yellow] {' '.join(args)}")
+        _scontrol_output(args, verbose, True)
         return
 
     if verbose:
@@ -3798,7 +3874,7 @@ def drain(
         args.append(f"reason={final_reason}")
 
     if dry_run:
-        console.print(f"[yellow]DRY RUN:[/yellow] {' '.join(args)}")
+        features.preview_slurm(args)
         return
 
     if verbose:
@@ -3873,7 +3949,7 @@ def undrain(
     ]
 
     if dry_run:
-        console.print(f"[yellow]DRY RUN:[/yellow] {' '.join(args)}")
+        features.preview_slurm(args)
         return
 
     if verbose:
@@ -3985,7 +4061,7 @@ def reboot(
     args.append(nodelist)
 
     if dry_run:
-        console.print(f"[yellow]DRY RUN:[/yellow] {' '.join(args)}")
+        features.preview_slurm(args)
         return
 
     if verbose:
@@ -4055,7 +4131,7 @@ def cancel_reboot(
         console.print(f"[dim]Running: {' '.join(args)}[/dim]")
 
     if dry_run:
-        console.print(f"[yellow]DRY RUN:[/yellow] {' '.join(args)}")
+        features.preview_slurm(args)
         return
 
     try:
@@ -4399,8 +4475,14 @@ def help(
 
 
 @click.command(context_settings=CONTEXT_SETTINGS)
-def recheck_features() -> None:
+@click.pass_context
+def recheck_features(ctx: click.Context) -> None:
     """Refresh saved Slurm command/option checks and print the result as JSON."""
+    if get_dry_run(ctx):
+        features.preview_feature_checks(
+            bool(ctx.find_root().params.get("inspect_commands"))
+        )
+        return
     click.echo(json.dumps(get_features(refresh=True), indent=2, sort_keys=True))
 
 

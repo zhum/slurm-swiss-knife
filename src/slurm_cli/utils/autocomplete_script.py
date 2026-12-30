@@ -12,6 +12,7 @@ import click
 from .accounts import Account
 from .associations import Association
 from .autocomplete_helpers import get_common_autocomplete_functions
+from .config import ROUTES
 from .coordinators import Coordinator
 from .events import Event
 from .features import command_supported, supports, supports_tres_update
@@ -98,6 +99,12 @@ def print_autocomplete_script(main_cmd: Any) -> None:
 
     # Generate resource case patterns from RESOURCES config
     resource_case_patterns = generate_bash_resource_case()
+    create_resources = list(ROUTES["create"])
+    delete_resources = [*create_resources, "jobs"]
+    update_resources = [r for r in delete_resources if r != "coordinators"]
+    tres_update_supported = supports_tres_update()
+    if tres_update_supported:
+        update_resources.append("tres")
     header_modes = " ".join(HEADER_MODES)
     pstats_fields = " ".join(f for f in PSTATS_FIELDS if not f.startswith("<"))
     # all_resources_str = get_all_resource_names()
@@ -115,46 +122,6 @@ _slurm_cli_initialize_autocomplete() {{
     local cur="${{COMP_WORDS[COMP_CWORD]}}"
     local prev="${{COMP_WORDS[COMP_CWORD-1]}}"
 
-    local profile_opt="$prev" profile_prefix="" profile_value="$cur"
-    case "$cur" in
-        --profile=*|-P=*)
-            profile_prefix="${{cur%%=*}}="
-            profile_opt="${{cur%%=*}}"
-            profile_value="${{cur#*=}}"
-            ;;
-        =) profile_value="" ;;
-        *)
-            if [[ "$prev" == "=" && $COMP_CWORD -ge 2 ]]; then
-                profile_opt="${{COMP_WORDS[COMP_CWORD-2]}}"
-            fi
-            ;;
-    esac
-    if [[ "$profile_opt" == "--profile" || "$profile_opt" == "-P" ]]; then
-        local profile
-        COMPREPLY=()
-        while IFS= read -r profile; do
-            if [[ -n "$profile" && "$profile" == "$profile_value"* ]]; then
-                COMPREPLY+=("$profile_prefix$profile")
-            fi
-        done < <(
-            {{
-                printf '%s\\n' {' '.join(DEFAULT_PROFILES)}
-                local profile_file
-                for profile_file in /etc/slurm/cli.profiles "$HOME/.config/slurm-cli.profiles"; do
-                    if [[ -r "$profile_file" && -f "$profile_file" ]]; then
-                        sed -nE 's/^[[:space:]]*[[]profile:[[:space:]]*(.+)[]][[:space:]]*$/\\1/; t profile
-                            b
-                            :profile
-                            s/[[:space:]]+$//
-                            p' "$profile_file"
-                    fi
-                done
-            }} | sort -u
-        )
-        compopt +o default +o bashdefault 2>/dev/null
-        return 0
-    fi
-
     while [[ $i -lt ${{COMP_CWORD}} ]]; do
         arg="${{COMP_WORDS[$i]}}"
         case "$arg" in
@@ -165,11 +132,6 @@ _slurm_cli_initialize_autocomplete() {{
         esac
         ((i++))
     done
-
-    if [[ ${{COMP_WORDS[COMP_CWORD]:0:1}} == "-" ]]; then
-        COMPREPLY=($(compgen -W "{all_opts_str}" -- "$cur"))
-        return
-    fi
 
     # Get command and resource name if any
     local cmd=""
@@ -203,6 +165,51 @@ _slurm_cli_initialize_autocomplete() {{
         *)
             ;;
     esac
+    local profile_opt="$prev" profile_prefix="" profile_value="$cur"
+    case "$cur" in
+        --profile=*|-P=*)
+            profile_prefix="${{cur%%=*}}="
+            profile_opt="${{cur%%=*}}"
+            profile_value="${{cur#*=}}"
+            ;;
+        =) profile_value="" ;;
+        *)
+            if [[ "$prev" == "=" && $COMP_CWORD -ge 2 ]]; then
+                profile_opt="${{COMP_WORDS[COMP_CWORD-2]}}"
+            fi
+            ;;
+    esac
+    if [[ "$profile_opt" == "--profile" || ( "$profile_opt" == "-P" && "$cmd" != "sacct" ) ]]; then
+        local profile
+        COMPREPLY=()
+        while IFS= read -r profile; do
+            if [[ -n "$profile" && "$profile" == "$profile_value"* ]]; then
+                COMPREPLY+=("$profile_prefix$profile")
+            fi
+        done < <(
+            {{
+                printf '%s\\n' {' '.join(DEFAULT_PROFILES)}
+                local profile_file
+                for profile_file in /etc/slurm/cli.profiles "$HOME/.config/slurm-cli.profiles"; do
+                    if [[ -r "$profile_file" && -f "$profile_file" ]]; then
+                        sed -nE 's/^[[:space:]]*[[]profile:[[:space:]]*(.+)[]][[:space:]]*$/\\1/; t profile
+                            b
+                            :profile
+                            s/[[:space:]]+$//
+                            p' "$profile_file"
+                    fi
+                done
+            }} | sort -u
+        )
+        compopt +o default +o bashdefault 2>/dev/null
+        return 0
+    fi
+
+    if [[ $i -eq $COMP_CWORD && "$cur" == -* ]]; then
+        COMPREPLY=($(compgen -W "{all_opts_str}" -- "$cur"))
+        return
+    fi
+
     if [[ $i == $((COMP_CWORD)) ]]; then
         if [[ $guessed != "no" ]]; then
             COMPREPLY=($(compgen -W "$guessed" -- "$cur"))
@@ -231,16 +238,21 @@ _slurm_cli_initialize_autocomplete() {{
             ;;
         sacct)
             local sacct_cur="$cur" sacct_prefix="" sacct_partial="" sacct_fields=""
+            local format_opt="$prev"
+            if [[ "$prev" == "=" && $COMP_CWORD -ge 2 ]]; then
+                format_opt="${{COMP_WORDS[COMP_CWORD-2]}}"
+            fi
             if [[ $cur == --format=* ]]; then
                 sacct_prefix="--format="
                 sacct_cur="${{cur#--format=}}"
-            elif [[ $prev != --format && $prev != -o ]]; then
+            elif [[ $format_opt != --format && $format_opt != -o ]]; then
                 case "$prev" in
                     --jobs|-j|--starttime|-S|--endtime|-E|--user|-u) return ;;
                 esac
                 COMPREPLY=($(compgen -W "--format -o --jobs -j --starttime -S --endtime -E --user -u --parsable2 -P --noheader -n {'--kv' if supports(['sacct', '--kv']) else ''} --list-fields --dry-run -v --verbose -h --help" -- "$cur"))
                 return
             fi
+            [[ "$sacct_cur" == "=" ]] && sacct_cur=""
             local sacct_selected=","
             if [[ $sacct_cur == *,* ]]; then
                 sacct_selected=",${{sacct_cur%,*}},"
@@ -799,7 +811,7 @@ _slurm_cli_initialize_autocomplete() {{
             return
             ;;
         drainedtres)
-            COMPREPLY=($(compgen -W "TresName= NodeName= --exact --dry-run -v --verbose -h --help" -- "$cur"))
+            COMPREPLY=($(compgen -W "TresName= NodeName= {'--exact' if supports(['scontrol', '--exact', 'show', 'drainedtres']) else ''} --dry-run -v --verbose -h --help" -- "$cur"))
             return
             ;;
         bbstat|burstbuffer|daemons|dwstat|topology|topoconf)
@@ -860,8 +872,18 @@ _slurm_cli_initialize_autocomplete() {{
 {resource_case_patterns}
     esac
 
+    local write_resources=""
+    case "$cmd" in
+        create) write_resources="{' '.join(create_resources)}" ;;
+        update) write_resources="{' '.join(update_resources)}" ;;
+        delete) write_resources="{' '.join(delete_resources)}" ;;
+    esac
+    if [[ -n "$write_resources" && "$guessed" != "no" && " $write_resources " != *" $guessed "* ]]; then
+        return 0
+    fi
+
     if [[ "$cmd" == "update" && "$guessed" == "tres" ]]; then
-        {'true' if supports_tres_update() else 'false'} || return
+        {'true' if tres_update_supported else 'false'} || return
         local _op="="
         if [[ $j -ge $COMP_CWORD ]]; then
             COMPREPLY=($(compgen -W "tres" -- "$cur"))
@@ -885,21 +907,20 @@ _slurm_cli_initialize_autocomplete() {{
     # If resource is empty or we're completing the resource position,
     # show resource list
     if [[ -z "$resource" ]] || [[ $j -ge $COMP_CWORD ]]; then
+        if [[ "$guessed" == "dumps" || "$guessed" == "archive" ]]; then
+            return 0
+        fi
         if [[ $guessed != "no" ]]; then
-            # Events are read-only, don't suggest for update/delete
-            if [[ "$guessed" == "events" ]] && [[ "$cmd" == "update" || "$cmd" == "delete" ]]; then
-                return
-            fi
             COMPREPLY=($(compgen -W "$guessed" -- "$cur"))
+            return
+        elif [[ -n "$write_resources" ]]; then
+            COMPREPLY=($(compgen -W "$write_resources" -- "$cur"))
             return
         else
             # Base resources for all commands
             local all_resources="reservations nodes partitions accounts \\
-                qos users coordinators problems stats associations dumps \\
-                licenses bad runawayjobs tres archives transactions jobs"
-            if [[ "$cmd" == "update" ]] && ! {'true' if supports_tres_update() else 'false'}; then
-                all_resources="${{all_resources/ tres / }}"
-            fi
+                qos users coordinators problems stats associations resources \\
+                licenses bad runawayjobs tres transactions jobs"
             # Events are read-only, only available for show command
             if [[ "$cmd" == "show" ]]; then
                 all_resources="$all_resources events {' '.join(name for name in ('drainedtres', 'topoconf') if command_supported(name))}"

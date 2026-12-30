@@ -11,7 +11,12 @@ from rich.markup import escape
 from rich.table import Table
 
 from .base_resource import BaseSlurmResource
-from .features import parameter_supported, require_write_options, run_slurm
+from .features import (
+    parameter_supported,
+    preview_slurm,
+    require_write_options,
+    run_slurm,
+)
 from .profiles import format_rows, get_profile_config, header_kwargs, sort_data
 from .utils import console
 
@@ -278,7 +283,9 @@ _slurm_cli_nodes_autocomplete() {{
         return cls._WIDTH
 
     @classmethod
-    def create(cls, name: str, verbose: bool = False, **kwargs: Any) -> None:
+    def create(
+        cls, name: str, verbose: bool = False, *, dry_run: bool = False, **kwargs: Any
+    ) -> None:
         """Create a new node.
 
         Both NodeName and state are required.
@@ -306,6 +313,10 @@ _slurm_cli_nodes_autocomplete() {{
                 args.append(f"{key}={value}")
 
         require_write_options("scontrol", args[1:])
+        if dry_run:
+            preview_slurm(args)
+            return
+
         if verbose:
             console.print(f"[dim]Running: {' '.join(args)}[/dim]")
 
@@ -370,7 +381,7 @@ _slurm_cli_nodes_autocomplete() {{
 
         require_write_options("scontrol", args[1:])
         if dry_run:
-            console.print(f"[yellow]DRY RUN:[/yellow] {' '.join(args)}")
+            preview_slurm(args)
             return
 
         if verbose:
@@ -390,7 +401,7 @@ _slurm_cli_nodes_autocomplete() {{
             console.print(f"[red]Failed to update node '{name}':[/red] {e.stderr or e}")
 
     @classmethod
-    def delete(cls, name: str, verbose: bool = False) -> None:
+    def delete(cls, name: str, verbose: bool = False, *, dry_run: bool = False) -> None:
         """Delete a node.
 
         Command format: scontrol delete nodename=NODES
@@ -401,6 +412,10 @@ _slurm_cli_nodes_autocomplete() {{
             return
 
         args = ["scontrol", "delete", f"nodename={name}"]
+
+        if dry_run:
+            preview_slurm(args)
+            return
 
         if verbose:
             console.print(f"[dim]Running: {' '.join(args)}[/dim]")

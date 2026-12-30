@@ -336,12 +336,17 @@ class TestReservationDelete:
 class TestReservationShow:
     """Tests for Reservation.show."""
 
-    @mock.patch("slurm_cli.utils.reservations.console.print_json")
-    def test_show_no_data(self, mock_print_json):
-        """Test show with no data."""
-        Reservation.show(data=None)
-
-        mock_print_json.assert_called_once()
+    @pytest.mark.parametrize("style", ["pretty", "json", "csv"])
+    def test_show_no_data(self, style, capsys):
+        Reservation.show(data={}, style=style)
+        output = capsys.readouterr().out.strip()
+        if style == "json":
+            assert json.loads(output) == {}
+        elif style == "csv":
+            assert len(output.splitlines()) == 1
+            assert output.startswith("Name;Partition;")
+        else:
+            assert output == "No reservations found."
 
     @mock.patch("slurm_cli.utils.reservations.console.print")
     def test_show_reservation_not_found(self, mock_print):

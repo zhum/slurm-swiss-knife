@@ -6,6 +6,10 @@ For real cluster interoperability checks across releases, use
 [`make integration`](docker-integration.md). That runner uses the sibling
 Docker cluster repo and keeps the unit-test mocks out of the live tests.
 
+The [completion route demo](completion-route-demo.md) checks Bash suggestions
+against the CLI and verifies the native arguments without contacting a cluster.
+Extend it with an expected native command and a small fixture for each workflow.
+
 ## Running Tests
 
 ### Basic Test Run

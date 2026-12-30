@@ -221,26 +221,42 @@ def test_sacct_upstream_errors(error, message):
     assert message in result.output
 
 
-@pytest.mark.parametrize("legacy", [False, True])
-def test_sacct_field_completion(legacy, slurm_features, tmp_path):
+@pytest.mark.parametrize("legacy", [False, True], ids=["current", "legacy"])
+@pytest.mark.parametrize("form", ["separate", "attached", "split-equals"])
+def test_sacct_field_completion(legacy, form, slurm_features, complete, monkeypatch):
     if legacy:
         slurm_features["tools"]["sacct"]["fields"] = OLD_FIELDS
-    result = CliRunner().invoke(main, ["autocomplete"])
+    monkeypatch.delenv("SLURM_CLI_DRYRUN", raising=False)
+    args = ["-i", "sacct", "--jobs", "42.0", "-P"]
+    if form == "separate":
+        args.append("-o")
+    if form == "split-equals":
+        assert "JobID" in complete(*args, "--format", "=")
+    prefix = "--format=" if form == "attached" else ""
+    completion_args = [*args, "--format", "="] if form == "split-equals" else args
+    candidates = complete(*completion_args, prefix + "JobID,")
+    assert prefix + "JobID,State" in candidates
+    assert (prefix + "JobID,SlurmRC" in candidates) is not legacy
+    assert prefix + "JobID,JobID" not in candidates
+    field = "State" if legacy else "SlurmRC"
+    selected = prefix + f"JobID,{field}"
+    assert selected in candidates
+    if form == "split-equals":
+        args.append("--format")
+    with patch("subprocess.run") as native:
+        native.return_value.stdout = "42.0|COMPLETED\n"
+        result = CliRunner().invoke(main, [*args, selected])
     assert result.exit_code == 0, result.output
-    path = tmp_path / "completion.sh"
-    path.write_text(
-        result.output
-        + """
-COMP_WORDS=(slurm-cli sacct --format JobID,)
-COMP_CWORD=3
-_slurm_cli_initialize_autocomplete
-printf '%s\\n' "${COMPREPLY[@]}"
-"""
+    assert result.stdout == "42.0|COMPLETED\n"
+    native.assert_called_once_with(
+        ["sacct", f"--format=JobID,{field}", "--jobs=42.0", "--parsable2"],
+        capture_output=True,
+        text=True,
+        check=True,
     )
-    completed = subprocess.run(
-        ["bash", str(path)], capture_output=True, text=True, check=True
-    )
-    words = completed.stdout.split()
-    assert "JobID,State" in words
-    assert ("JobID,SlurmRC" in words) != legacy
-    assert "JobID,JobID" not in words
+    if legacy:
+        with patch("subprocess.run") as native:
+            rejected = CliRunner().invoke(main, [*args, prefix + "JobID,SlurmRC"])
+        assert rejected.exit_code != 0
+        assert "SlurmRC" in rejected.output
+        native.assert_not_called()

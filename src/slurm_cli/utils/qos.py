@@ -8,7 +8,12 @@ from rich.box import SIMPLE_HEAVY
 from rich.table import Table
 
 from .base_resource import BaseSlurmResource
-from .features import parameter_supported, require_write_options, run_slurm
+from .features import (
+    parameter_supported,
+    preview_slurm,
+    require_write_options,
+    run_slurm,
+)
 from .profiles import format_rows, get_profile_config, header_kwargs, sort_data
 from .utils import console
 
@@ -154,13 +159,19 @@ class Qos(BaseSlurmResource):
         }
 
     @classmethod
-    def create(cls, name: str, verbose: bool = False, **kwargs: Any) -> None:
+    def create(
+        cls, name: str, verbose: bool = False, *, dry_run: bool = False, **kwargs: Any
+    ) -> None:
         """Create a new QoS."""
-        console.print(f"Creating QoS: {name}")
         args = ["sacctmgr", "create", "qos", name]
         for key, value in kwargs.items():
             args.append(f"{key}={value}")
 
+        if dry_run:
+            preview_slurm(args)
+            return
+
+        console.print(f"Creating QoS: {name}")
         try:
             result = run_slurm(
                 args,
@@ -254,7 +265,7 @@ class Qos(BaseSlurmResource):
 
         require_write_options("sacctmgr", args[1:])
         if dry_run:
-            console.print(f"[yellow]DRY RUN:[/yellow] {' '.join(args)}")
+            preview_slurm(args)
             return
 
         if verbose:
@@ -277,7 +288,7 @@ class Qos(BaseSlurmResource):
             )
 
     @classmethod
-    def delete(cls, name: str, verbose: bool = False) -> None:
+    def delete(cls, name: str, verbose: bool = False, *, dry_run: bool = False) -> None:
         """Delete a QoS.
 
         Args:
@@ -289,6 +300,10 @@ class Qos(BaseSlurmResource):
             return
 
         args = ["sacctmgr", "-i", "delete", "qos", f"names={name}"]
+
+        if dry_run:
+            preview_slurm(args)
+            return
 
         if verbose:
             console.print(f"Running: {' '.join(args)}")

@@ -205,20 +205,37 @@ def test_unavailable_load_is_hidden_and_blocked(accounting_file, slurm_features)
     run.assert_not_called()
 
 
-def test_prefix_help_and_completion(accounting_file, slurm_features):
-    result = CliRunner().invoke(main, ["load", "--help"])
-    assert result.exit_code == 0
-    assert "--declarative" in result.output
-    assert "--dry-run" in result.output
-    result = CliRunner().invoke(
-        main, ["loa", accounting_file, "--declarative", "--dry-run"]
-    )
+@pytest.mark.parametrize("version", ["24.05.5", "26.11.1"])
+def test_completed_accounting_file_and_import_mode(
+    version, accounting_file, slurm_features, complete, monkeypatch
+):
+    slurm_features["tools"]["sacctmgr"]["version"] = version
+    monkeypatch.delenv("SLURM_CLI_DRYRUN", raising=False)
+    args = ["-i", "--yes", "loa"]
+    (filename,) = complete(*args, accounting_file.rsplit(" ", 1)[0])
+    assert filename == accounting_file
+
+    options = complete(*args, filename, "--dec")
+    declarative = version == "26.11.1"
+    assert options == ({"--declarative"} if declarative else set())
+    expected = ["sacctmgr", "-i", "load", f"file={accounting_file}"]
+    if declarative:
+        expected.append("declarative")
+
+    with (
+        patch(
+            "subprocess.run", return_value=subprocess.CompletedProcess([], 0)
+        ) as native,
+        patch("click.confirm") as confirm,
+    ):
+        result = CliRunner().invoke(main, [*args, filename, *sorted(options)])
     assert result.exit_code == 0, result.output
-    result = CliRunner().invoke(main, ["autocomplete"])
-    section = result.output.split("        load)\n", 1)[1].split(";;", 1)[0]
-    assert "--declarative" in section
-    assert "compgen -f" in section
-    slurm_features["tools"]["sacctmgr"]["version"] = "24.05.5"
-    result = CliRunner().invoke(main, ["autocomplete"])
-    section = result.output.split("        load)\n", 1)[1].split(";;", 1)[0]
-    assert "--declarative" not in section
+    native.assert_called_once_with(expected, check=False)
+    confirm.assert_not_called()
+
+    if not declarative:
+        with patch("subprocess.run") as native:
+            result = CliRunner().invoke(main, [*args, filename, "--declarative"])
+        assert result.exit_code != 0
+        assert "26.11+" in result.output
+        native.assert_not_called()

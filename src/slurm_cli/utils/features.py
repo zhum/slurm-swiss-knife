@@ -5,6 +5,7 @@ import hashlib
 import json
 import os
 import re
+import shlex
 import shutil
 import socket
 import subprocess
@@ -205,7 +206,43 @@ def _parse_help(tool: str, text: str) -> Tuple[List[str], List[str]]:
     return sorted(commands), sorted(options)
 
 
+def _trace_command(argv: Sequence[str], label: str = "Slurm") -> None:
+    ctx = click.get_current_context(silent=True)
+    if ctx is not None and ctx.find_root().params.get("inspect_commands"):
+        click.echo(f"{label}: {shlex.join(argv)}", err=True)
+
+
+def preview_slurm(argv: Sequence[str]) -> None:
+    """Show a native command without executing it."""
+    if not supports(argv):
+        raise UnsupportedFeature(
+            "This Slurm command or option is unsupported or unchecked. "
+            "Run slurm-cli recheck-features."
+        )
+    ctx = click.get_current_context(silent=True)
+    inspect = ctx is not None and ctx.find_root().params.get("inspect_commands")
+    label = "Slurm" if inspect else "DRY RUN"
+    click.echo(f"{label}: {shlex.join(argv)}", err=bool(inspect))
+
+
+def preview_feature_checks(inspect: bool) -> None:
+    """List the discovery plan without probing or reading the capability cache."""
+    label = "Slurm probe" if inspect else "DRY RUN"
+    for tool in TOOLS:
+        click.echo(f"{label}: {tool} --help", err=inspect)
+        click.echo(f"{label} (conditional): {tool} --version", err=inspect)
+
+    followups = [
+        *([*argv, "--json"] for argv in JSON_READS),
+        ["sacct", "--helpformat"],
+        ["squeue", "--only-job-state", "-h", "-o", "%i"],
+    ]
+    for argv in followups:
+        click.echo(f"{label} (conditional): {shlex.join(argv)}", err=inspect)
+
+
 def _probe(argv: Sequence[str]) -> Tuple[str, str]:
+    _trace_command(argv, "Slurm probe")
     try:
         result = subprocess.run(
             argv,
@@ -472,6 +509,7 @@ def require_resource(action: str, resource: str) -> None:
         "partitions": "partition",
         "reservations": "reservation",
         "config": "config",
+        "licenses": "licenses",
     }
     accounting = {
         "accounts": "account",
@@ -483,6 +521,8 @@ def require_resource(action: str, resource: str) -> None:
         "runawayjobs": "runawayjobs",
         "transactions": "transaction",
         "tres": "tres",
+        "problems": "problem",
+        "bads": "runawayjobs",
     }
     argv = []
     if resource in control:
@@ -494,7 +534,8 @@ def require_resource(action: str, resource: str) -> None:
             )
         elif action == "show":
             argv = ["scontrol", "show", control[resource]]
-            argv.append("--details" if resource == "partitions" else "--json")
+            if resource != "licenses":
+                argv.append("--details" if resource == "partitions" else "--json")
         else:
             argv = ["scontrol", action]
     elif resource in accounting:
@@ -503,7 +544,14 @@ def require_resource(action: str, resource: str) -> None:
             if resource == "coordinators":
                 entity = "account"
             argv = ["sacctmgr", "show", entity]
-            if resource not in {"events", "runawayjobs", "transactions", "tres"}:
+            if resource not in {
+                "events",
+                "runawayjobs",
+                "transactions",
+                "tres",
+                "problems",
+                "bads",
+            }:
                 argv.append("--json")
         else:
             if resource == "associations" and action in {"create", "update"}:
@@ -546,6 +594,7 @@ def run_slurm(argv: Sequence[str], **kwargs: Any) -> subprocess.CompletedProcess
     tool, path, _ = _arguments(argv)
     if tool == "sbatch" or path.split(" ")[0] in {"add", "modify", "create", "update"}:
         require_write_options(tool, argv[1:])
+    _trace_command(argv)
     try:
         return subprocess.run(argv, **kwargs)
     except (subprocess.CalledProcessError, OSError) as exc:

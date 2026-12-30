@@ -144,17 +144,33 @@ def test_missing_executable_is_reported():
     assert "swait not found" in result.output
 
 
-def test_completion_filters_unsupported_options(slurm_features):
-    result = CliRunner().invoke(main, ["autocomplete"])
+@pytest.mark.parametrize("legacy", [False, True], ids=["current", "legacy"])
+def test_completion_filters_unsupported_options(
+    legacy, slurm_features, complete, monkeypatch
+):
+    if legacy:
+        slurm_features["tools"]["swait"]["options"].remove("--follow")
+    monkeypatch.delenv("SLURM_CLI_DRYRUN", raising=False)
+    args = ["-i", "swa", "42"]
+    (timeout,) = complete(*args, "--time")
+    assert timeout == "--timeout"
+    candidates = complete(*args, "--fol")
+    assert candidates == (set() if legacy else {"--follow"})
+    with patch(
+        "subprocess.run", return_value=subprocess.CompletedProcess([], 0)
+    ) as native:
+        result = CliRunner().invoke(main, [*args, timeout, "5", *sorted(candidates)])
     assert result.exit_code == 0, result.output
-    section = result.output.split("        swait)\n", 1)[1].split(";;", 1)[0]
-    assert "--follow" in section
-    assert "--timeout" in section
-    slurm_features["tools"]["swait"]["options"].remove("--follow")
-    result = CliRunner().invoke(main, ["autocomplete"])
-    section = result.output.split("        swait)\n", 1)[1].split(";;", 1)[0]
-    assert "--follow" not in section
-    assert "--timeout" in section
+    native.assert_called_once_with(
+        ["swait", *([] if legacy else ["--follow"]), "--timeout=5", "42"],
+        check=False,
+    )
+    if legacy:
+        with patch("subprocess.run") as native:
+            result = CliRunner().invoke(main, [*args, "--follow"])
+        assert result.exit_code != 0
+        assert "recheck-features" in result.output
+        native.assert_not_called()
 
 
 def test_help_and_prefix():

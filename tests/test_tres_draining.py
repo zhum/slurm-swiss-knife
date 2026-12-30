@@ -350,3 +350,50 @@ def test_tres_resource_listing_advertises_supported_update(supported, slurm_feat
     assert ("tres" in names) == supported
     if supported:
         assert table.columns[-1]._cells[names.index("tres")] == "update"
+
+
+@pytest.mark.parametrize(
+    "supported,action",
+    [(False, "Resume"), (True, "Resume"), (True, "Drain"), (True, "SetDrain")],
+    ids=["legacy", "resume", "drain", "set-drain"],
+)
+def test_completed_tres_action_matches_native_route(
+    supported, action, slurm_features, monkeypatch, complete
+):
+    if not supported:
+        slurm_features["tools"]["scontrol"]["commands"].remove("show drainedtres")
+    monkeypatch.delenv("SLURM_CLI_DRYRUN", raising=False)
+    prefix = ["-i", "update"]
+    args = [*prefix, "tres", "gres/gpu", "NodeName=n1", "Index=0"]
+    assert ("tres" in complete(*prefix, "tr")) == supported
+    assert ("Action=" in complete(*args, "Act")) == supported
+    actions = {value.lower(): value for value in complete(*args, "Action=")}
+    selector = f"action={action.lower()}"
+    if supported:
+        assert set(actions) == {"action=drain", "action=resume", "action=setdrain"}
+        selected = actions[selector]
+    else:
+        assert not actions
+        selected = f"Action={action}"
+    reason = [] if action == "Resume" else ["Reason=hardware check"]
+
+    with patch("subprocess.run") as native:
+        native.return_value.stdout = ""
+        result = CliRunner().invoke(main, [*args, selected, *reason])
+
+    if supported:
+        assert result.exit_code == 0, result.output
+        assert native.call_args.args[0] == [
+            "scontrol",
+            "update",
+            "TresName=gres/gpu",
+            "NodeName=n1",
+            f"Action={action}",
+            "Index=0",
+            *reason,
+        ]
+        native.assert_called_once()
+    else:
+        assert result.exit_code != 0
+        assert "unsupported" in result.output
+        native.assert_not_called()

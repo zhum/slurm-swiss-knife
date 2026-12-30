@@ -8,7 +8,12 @@ from typing import Any, Dict, Optional, Union
 from rich.markup import escape
 
 from .base_resource import BaseSlurmResource
-from .features import parameter_supported, require_write_options, run_slurm
+from .features import (
+    parameter_supported,
+    preview_slurm,
+    require_write_options,
+    run_slurm,
+)
 from .profiles import (
     format_rows,
     format_with_template,
@@ -180,7 +185,7 @@ class Reservation(BaseSlurmResource):
 
         require_write_options("scontrol", args[1:])
         if dry_run:
-            console.print(f"[yellow]DRY RUN:[/yellow] {' '.join(args)}")
+            preview_slurm(args)
             return
         try:
             result = run_slurm(
@@ -229,7 +234,7 @@ class Reservation(BaseSlurmResource):
 
         require_write_options("scontrol", args[1:])
         if dry_run:
-            console.print(f"[yellow]DRY RUN:[/yellow] {' '.join(args)}")
+            preview_slurm(args)
             return
 
         try:
@@ -251,13 +256,17 @@ class Reservation(BaseSlurmResource):
             )
 
     @classmethod
-    def delete(cls, name: str) -> None:
+    def delete(cls, name: str, *, dry_run: bool = False) -> None:
         """Delete a reservation."""
         args = [
             "scontrol",
             "delete",
             f"reservationname={name}",
         ]
+        if dry_run:
+            preview_slurm(args)
+            return
+
         try:
             result = run_slurm(
                 args,
@@ -292,7 +301,12 @@ class Reservation(BaseSlurmResource):
             profile, "reservations", profile_str
         )
         if not data:
-            console.print_json("[red]No data available.[/red]")
+            if style == "json":
+                console.print_json("{}")
+            elif style == "csv":
+                cls._show_csv({}, delimiter=delimiter)
+            else:
+                console.print("[yellow]No reservations found.[/yellow]")
             return
         if name and name not in data:
             console.print(f"[red]Reservation '{name}' not found.[/red]")

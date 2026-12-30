@@ -295,6 +295,14 @@ These options work with any command:
 | `--yes`, `-y` | Skip confirmations (delete/update) |
 | `--dry-run` | Show what would be done without making changes |
 | `--no-dry-run` | Override `SLURM_CLI_DRYRUN` env var |
+| `--inspect`, `-i` | Print each native Slurm command to stderr before it runs |
+
+Use `slurm-cli --inspect get jobs` to see the shell-quoted command alongside
+the normal results. Capability checks are labeled separately. A cache hit
+can return results without a native query. Add `--force-update` to refresh
+cached resource data. JSON and CSV results still go to stdout.
+
+See the [executable inspect example](../development/inspect-demo.md).
 
 ## Environment Variables
 
@@ -320,6 +328,25 @@ slurm-cli delete users testuser  # Shows dry-run output
 # Override to actually execute
 slurm-cli --no-dry-run delete users testuser  # Actually deletes
 ```
+
+Use `slurm-cli -i --dry-run get nodes` to preview the native listing command
+without querying Slurm or reading cached nodes. `pstats` previews its node,
+job, and partition queries in order. For read previews, specify the resource
+type and use literal targets for selectors that would require a live lookup.
+Use `slurm-cli -i --dry-run create qos testonly grpwall=1000` to preview the
+exact `sacctmgr create` command. Create previews use the same argument handling
+and validation as the corresponding write.
+`slurm-cli -i --dry-run delete qos testonly` previews the exact deletion
+command. For commands that act on several targets, inspection prints each
+native command in order.
+`slurm-cli -i autocomplete` reports `Slurm: no native command to run` on stderr
+and keeps the generated Bash script on stdout. The same notice applies to other
+local commands such as `help`, `resources`, and `skill`.
+Write previews may read Slurm to resolve dynamic targets before displaying the
+proposed change. First-run capability probes can still run when no report is
+saved. `slurm-cli --dry-run recheck-features` lists the probe plan without
+running Slurm or refreshing the saved report. Follow-up probes are marked
+conditional because they depend on the client's help output.
 
 ## Command Aliases Reference
 
@@ -1318,6 +1345,54 @@ permissions, accounting history, and job/step type.
 
 See the [upstream sacct documentation](https://slurm.schedmd.com/sacct.html)
 and [offline executable demo](../development/sacct-demo.md).
+
+## Accounting Diagnostics and Controller Licenses
+
+| Resource | Native operation |
+|---|---|
+| `problems` / `prob` | `sacctmgr list problem` |
+| `licenses` / `license` / `lic` | `scontrol show licenses` |
+| `resources` / `reso` | `sacctmgr list resource` for software resources configured in accounting |
+| `events` / `event` / `ev` | `sacctmgr list event`, with existing event formatting and caching |
+| `tres` / `tr` | `sacctmgr list tres` |
+| `runawayjobs` / `runaway` / `runa` | `sacctmgr show runawayjobs`, declining the repair prompt |
+| `bad` / `bads` / `b` | The same runaway-job listing |
+| `transactions` / `trans` / `tra` | `sacctmgr list transaction` |
+
+Use either `slurm-cli get RESOURCE` or `slurm-cli show RESOURCE`. Reports preserve
+native text, except events which retain their existing output formats. Native
+permission errors return a nonzero exit status. Additional native selectors are
+passed through, for example `slurm-cli get transactions Cluster=example`.
+
+Use `slurm-cli -i --dry-run get events` to print the native event query to stderr
+without reading cached events or running the listing. The preview uses `--json`
+when the saved capability check supports it, and the pipe-delimited format
+otherwise. If there is no saved capability report, the initial feature checks
+still run. For node filters, provide explicit names such as `Nodes=n1,n2`.
+
+`dumps` and `archive` return usage errors and are excluded from listing
+completion. Export accounting configuration explicitly with
+`sacctmgr dump CLUSTER file=PATH`. Find accounting archive files under the
+`ArchiveDir` configured for SlurmDBD on the database host.
+See the [native sacctmgr documentation](https://slurm.schedmd.com/sacctmgr.html).
+
+See the [executable diagnostic-resource demo](../development/diagnostic-resources-demo.md).
+
+## Accounting Database Statistics (stats)
+
+```bash
+slurm-cli get stats
+slurm-cli show stats
+slurm-cli --dry-run get stats
+```
+
+Runs `sacctmgr list stats` and preserves its native text output. Slurm enforces
+accounting administration privileges: permission denials are printed and return
+a nonzero exit status. This command reports accounting database statistics;
+partition statistics are available through `pstats`.
+
+See the [executable stats demo](../development/accounting-stats-demo.md) for
+successful output and permission-error handling.
 
 ## Partition Statistics (pstats)
 

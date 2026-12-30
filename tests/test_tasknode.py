@@ -141,31 +141,6 @@ def test_tasknode_unsupported_is_hidden_and_blocked(slurm_features):
     run.assert_not_called()
 
 
-def test_tasknode_completion(tmp_path):
-    result = CliRunner().invoke(main, ["autocomplete"])
-    assert result.exit_code == 0
-    path = tmp_path / "completion.sh"
-    path.write_text(
-        result.output
-        + """
-COMP_WORDS=(slurm-cli tasknode "")
-COMP_CWORD=2
-_slurm_cli_initialize_autocomplete
-printf '%s\\n' "${COMPREPLY[@]}"
-"""
-    )
-    completed = subprocess.run(
-        ["bash", str(path)],
-        capture_output=True,
-        text=True,
-        check=True,
-    )
-    words = completed.stdout.split()
-    assert "task=" in words
-    assert "--dry-run" in words
-    assert "partitions" not in words
-
-
 def test_audit_maps_tasknode():
     from utils.audit_slurm import project_coverage
 
@@ -182,26 +157,41 @@ def test_tasknode_preserves_takeover_prefix():
     assert resolve_command_alias("task") == "tasknode"
 
 
-@pytest.mark.parametrize("supported", [False, True])
-def test_tasknode_top_level_completion(tmp_path, slurm_features, supported):
+@pytest.mark.parametrize("supported", [False, True], ids=["legacy", "current"])
+def test_tasknode_top_level_completion(
+    slurm_features, supported, complete, monkeypatch
+):
     if not supported:
         slurm_features["tools"]["scontrol"]["commands"].clear()
-    result = CliRunner().invoke(main, ["autocomplete"])
-    assert result.exit_code == 0
-    path = tmp_path / "top-level-completion.sh"
-    path.write_text(
-        result.output
-        + """
-COMP_WORDS=(slurm-cli taskn)
-COMP_CWORD=1
-_slurm_cli_initialize_autocomplete
-printf '%s\\n' "${COMPREPLY[@]}"
-"""
-    )
-    completed = subprocess.run(
-        ["bash", str(path)],
+    monkeypatch.delenv("SLURM_CLI_DRYRUN", raising=False)
+    candidates = complete("-i", "taskn")
+    if not supported:
+        assert "tasknode" not in candidates
+        with patch("subprocess.run") as native:
+            result = CliRunner().invoke(main, ["-i", "tasknode", "42.0", "task=3"])
+        assert result.exit_code != 0
+        assert "recheck-features" in result.output
+        native.assert_not_called()
+        return
+
+    (command,) = candidates
+    assert command == "tasknode"
+    args = ["-i", command, "42.0"]
+    choices = complete(*args, "")
+    assert "--dry-run" in choices
+    assert "partitions" not in choices
+    (selector,) = complete(*args, "tas")
+    assert selector == "task="
+    output = "StepId=42.0\nTaskId=3 Node=n1\n"
+    with patch(
+        "subprocess.run", return_value=subprocess.CompletedProcess([], 0, output, "")
+    ) as native:
+        result = CliRunner().invoke(main, [*args, selector + "3"])
+    assert result.exit_code == 0, result.output
+    assert result.stdout == output
+    native.assert_called_once_with(
+        ["scontrol", "tasknode", "42.0", "task=3"],
         capture_output=True,
         text=True,
         check=True,
     )
-    assert ("tasknode" in completed.stdout.split()) == supported

@@ -4,10 +4,12 @@ import hashlib
 import json
 import os
 import re
+import shlex
 import subprocess
 import time
 from typing import Any, Dict, List, Optional, Union
 
+import click
 from rich.box import SIMPLE_HEAVY  # pyright: ignore[reportMissingImports]
 from rich.table import Table  # pyright: ignore[reportMissingImports]
 
@@ -399,6 +401,7 @@ class Event(BaseSlurmResource):
         zebra: bool = False,
         profile: str = "default",
         profile_str: Optional[str] = None,
+        dry_run: bool = False,
     ) -> None:
         """Show event information.
 
@@ -410,6 +413,7 @@ class Event(BaseSlurmResource):
             zebra: Use zebra striping for table rows
             profile: Profile name to use for output formatting
             profile_str: Inline profile string (overrides profile)
+            dry_run: Preview the native query without fetching events
         """
         # Get profile configuration
         (
@@ -445,6 +449,8 @@ class Event(BaseSlurmResource):
         # (e.g., nodes=partition=defq -> nodes=node1,node2)
         nodes_value = filters.get("nodes") or filters.get("Nodes")
         if nodes_value and is_node_filter(nodes_value):
+            if dry_run:
+                raise click.UsageError("For an event preview, use explicit node names.")
             resolved = resolve_node_filter(nodes_value)
             if resolved:
                 # Update the filter with resolved node names
@@ -458,6 +464,16 @@ class Event(BaseSlurmResource):
                     f"{nodes_value}[/yellow]"
                 )
                 return
+
+        if dry_run:
+            use_json = features.supports(cls._get_sacctmgr_command(use_json=True))
+            command = shlex.join(cls._get_sacctmgr_command(filters, use_json=use_json))
+            ctx = click.get_current_context(silent=True)
+            if ctx is not None and ctx.find_root().params.get("inspect_commands"):
+                click.echo(f"Slurm: {command}", err=True)
+            else:
+                click.echo(f"DRY RUN: {command}")
+            return
 
         sacctmgr_filters = {
             key: value
@@ -556,8 +572,10 @@ class Event(BaseSlurmResource):
 
                 console.print(table)
 
-        except subprocess.CalledProcessError as e:
-            console.print(f"[red]Failed to show events:[/red] {e.stderr or e}")
+        except subprocess.CalledProcessError as exc:
+            raise click.ClickException((exc.stderr or "").strip() or str(exc)) from exc
+        except FileNotFoundError as exc:
+            raise click.ClickException("sacctmgr not found") from exc
 
     @classmethod
     def create(cls, *args, **kwargs) -> None:

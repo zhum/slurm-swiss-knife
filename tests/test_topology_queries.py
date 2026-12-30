@@ -169,25 +169,63 @@ def test_show_help_dry_run_and_capability_gate(command, slurm_features):
     run.assert_not_called()
 
 
-@pytest.mark.parametrize("resource", ["", "drainedtres", "topoconf"])
-def test_show_query_completion(resource, capsys, tmp_path):
-    from slurm_cli.utils.autocomplete_script import print_autocomplete_script
-
-    print_autocomplete_script(main)
-    script = capsys.readouterr().out
-    words = 'show ""' if not resource else f'show {resource} ""'
-    script += "\nCOMP_WORDS=(slurm-cli " + words + ")\n"
-    script += f"COMP_CWORD={2 if not resource else 3}\n"
-    script += '_slurm_cli_initialize_autocomplete\nprintf "%s\\n" "${COMPREPLY[@]}"\n'
-    path = tmp_path / "show-completion.sh"
-    path.write_text(script)
-    result = subprocess.run(
-        ["bash", str(path)], capture_output=True, text=True, check=True
+@pytest.mark.parametrize(
+    "resource,capability",
+    [
+        ("topoconf", "available"),
+        ("topoconf", "unavailable"),
+        ("drainedtres", "available"),
+        ("drainedtres", "no-exact"),
+        ("drainedtres", "unavailable"),
+    ],
+)
+def test_show_query_completion(
+    resource, capability, complete, slurm_features, monkeypatch
+):
+    info = slurm_features["tools"]["scontrol"]
+    if capability == "unavailable":
+        info["commands"].remove(f"show {resource}")
+    if capability == "no-exact":
+        info["options"].remove("--exact")
+    monkeypatch.setattr(
+        features, "supports", lambda argv: features._supports(slurm_features, argv)
     )
-    candidates = result.stdout.split()
-    if not resource:
-        assert "drainedtres" in candidates and "topoconf" in candidates
-    else:
-        assert "--dry-run" in candidates
-        if resource == "drainedtres":
-            assert "--exact" in candidates
+    monkeypatch.delenv("SLURM_CLI_DRYRUN", raising=False)
+    prefix = ["-i", "get"]
+    candidates = complete(*prefix, resource[:4])
+    if capability == "unavailable":
+        assert resource not in candidates
+        with patch("subprocess.run") as native:
+            result = CliRunner().invoke(main, [*prefix, resource])
+        assert result.exit_code != 0
+        assert "recheck-features" in result.output
+        native.assert_not_called()
+        return
+
+    (selected,) = candidates
+    assert selected == resource
+    args = [*prefix, selected]
+    native_flags = []
+    selectors = []
+    assert "--dry-run" in complete(*args, "--dry")
+    if resource == "drainedtres":
+        (selector,) = complete(*args, "TresN")
+        assert selector == "TresName="
+        selectors.append(selector + "gres/gpu")
+        options = complete(*args, *selectors, "--ex")
+        assert options == ({"--exact"} if capability == "available" else set())
+        native_flags.extend(sorted(options))
+
+    output = "  native configuration\n"
+    with patch(
+        "subprocess.run", return_value=subprocess.CompletedProcess([], 0, output, "")
+    ) as native:
+        result = CliRunner().invoke(main, [*args, *selectors, *native_flags])
+    assert result.exit_code == 0, result.output
+    assert result.stdout == output
+    native.assert_called_once_with(
+        ["scontrol", *native_flags, "show", resource, *selectors],
+        capture_output=True,
+        text=True,
+        check=True,
+    )

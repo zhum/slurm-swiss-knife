@@ -12,7 +12,13 @@ from rich.markup import escape
 from rich.table import Table
 
 from .base_resource import BaseSlurmResource
-from .features import parameter_supported, require_write_options, run_slurm, supports
+from .features import (
+    parameter_supported,
+    preview_slurm,
+    require_write_options,
+    run_slurm,
+    supports,
+)
 from .profiles import (
     format_rows,
     format_with_template,
@@ -649,7 +655,7 @@ class Job(BaseSlurmResource):
         require_write_options("scontrol", cmd[1:])
 
         if dry_run:
-            console.print(f"[yellow]DRY RUN:[/yellow] {' '.join(cmd)}")
+            preview_slurm(cmd)
             return
 
         try:
@@ -710,13 +716,20 @@ class Job(BaseSlurmResource):
             console.print("[red]Job ID or filter is required.[/red]")
 
     @classmethod
-    def _cancel_jobs(cls, job_ids: List[str], verbose: bool = False) -> None:
+    def _cancel_jobs(
+        cls, job_ids: List[str], verbose: bool = False, *, dry_run: bool = False
+    ) -> None:
         """Cancel jobs by IDs (pass all to scancel in one call)."""
         if not job_ids:
             return
+        args = ["scancel", *job_ids]
+        if dry_run:
+            preview_slurm(args)
+            return
+
         try:
             result = run_slurm(
-                ["scancel"] + job_ids,
+                args,
                 check=True,
                 capture_output=True,
                 text=True,
@@ -730,11 +743,18 @@ class Job(BaseSlurmResource):
             console.print(f"[red]Failed to cancel jobs:[/red] {e.stderr or e}")
 
     @classmethod
-    def _cancel_by_user(cls, user: str, verbose: bool = False) -> None:
+    def _cancel_by_user(
+        cls, user: str, verbose: bool = False, *, dry_run: bool = False
+    ) -> None:
         """Cancel all jobs for a user (scancel -u USER)."""
+        args = ["scancel", "-u", user]
+        if dry_run:
+            preview_slurm(args)
+            return
+
         try:
             result = run_slurm(
-                ["scancel", "-u", user],
+                args,
                 check=True,
                 capture_output=True,
                 text=True,

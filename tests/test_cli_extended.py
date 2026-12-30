@@ -939,7 +939,8 @@ class TestDeleteCommand:
             main,
             ["delete", "--dry-run", "partitions"],
         )
-        assert "DRY RUN" in result.output
+        assert result.exit_code == 2
+        assert "Specify at least one name" in result.output
 
     def test_delete_no_resource(self, runner):
         """Test delete command with no resource shows help."""

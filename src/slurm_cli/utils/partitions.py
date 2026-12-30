@@ -9,7 +9,12 @@ from rich.markup import escape
 from rich.table import Table
 
 from .base_resource import BaseSlurmResource
-from .features import parameter_supported, require_write_options, run_slurm
+from .features import (
+    parameter_supported,
+    preview_slurm,
+    require_write_options,
+    run_slurm,
+)
 from .profiles import format_rows, get_profile_config, header_kwargs, sort_data
 
 # from .resources import Resource, ResourceType
@@ -336,7 +341,7 @@ class Partition(BaseSlurmResource):
 
         require_write_options("scontrol", args[1:])
         if dry_run:
-            console.print(f"[yellow]DRY RUN:[/yellow] {' '.join(args)}")
+            preview_slurm(args)
             return
 
         try:
@@ -384,7 +389,7 @@ class Partition(BaseSlurmResource):
 
         require_write_options("scontrol", args[1:])
         if dry_run:
-            console.print(f"[yellow]DRY RUN:[/yellow] {' '.join(args)}")
+            preview_slurm(args)
             return
 
         try:
@@ -406,13 +411,17 @@ class Partition(BaseSlurmResource):
             )
 
     @classmethod
-    def delete(cls, name: str, verbose: bool = False) -> None:
+    def delete(cls, name: str, verbose: bool = False, *, dry_run: bool = False) -> None:
         """Delete a partition."""
         args = [
             "scontrol",
             "delete",
             f"partitionname={name}",
         ]
+        if dry_run:
+            preview_slurm(args)
+            return
+
         if verbose:
             console.print(f"Running: {' '.join(args)}")
         try:

@@ -8,7 +8,7 @@ from rich.box import SIMPLE_HEAVY
 from rich.table import Table
 
 from .base_resource import BaseSlurmResource
-from .features import run_slurm
+from .features import preview_slurm, run_slurm
 from .profiles import get_profile_config, sort_data
 from .utils import console
 
@@ -124,6 +124,8 @@ _slurm_cli_coordinators_autocomplete() {
         user_name: Union[str, None] = None,
         verbose: bool = False,
         account: Union[str, None] = None,
+        *,
+        dry_run: bool = False,
         **kwargs,
     ) -> None:
         """Create a new coordinator.
@@ -158,6 +160,10 @@ _slurm_cli_coordinators_autocomplete() {
             f"accounts={account}",
             f"names={user_name}",
         ]
+
+        if dry_run:
+            preview_slurm(args)
+            return
 
         if verbose:
             console.print(f"[dim]Running: {' '.join(args)}[/dim]")
@@ -206,6 +212,8 @@ _slurm_cli_coordinators_autocomplete() {
         account: Union[str, None] = None,
         names: Union[List[str], None] = None,
         verbose: bool = False,
+        *,
+        dry_run: bool = False,
     ) -> None:
         """Delete coordinators from an account.
 
@@ -227,6 +235,10 @@ _slurm_cli_coordinators_autocomplete() {
                 f"account={account}",
                 f"name={name}",
             ]
+
+            if dry_run:
+                preview_slurm(args)
+                continue
 
             if verbose:
                 console.print(f"[dim]Running: {' '.join(args)}[/dim]")

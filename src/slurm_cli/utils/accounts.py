@@ -10,7 +10,12 @@ from rich.table import Table
 
 from .active import active_accounts
 from .base_resource import BaseSlurmResource
-from .features import parameter_supported, require_write_options, run_slurm
+from .features import (
+    parameter_supported,
+    preview_slurm,
+    require_write_options,
+    run_slurm,
+)
 from .profiles import (
     format_rows,
     get_profile_config,
@@ -120,13 +125,19 @@ _slurm_cli_accounts_autocomplete() {{
         return script
 
     @classmethod
-    def create(cls, name: str, verbose: bool = False, **kwargs: Any) -> None:
+    def create(
+        cls, name: str, verbose: bool = False, *, dry_run: bool = False, **kwargs: Any
+    ) -> None:
         """Create a new account."""
-        console.print(f"Creating account: {name}")
         args = ["sacctmgr", "create", "account", f"name={name}"]
         for key, value in kwargs.items():
             args.append(f"{key}={value}")
 
+        if dry_run:
+            preview_slurm(args)
+            return
+
+        console.print(f"Creating account: {name}")
         try:
             result = run_slurm(
                 args,
@@ -195,7 +206,7 @@ _slurm_cli_accounts_autocomplete() {{
 
         require_write_options("sacctmgr", args[1:])
         if dry_run:
-            console.print(f"[yellow]DRY RUN:[/yellow] {' '.join(args)}")
+            preview_slurm(args)
             return
 
         try:
@@ -213,11 +224,15 @@ _slurm_cli_accounts_autocomplete() {{
             console.print(f"[red]Failed to update account:[/red] {e.stderr or e}")
 
     @classmethod
-    def delete(cls, name: str) -> None:
+    def delete(cls, name: str, *, dry_run: bool = False) -> None:
         """Delete an account."""
         if not name or not name.strip():
             raise click.BadParameter("An account name is required")
         args = ["sacctmgr", "-i", "delete", "account", "where", f"name={name}"]
+        if dry_run:
+            preview_slurm(args)
+            return
+
         console.print(f"Deleting account: {name}")
         result = run_slurm(args, check=True, capture_output=True, text=True)
         if result.stdout:

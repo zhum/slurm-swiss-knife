@@ -810,11 +810,25 @@ RESOURCES = {
     },
     "problems": {
         "aliases": ["prob"],
-        "description": "Show problematic Slurm entities",
+        "description": "Show accounting entity problems",
+        "actions": {
+            "show": {
+                "syntax": "slurm-cli show problems [FILTER...]",
+                "examples": ["slurm-cli get problems"],
+                "options": [],
+            },
+        },
     },
     "stats": {
         "aliases": ["stat"],
-        "description": "Show Slurm scheduler statistics",
+        "description": "Show Slurm accounting database statistics",
+        "actions": {
+            "show": {
+                "syntax": "slurm-cli show stats",
+                "examples": ["slurm-cli get stats", "slurm-cli show stats"],
+                "options": [],
+            },
+        },
     },
     "config": {
         "aliases": ["conf", "cfg"],
@@ -823,27 +837,60 @@ RESOURCES = {
     "licenses": {
         "aliases": ["lic", "license"],
         "description": "View Slurm license usage",
+        "actions": {
+            "show": {
+                "syntax": "slurm-cli show licenses",
+                "examples": ["slurm-cli get licenses"],
+                "options": [],
+            },
+        },
     },
     "dumps": {
         "aliases": ["dump"],
-        "description": "Show Slurm database dumps",
+        "description": "Accounting exports: use sacctmgr dump CLUSTER file=PATH",
     },
     "resources": {
         "aliases": ["reso"],
-        "description": "Show Slurm cluster resources",
+        "description": "Show software resources configured in Slurm accounting",
+        "actions": {
+            "show": {
+                "syntax": "slurm-cli show resources [FILTER...]",
+                "examples": ["slurm-cli get resources WithClusters"],
+                "options": [],
+            },
+        },
     },
     "bads": {
         "aliases": ["bad", "b"],
-        "description": "Show problematic jobs",
+        "description": "List runaway accounting jobs without repairing records",
+        "actions": {
+            "show": {
+                "syntax": "slurm-cli show bad [FILTER...]",
+                "examples": ["slurm-cli get bad"],
+                "options": [],
+            },
+        },
     },
     "runawayjobs": {
         "aliases": ["runaway", "runa"],
         "description": "Show runaway jobs",
+        "actions": {
+            "show": {
+                "syntax": "slurm-cli show runawayjobs [FILTER...]",
+                "examples": ["slurm-cli get runawayjobs"],
+                "options": [],
+            },
+        },
     },
     "tres": {
         "aliases": ["tr"],
         "description": "Show trackable resources or update drained devices",
         "actions": {
+            "show": {
+                "syntax": "slurm-cli show tres [FILTER...]",
+                "examples": ["slurm-cli get tres"],
+                "options": [],
+            },
             "update": {
                 "syntax": "slurm-cli update tres TRES NodeName=NODES Action=Drain|Resume|SetDrain SELECTOR [Reason=TEXT]",
                 "description": "Drain or resume selected resources",
@@ -865,11 +912,18 @@ RESOURCES = {
     },
     "archive": {
         "aliases": ["ar"],
-        "description": "Show archive information",
+        "description": "Accounting archives are stored at ArchiveDir on the database host",
     },
     "transactions": {
         "aliases": ["tra", "trans"],
         "description": "Show database transactions",
+        "actions": {
+            "show": {
+                "syntax": "slurm-cli show transactions [FILTER...]",
+                "examples": ["slurm-cli get transactions"],
+                "options": [],
+            },
+        },
     },
 }
 

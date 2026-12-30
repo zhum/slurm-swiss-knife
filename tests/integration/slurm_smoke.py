@@ -62,6 +62,49 @@ class ControllerTests(unittest.TestCase):
             "slurm " + os.environ["SLURM_TEST_VERSION"],
         )
 
+    def test_accounting_statistics(self):
+        self.assertTrue(cli("get", "stats").strip())
+
+    def test_diagnostic_resource_listings(self):
+        for resource in (
+            "problems",
+            "licenses",
+            "resources",
+            "events",
+            "tres",
+            "runawayjobs",
+            "bad",
+            "transactions",
+            "jobs",
+            "reservations",
+            "coordinators",
+        ):
+            with self.subTest(resource=resource):
+                self.assertNotIn("Resource '", cli("get", resource))
+
+    def test_exports_are_not_listings(self):
+        for resource, message in (
+            ("dumps", "sacctmgr dump CLUSTER file=PATH"),
+            ("archives", "ArchiveDir"),
+        ):
+            with self.subTest(resource=resource):
+                result = subprocess.run(
+                    [
+                        sys.executable,
+                        "-m",
+                        "slurm_cli.cli",
+                        "--inspect",
+                        "get",
+                        resource,
+                    ],
+                    capture_output=True,
+                    text=True,
+                    timeout=30,
+                )
+                self.assertEqual(result.returncode, 2)
+                self.assertIn(message, result.stderr)
+                self.assertNotIn("Slurm:", result.stderr)
+
     def test_json_views(self):
         for resource in (
             "nodes",
@@ -115,7 +158,10 @@ class ControllerTests(unittest.TestCase):
         try:
             wait_for_job(job)
             self.assertIn(
-                job, json.dumps(json.loads(cli("show", "jobs", job, "--json")))
+                job,
+                json.dumps(
+                    json.loads(cli("--force-update", "show", "jobs", job, "--json"))
+                ),
             )
         finally:
             cli("delete", "jobs", job, "--yes")

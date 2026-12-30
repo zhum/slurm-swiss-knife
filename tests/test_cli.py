@@ -2870,13 +2870,14 @@ def test_assoc_mgr_command_user_filter_account(runner):
             mock_result.stdout = "User Records"
         return mock_result
 
-    with patch("subprocess.run", side_effect=mock_subprocess_run):
-        result = runner.invoke(
-            main, ["assoc_mgr", "users=account=research", "--dry-run"]
-        )
+    with patch("subprocess.run", side_effect=mock_subprocess_run) as native:
+        result = runner.invoke(main, ["assoc_mgr", "users=account=research"])
         assert result.exit_code == 0
-        assert "DRY RUN" in result.output
-        assert "users=user1,user2" in result.output
+        assert [call.args[0] for call in native.call_args_list] == [
+            ["sacctmgr", "show", "users", "account=research", "--json"],
+            ["scontrol", "show", "assoc_mgr", "users=user1,user2"],
+        ]
+        assert "User Records" in result.output
 
 
 def test_assoc_mgr_command_multiple_options(runner):

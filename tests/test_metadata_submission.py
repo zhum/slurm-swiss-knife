@@ -253,17 +253,43 @@ def test_native_errors_never_fall_back(arguments, script):
     run.assert_called_once()
 
 
-def test_sbatch_help_and_completion_use_saved_support(slurm_features):
-    result = CliRunner().invoke(main, ["sbatch", "--help"])
+@pytest.mark.parametrize("metadata_supported", [False, True], ids=["legacy", "current"])
+def test_completed_batch_script_and_metadata_flag(
+    metadata_supported, slurm_features, script, complete, monkeypatch
+):
+    if not metadata_supported:
+        slurm_features["tools"]["sbatch"]["options"].clear()
+    monkeypatch.delenv("SLURM_CLI_DRYRUN", raising=False)
+    args = ["--inspect", "submit"]
+    options = complete(*args, "--k")
+    assert options == ({"--kv"} if metadata_supported else set())
+
+    metadata = '{"project":"A B=x"}'
+    option_args = ["--kv", metadata] if options else []
+    if options:
+        assert not complete(*args, "--kv", "")
+    (filename,) = complete(*args, *option_args, script.rsplit(" ", 1)[0])
+    assert filename == script
+    script_args = ["A B", "--kv=script argument"]
+    expected = ["sbatch"]
+    if options:
+        expected.append(f"--kv={metadata}")
+    expected.extend(["--", script, *script_args])
+    output = "Submitted batch job 42\n"
+    with patch(
+        "subprocess.run", return_value=subprocess.CompletedProcess([], 0, output, "")
+    ) as native:
+        result = CliRunner().invoke(main, [*args, *option_args, filename, *script_args])
     assert result.exit_code == 0, result.output
-    assert "--kv" in result.output
-    result = CliRunner().invoke(main, ["autocomplete"])
-    section = result.output.split("        sbatch)\n", 1)[1].split(";;", 1)[0]
-    assert "--kv" in section
-    slurm_features["tools"]["sbatch"]["options"].clear()
-    result = CliRunner().invoke(main, ["autocomplete"])
-    section = result.output.split("        sbatch)\n", 1)[1].split(";;", 1)[0]
-    assert "--kv" not in section.split("compgen -W", 1)[1]
+    assert result.stdout == output
+    native.assert_called_once_with(expected, capture_output=True, text=True, check=True)
+
+    if not metadata_supported:
+        with patch("subprocess.run") as native:
+            result = CliRunner().invoke(main, [*args, "--kv", metadata, filename])
+        assert result.exit_code != 0
+        assert "recheck-features" in result.output
+        native.assert_not_called()
 
 
 def test_sbatch_missing_client_is_hidden_and_blocked(slurm_features, script):

@@ -5,6 +5,7 @@ import subprocess
 from contextlib import redirect_stdout
 from unittest.mock import MagicMock, patch
 
+import click
 import pytest
 
 from slurm_cli.utils.events import EVENT_FILTER_OPTIONS, Event, expand_node_ranges
@@ -160,11 +161,8 @@ class TestEventShow:
         """Test show with subprocess error."""
         error = subprocess.CalledProcessError(1, "sacctmgr", stderr="Permission denied")
         with patch("slurm_cli.utils.events.subprocess.run", side_effect=error):
-            output = io.StringIO()
-            with redirect_stdout(output):
+            with pytest.raises(click.ClickException, match="Permission denied"):
                 Event.show()
-            result = output.getvalue()
-            assert "Failed to show events" in result
 
 
 class TestEventReadOnly:

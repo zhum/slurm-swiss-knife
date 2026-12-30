@@ -9,7 +9,12 @@ from rich.table import Table
 
 from .active import active_users
 from .base_resource import BaseSlurmResource
-from .features import parameter_supported, require_write_options, run_slurm
+from .features import (
+    parameter_supported,
+    preview_slurm,
+    require_write_options,
+    run_slurm,
+)
 from .profiles import format_rows, get_profile_config, header_kwargs, sort_data
 from .utils import console
 
@@ -360,13 +365,19 @@ _slurm_cli_users_autocomplete() {{
         return script
 
     @classmethod
-    def create(cls, name: str, verbose: bool = False, **kwargs: Any) -> None:
+    def create(
+        cls, name: str, verbose: bool = False, *, dry_run: bool = False, **kwargs: Any
+    ) -> None:
         """Create a new user."""
-        console.print(f"Creating user: {name}")
         args = ["sacctmgr", "create", "user", name]
         for key, value in kwargs.items():
             args.append(f"{key}={value}")
 
+        if dry_run:
+            preview_slurm(args)
+            return
+
+        console.print(f"Creating user: {name}")
         try:
             result = run_slurm(
                 args,
@@ -472,7 +483,7 @@ _slurm_cli_users_autocomplete() {{
 
         require_write_options("sacctmgr", args[1:])
         if dry_run:
-            console.print(f"[yellow]DRY RUN:[/yellow] {' '.join(args)}")
+            preview_slurm(args)
             return
 
         if verbose:
@@ -495,16 +506,20 @@ _slurm_cli_users_autocomplete() {{
             )
 
     @classmethod
-    def delete(cls, name: str, verbose: bool = False) -> None:
+    def delete(cls, name: str, verbose: bool = False, *, dry_run: bool = False) -> None:
         """Delete a user.
 
         Args:
             name: Username to delete
             verbose: Enable verbose output
         """
-        console.print(f"Deleting user: {name}")
         args = ["sacctmgr", "-i", "delete", "user", f"name={name}"]
 
+        if dry_run:
+            preview_slurm(args)
+            return
+
+        console.print(f"Deleting user: {name}")
         try:
             result = run_slurm(
                 args,

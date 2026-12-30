@@ -10,7 +10,12 @@ from rich.console import Console
 from rich.table import Table
 
 from .base_resource import BaseSlurmResource
-from .features import parameter_supported, require_write_options, run_slurm
+from .features import (
+    parameter_supported,
+    preview_slurm,
+    require_write_options,
+    run_slurm,
+)
 from .profiles import (
     format_rows,
     get_profile_config,
@@ -700,7 +705,9 @@ _slurm_cli_associations_autocomplete() {{
             console.print(f"[red]Failed to parse JSON output:[/red] {e}")
 
     @classmethod
-    def create(cls, name: str, verbose: bool = False, **kwargs: Any) -> None:
+    def create(
+        cls, name: str, verbose: bool = False, *, dry_run: bool = False, **kwargs: Any
+    ) -> None:
         """Create a new association.
 
         Uses 'sacctmgr create user' command which creates user associations.
@@ -710,7 +717,6 @@ _slurm_cli_associations_autocomplete() {{
             verbose: Enable verbose output
             **kwargs: Additional options (account, partition, qos, etc.)
         """
-        console.print(f"Creating association for user: {name}")
         args = [
             "sacctmgr",
             "-i",
@@ -722,6 +728,11 @@ _slurm_cli_associations_autocomplete() {{
             if value is not None:
                 args.append(f"{key}={value}")
 
+        if dry_run:
+            preview_slurm(args)
+            return
+
+        console.print(f"Creating association for user: {name}")
         try:
             result = run_slurm(
                 args,
@@ -788,7 +799,7 @@ _slurm_cli_associations_autocomplete() {{
 
         require_write_options("sacctmgr", args[1:])
         if dry_run:
-            console.print(f"[yellow]DRY RUN:[/yellow] {' '.join(args)}")
+            preview_slurm(args)
             return
 
         try:
@@ -827,16 +838,10 @@ _slurm_cli_associations_autocomplete() {{
         # Build the WHERE clause
         where_clause = " ".join(conditions)
 
+        cmd = ["sacctmgr", "-i", "delete", "association", "where", *conditions]
         if dry_run:
-            console.print(
-                f"[yellow]DRY RUN:[/yellow] Would delete associations "
-                f"where {where_clause}"
-            )
+            preview_slurm(cmd)
             return
-
-        # Build and execute the command
-        cmd = ["sacctmgr", "-i", "delete", "association", "where"]
-        cmd.extend(conditions)
 
         try:
             result = run_slurm(cmd, check=True, capture_output=True, text=True)
