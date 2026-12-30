@@ -1,57 +1,34 @@
 """Utilities for managing Slurm events."""
 
+import hashlib
 import json
 import os
 import re
 import subprocess
+import time
 from typing import Any, Dict, List, Optional, Union
 
 from rich.box import SIMPLE_HEAVY  # pyright: ignore[reportMissingImports]
 from rich.table import Table  # pyright: ignore[reportMissingImports]
 
+from . import features
 from .base_resource import BaseSlurmResource
+from .features import run_slurm
+from .hostlist import expand_hostlist
 from .node_filter import is_node_filter, resolve_node_filter
 from .profiles import get_profile_config, sort_data
+from .resources import Resource
 from .utils import cache_dir, console, write_json_atomic
 
 
 def expand_node_ranges(node_spec: str) -> set:
-    """Expand Slurm node range notation to individual node names.
-
-    Examples:
-        "node[1-3]" -> {"node1", "node2", "node3"}
-        "node1,node2" -> {"node1", "node2"}
-        "a[1-2],b[1-2]" -> {"a1", "a2", "b1", "b2"}
-    """
-    nodes = set()
-    for part in node_spec.split(","):
-        part = part.strip()
-        if not part:
-            continue
-        # Check for range notation like node[1-3] or node[01-03]
-        match = re.match(r"^(.+?)\[([^\]]+)\](.*)$", part)
-        if match:
-            prefix, ranges, suffix = match.groups()
-            for range_part in ranges.split(","):
-                if "-" in range_part:
-                    start, end = range_part.split("-", 1)
-                    # Preserve leading zeros
-                    width = len(start)
-                    for i in range(int(start), int(end) + 1):
-                        nodes.add(f"{prefix}{str(i).zfill(width)}{suffix}")
-                else:
-                    nodes.add(f"{prefix}{range_part}{suffix}")
-        else:
-            nodes.add(part)
-    return nodes
+    """Expand a Slurm hostlist for event filtering and statistics."""
+    return set(expand_hostlist(node_spec))
 
 
 # Cache file paths
 CACHE_DIR = cache_dir()
-EVENTS_CACHE_FILE = f"{CACHE_DIR}slurm_cli_events.txt"
 EVENTS_JSON_CACHE_FILE = f"{CACHE_DIR}slurm_cli_events.json"
-# Flag file to indicate JSON format is not supported
-EVENTS_NO_JSON_FLAG = f"{CACHE_DIR}.slurm_cli_events_no_json"
 
 # Event filter options
 EVENT_FILTER_OPTIONS: List[str] = [
@@ -375,42 +352,35 @@ class Event(BaseSlurmResource):
     def _fetch_events(
         cls, filters: Union[Dict[str, str], None] = None
     ) -> List[Dict[str, Any]]:
-        """Fetch events with JSON fallback to text format.
-
-        Tries JSON format first. If it fails or returns invalid JSON,
-        sets a flag file and uses text format instead.
-        """
-        # Check if we already know JSON doesn't work
-        use_json = not os.path.exists(EVENTS_NO_JSON_FLAG)
+        """Select the saved format, retaining text fallback for runtime failures."""
+        use_json = features.supports(cls._get_sacctmgr_command(use_json=True))
 
         if use_json:
             try:
                 cmd = cls._get_sacctmgr_command(filters, use_json=True)
-                result = subprocess.run(
+                result = run_slurm(
                     cmd,
                     check=True,
                     capture_output=True,
                     text=True,
                     errors="replace",  # Handle invalid UTF-8 bytes
                 )
-                events = cls._parse_json_events(result.stdout)
-                if events or not result.stdout.strip():
-                    # JSON worked (either got events or empty result)
-                    return events
-                # Got output but couldn't parse as JSON - set flag
-                with open(EVENTS_NO_JSON_FLAG, "w") as f:
-                    f.write("JSON format not supported by this Slurm version")
+                payload = json.loads(result.stdout)
+                if (
+                    isinstance(payload, dict)
+                    and isinstance(payload.get("events"), list)
+                    and not payload.get("errors")
+                ):
+                    return cls._parse_json_events(result.stdout)
             except (
                 subprocess.CalledProcessError,
                 json.JSONDecodeError,
             ):
-                # JSON failed - set flag and fall through to text format
-                with open(EVENTS_NO_JSON_FLAG, "w") as f:
-                    f.write("JSON format not supported by this Slurm version")
+                pass
 
         # Use text format
         cmd = cls._get_sacctmgr_command(filters, use_json=False)
-        result = subprocess.run(
+        result = run_slurm(
             cmd,
             check=True,
             capture_output=True,
@@ -469,7 +439,7 @@ class Event(BaseSlurmResource):
             for part in parts:
                 if "=" in part:
                     key, value = part.split("=", 1)
-                    filters[key] = value
+                    filters[key.lower()] = value
 
         # Resolve node filters
         # (e.g., nodes=partition=defq -> nodes=node1,node2)
@@ -489,51 +459,50 @@ class Event(BaseSlurmResource):
                 )
                 return
 
-        # Check if CondFlags=Open - if so, always run live
-        use_cache = True
-        if filters.get("CondFlags", "").lower() == "open":
-            use_cache = False
+        sacctmgr_filters = {
+            key: value
+            for key, value in filters.items()
+            if key
+            in {
+                "clusters",
+                "condflags",
+                "end",
+                "events",
+                "nodes",
+                "reason",
+                "start",
+                "states",
+                "user",
+            }
+        }
+        use_cache = sacctmgr_filters.get("condflags", "").lower() != "open"
+        query = hashlib.sha256(
+            json.dumps(sacctmgr_filters, sort_keys=True).encode()
+        ).hexdigest()[:20]
+        json_cache = os.path.join(
+            Resource.cache_directory(os.path.dirname(EVENTS_JSON_CACHE_FILE)),
+            f"{query}-{os.path.basename(EVENTS_JSON_CACHE_FILE)}",
+        )
+        timeout = Resource.CACHE_TIMEOUTS.get("events", Resource.CACHE_TIMEOUT)
 
         try:
-            events = []
-
-            # Try to use cache if allowed
+            events = None
             if use_cache and not force_cache_update:
-                # Try JSON cache first, then text cache
-                if os.path.exists(EVENTS_JSON_CACHE_FILE):
-                    with open(EVENTS_JSON_CACHE_FILE, "r") as f:
-                        events = cls._parse_json_events(f.read())
-                elif os.path.exists(EVENTS_CACHE_FILE):
-                    with open(EVENTS_CACHE_FILE, "r") as f:
-                        events = cls._parse_events(f.read())
+                try:
+                    if time.time() - os.path.getmtime(json_cache) < timeout:
+                        with open(json_cache) as stream:
+                            payload = json.load(stream)
+                        if isinstance(payload, dict) and isinstance(
+                            payload.get("events"), list
+                        ):
+                            events = payload["events"]
+                except (OSError, ValueError):
+                    pass
 
-            # If no cache or forced update, run command
-            if not events or force_cache_update or not use_cache:
-                # Build command with sacctmgr-level filters
-                sacctmgr_filters = {
-                    k: v
-                    for k, v in filters.items()
-                    if k.lower()
-                    in [
-                        "clusters",
-                        "condflags",
-                        "end",
-                        "events",
-                        "nodes",
-                        "reason",
-                        "start",
-                        "states",
-                        "user",
-                    ]
-                }
-
-                # Fetch events with JSON fallback
+            if events is None:
                 events = cls._fetch_events(sacctmgr_filters)
-
-                # Save to cache only if not using CondFlags=Open
-                if use_cache and events:
-                    # Save as JSON for faster loading next time
-                    write_json_atomic(EVENTS_JSON_CACHE_FILE, {"events": events})
+                if use_cache:
+                    write_json_atomic(json_cache, {"events": events})
 
             if not events:
                 console.print("[yellow]No events found.[/yellow]")

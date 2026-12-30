@@ -7,18 +7,23 @@ from unittest.mock import MagicMock, patch
 
 import pytest
 
-from slurm_cli.utils.events import (
-    EVENT_FILTER_OPTIONS,
-    EVENTS_NO_JSON_FLAG,
-    Event,
-    expand_node_ranges,
-)
+from slurm_cli.utils.events import EVENT_FILTER_OPTIONS, Event, expand_node_ranges
 
 MOCK_EVENTS_DATA = """Cluster|Cluster Nodes|Duration|TimeStart|TimeEnd|Event|EventRaw|NodeName|State|StateRaw|TRES|User|Reason|
 oci-ord-cs-002||07:24:18|2025-12-12T09:31:19|Unknown|Node|2|h100-pool0-0290|DRAIN|512|cpu=224|slurm(450)|Not responding|
 oci-ord-cs-002||00:27:07|2025-12-10T23:50:01|2025-12-11T00:17:08|Node|2|h100-pool0-0417|DOWN|1|cpu=224|slurm(450)|Not responding|
 oci-ord-cs-002||00:19:51|2025-12-11T00:55:41|2025-12-11T01:15:32|Node|2|h100-pool0-0364|DRAIN|514|cpu=224|root(0)|[HC] temp issue|
 """
+
+
+@pytest.fixture(autouse=True)
+def slurm_features(monkeypatch, tmp_path):
+    from slurm_cli.utils import features
+
+    monkeypatch.setattr(features, "supports", lambda argv: "--json" not in argv)
+    monkeypatch.setattr(
+        "slurm_cli.utils.events.EVENTS_JSON_CACHE_FILE", str(tmp_path / "events.json")
+    )
 
 
 class TestEventInit:
@@ -92,11 +97,7 @@ class TestEventFilters:
 
 
 def mock_exists_with_no_json_flag(path):
-    """Mock os.path.exists to return True for the no-JSON flag file."""
-    from slurm_cli.utils.events import EVENTS_NO_JSON_FLAG
-
-    if path == EVENTS_NO_JSON_FLAG:
-        return True  # Skip JSON attempt
+    """No cached records; format selection is mocked separately."""
     return False  # No cache files
 
 
@@ -359,9 +360,10 @@ class TestParseJsonEvents:
 class TestFetchEvents:
     """Tests for Event._fetch_events method."""
 
+    @patch("slurm_cli.utils.events.features.supports", return_value=True)
     @patch("slurm_cli.utils.events.subprocess.run")
     @patch("slurm_cli.utils.events.os.path.exists")
-    def test_fetch_events_json_success(self, mock_exists, mock_run):
+    def test_fetch_events_json_success(self, mock_exists, mock_run, mock_supports):
         """Test fetching events with JSON format success."""
         mock_exists.return_value = False  # No flag file
         json_response = '{"events": [{"NodeName": "node1", "State": "DRAIN"}]}'
@@ -375,11 +377,14 @@ class TestFetchEvents:
         call_args = mock_run.call_args[0][0]
         assert "--json" in call_args
 
+    @patch("slurm_cli.utils.events.features.supports", return_value=True)
     @patch("slurm_cli.utils.events.subprocess.run")
     @patch("slurm_cli.utils.events.os.path.exists")
     @patch("builtins.open", create=True)
-    def test_fetch_events_json_fails_sets_flag(self, mock_open, mock_exists, mock_run):
-        """Test JSON failure sets flag and falls back to text."""
+    def test_fetch_events_json_fails_without_persisting_failure(
+        self, mock_open, mock_exists, mock_run, mock_supports
+    ):
+        """A runtime format failure falls back without creating a global marker."""
         mock_exists.return_value = False  # No flag file initially
 
         # First call (JSON) fails with unparseable output
@@ -389,22 +394,16 @@ class TestFetchEvents:
             MagicMock(stdout=MOCK_EVENTS_DATA, stderr=""),  # Text fallback
         ]
 
-        events = Event._fetch_events()
+        Event._fetch_events()
 
         # Should have two calls - JSON then text
         assert mock_run.call_count == 2
-        # Should have opened flag file to write
-        mock_open.assert_called()
+        mock_open.assert_not_called()
 
     @patch("slurm_cli.utils.events.subprocess.run")
     @patch("slurm_cli.utils.events.os.path.exists")
-    def test_fetch_events_skips_json_with_flag(self, mock_exists, mock_run):
-        """Test fetch events skips JSON when flag file exists."""
-
-        def exists_side_effect(path):
-            return path == EVENTS_NO_JSON_FLAG
-
-        mock_exists.side_effect = exists_side_effect
+    def test_fetch_events_skips_unsupported_json(self, mock_exists, mock_run):
+        """The saved feature check selects the text path."""
         mock_run.return_value = MagicMock(stdout=MOCK_EVENTS_DATA, stderr="")
 
         events = Event._fetch_events()
@@ -414,11 +413,12 @@ class TestFetchEvents:
         call_args = mock_run.call_args[0][0]
         assert "--json" not in call_args
 
+    @patch("slurm_cli.utils.events.features.supports", return_value=True)
     @patch("slurm_cli.utils.events.subprocess.run")
     @patch("slurm_cli.utils.events.os.path.exists")
     @patch("builtins.open", create=True)
-    def test_fetch_events_json_exception_sets_flag(
-        self, mock_open, mock_exists, mock_run
+    def test_fetch_events_json_exception_does_not_persist_failure(
+        self, mock_open, mock_exists, mock_run, mock_supports
     ):
         """Test JSON subprocess error sets flag and falls back."""
         mock_exists.return_value = False  # No flag file
@@ -434,7 +434,7 @@ class TestFetchEvents:
 
         assert len(events) == 3
         assert mock_run.call_count == 2
-        mock_open.assert_called()
+        mock_open.assert_not_called()
 
 
 class TestShowWithNodeFilter:
@@ -508,4 +508,4 @@ class TestShowWithNodeFilter:
         # Should have called sacctmgr (no cache used)
         mock_run.assert_called_once()
         call_args = mock_run.call_args[0][0]
-        assert "CondFlags=Open" in call_args
+        assert "condflags=open" in [arg.lower() for arg in call_args]

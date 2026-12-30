@@ -49,6 +49,7 @@ nav:
     - Autocomplete Setup: getting-started/autocomplete.md
   - User Guide:
     - Commands Overview: user-guide/commands.md
+    - Supported Slurm Features: user-guide/slurm-features-demo.md
     - Managing Resources:
       - Jobs: user-guide/resources/jobs.md
       - Partitions: user-guide/resources/partitions.md
@@ -65,6 +66,8 @@ nav:
   - Development:
     - Contributing: development/contributing.md
     - Testing: development/testing.md
+    - Real Slurm Release Tests: development/docker-integration.md
+    - Slurm Compatibility Audit: development/slurm-audit.md
     - Mock System: development/mocks.md
     - API Reference: development/api.md
   - Changelog: changelog.md

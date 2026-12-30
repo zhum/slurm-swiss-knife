@@ -459,6 +459,8 @@ def test_cache_update_functionality():
     # Mock the cache file path
     original_cache_files = Resource.CACHE_FILES.copy()
     Resource.CACHE_FILES["test_resource"] = cache_file
+    os.replace(cache_file, Resource.cache_path("test_resource"))
+    cache_file = Resource.cache_path("test_resource")
 
     try:
         # Test normal caching (should use cache if recent)
@@ -659,7 +661,7 @@ def test_scontrol_commands_error_handling(runner):
             1, "scontrol", stderr="Permission denied"
         )
         result = runner.invoke(main, ["reconfigure"])
-        assert result.exit_code == 0  # Command itself succeeds
+        assert result.exit_code == 1
         assert "Error" in result.output
 
     # Test ping error
@@ -1519,8 +1521,8 @@ def test_show_nodes_with_filter(runner):
         # Mock resolve_node_filters in cli module (where it's imported)
         with patch("slurm_cli.cli.resolve_node_filters") as mock_resolve:
             mock_resolve.return_value = ({"node001", "node002"}, [])
-            with patch("slurm_cli.utils.nodes.Node.show") as mock_show:
-                result = runner.invoke(main, ["show", "nodes", "partition=gpu"])
+            with patch("slurm_cli.utils.nodes.Node.show"):
+                runner.invoke(main, ["show", "nodes", "partition=gpu"])
                 # The command should not crash with KeyError
                 # It should call resolve_node_filters for the filter
                 mock_resolve.assert_called_once()
@@ -1877,10 +1879,8 @@ class TestJobControlCommands:
             result = runner.invoke(
                 main, ["hold", "12345", "--reason", "Waiting for data"]
             )
-            assert result.exit_code == 0
-            mock_run.assert_called()
-            call_args = mock_run.call_args[0][0]
-            assert "reason=Waiting for data" in call_args
+            assert result.exit_code != 0, result.output
+            mock_run.assert_not_called()
 
     def test_hold_command_with_inline_reason(self, runner):
         """Test hold command with reason= inline."""
@@ -1890,10 +1890,8 @@ class TestJobControlCommands:
         with patch("subprocess.run") as mock_run:
             mock_run.return_value = MagicMock(returncode=0, stdout="", stderr="")
             result = runner.invoke(main, ["hold", "12345", "reason=Need review"])
-            assert result.exit_code == 0
-            mock_run.assert_called()
-            call_args = mock_run.call_args[0][0]
-            assert "reason=Need review" in call_args
+            assert result.exit_code != 0, result.output
+            mock_run.assert_not_called()
 
     def test_release_command_basic(self, runner):
         """Test release command with job ID."""
@@ -2003,12 +2001,8 @@ class TestJobControlCommands:
             result = runner.invoke(
                 main, ["hold", "--user", "12345", "-r", "Review needed"]
             )
-            assert result.exit_code == 0
-            mock_run.assert_called()
-            call_args = mock_run.call_args[0][0]
-            assert "scontrol" in call_args
-            assert "uhold" in call_args
-            assert "reason=Review needed" in call_args
+            assert result.exit_code != 0, result.output
+            mock_run.assert_not_called()
 
     def test_job_commands_in_help(self, runner):
         """Test that job control commands appear in help."""
@@ -2024,13 +2018,14 @@ class TestJobControlCommands:
         assert "suspend" in result.output
 
     def test_hold_command_help(self, runner):
-        """Test hold command help shows reason option."""
+        """Test hold help advertises user holds without unsupported reasons."""
         from slurm_cli.cli import register_commands
 
         register_commands()
         result = runner.invoke(main, ["hold", "--help"])
         assert result.exit_code == 0
-        assert "--reason" in result.output or "-r" in result.output
+        assert "--reason" not in result.output
+        assert "--user" in result.output
 
 
 def test_autocomplete_job_commands(runner):
@@ -2052,10 +2047,14 @@ def test_autocomplete_hold_options(runner):
     register_commands()
     result = runner.invoke(main, ["autocomplete"])
     assert result.exit_code == 0
-    # Check hold has job filters and reason option
+    # Check hold offers filters without unsupported reason setters
     assert "user=" in result.output
     assert "partition=" in result.output
-    assert "reason=" in result.output
+    hold_body = result.output.split("        hold)", 1)[1].split(
+        "        release|top|requeue|suspend)", 1
+    )[0]
+    assert "reason=" not in hold_body
+    assert "--reason" not in hold_body
 
 
 def test_job_command_with_user_filter(runner):
@@ -2069,11 +2068,15 @@ def test_job_command_with_user_filter(runner):
 
         with patch("subprocess.run") as mock_run:
             mock_run.return_value = MagicMock(returncode=0, stdout="", stderr="")
-            result = runner.invoke(main, ["hold", "user=testuser"])
+            runner.invoke(main, ["hold", "user=testuser"])
             # Should have called resolve_job_filters
             mock_resolve.assert_called_once()
-            # Should have run scontrol for each resolved job
-            assert mock_run.call_count == 2
+            mock_run.assert_called_once_with(
+                ["scontrol", "hold", "12345,12346"],
+                capture_output=True,
+                text=True,
+                check=True,
+            )
 
 
 def test_job_command_with_exclusion_filter(runner):
@@ -2525,7 +2528,7 @@ class TestResourceTypeAutodetection:
         """Test 'slurm-cli show 62792' detects job by numeric ID."""
         runner = CliRunner()
         with patch("slurm_cli.cli.Job.show") as mock_show:
-            result = runner.invoke(main, ["show", "62792"])
+            runner.invoke(main, ["show", "62792"])
             # Should call Job.show with the job ID
             mock_show.assert_called_once()
             call_kwargs = mock_show.call_args[1]
@@ -2535,7 +2538,7 @@ class TestResourceTypeAutodetection:
         """Test 'slurm-cli show 12345_1' detects array job ID."""
         runner = CliRunner()
         with patch("slurm_cli.cli.Job.show") as mock_show:
-            result = runner.invoke(main, ["show", "12345_1"])
+            runner.invoke(main, ["show", "12345_1"])
             mock_show.assert_called_once()
             call_kwargs = mock_show.call_args[1]
             assert call_kwargs["field"] == "12345_1"
@@ -2545,8 +2548,8 @@ class TestResourceTypeAutodetection:
         runner = CliRunner()
         with patch("slurm_cli.cli.ensure_resource_name") as mock_ensure:
             mock_ensure.return_value = ("users", "testuser", {})
-            with patch("slurm_cli.cli.User.show") as mock_show:
-                result = runner.invoke(main, ["show", "testuser"])
+            with patch("slurm_cli.cli.User.show"):
+                runner.invoke(main, ["show", "testuser"])
                 mock_ensure.assert_called()
                 # Verify it was called with the username
                 args = mock_ensure.call_args[0]
@@ -2556,7 +2559,7 @@ class TestResourceTypeAutodetection:
         """Test showing multiple job IDs."""
         runner = CliRunner()
         with patch("slurm_cli.cli.Job.show") as mock_show:
-            result = runner.invoke(main, ["show", "jobs", "123", "456"])
+            runner.invoke(main, ["show", "jobs", "123", "456"])
             # Should show jobs for each ID
             assert mock_show.call_count >= 1
 
@@ -2572,8 +2575,8 @@ class TestResourceTypeAutodetection:
         runner = CliRunner()
         with patch("slurm_cli.cli.ensure_resource_name") as mock_ensure:
             mock_ensure.return_value = ("jobs", None, None)
-            with patch("slurm_cli.cli.Job.show") as mock_show:
-                result = runner.invoke(main, ["show", "jobs"])
+            with patch("slurm_cli.cli.Job.show"):
+                runner.invoke(main, ["show", "jobs"])
                 mock_ensure.assert_called()
                 args = mock_ensure.call_args[0]
                 assert args[0] == "jobs"
@@ -2583,8 +2586,8 @@ class TestResourceTypeAutodetection:
         runner = CliRunner()
         with patch("slurm_cli.cli.ensure_resource_name") as mock_ensure:
             mock_ensure.return_value = ("nodes", (), {})
-            with patch("slurm_cli.cli.Node.show") as mock_show:
-                result = runner.invoke(main, ["show", "nodes"])
+            with patch("slurm_cli.cli.Node.show"):
+                runner.invoke(main, ["show", "nodes"])
                 mock_ensure.assert_called()
                 args = mock_ensure.call_args[0]
                 assert args[0] == "nodes"
@@ -2692,7 +2695,7 @@ def test_batch_script_command_error_handling(runner):
             1, "scontrol", stderr="Permission denied"
         )
         result = runner.invoke(main, ["batch-script", "12345"])
-        assert result.exit_code == 0
+        assert result.exit_code == 1
         assert "Error" in result.output
 
 
@@ -2705,7 +2708,7 @@ def test_batch_script_command_not_found(runner):
     with patch("subprocess.run") as mock_run:
         mock_run.side_effect = FileNotFoundError()
         result = runner.invoke(main, ["batch-script", "12345"])
-        assert result.exit_code == 0
+        assert result.exit_code == 1
         assert "scontrol not found" in result.output
 
 
@@ -3109,7 +3112,7 @@ def test_schedloglevel_command_error_handling(runner):
             1, "scontrol", stderr="Permission denied"
         )
         result = runner.invoke(main, ["schedloglevel"])
-        assert result.exit_code == 0
+        assert result.exit_code == 1
         assert "Error" in result.output
 
 
@@ -3122,7 +3125,7 @@ def test_schedloglevel_command_not_found(runner):
     with patch("subprocess.run") as mock_run:
         mock_run.side_effect = FileNotFoundError()
         result = runner.invoke(main, ["schedloglevel"])
-        assert result.exit_code == 0
+        assert result.exit_code == 1
         assert "scontrol not found" in result.output
 
 
@@ -3348,7 +3351,7 @@ def test_setdebug_command_error_handling(runner):
             1, "scontrol", stderr="Permission denied"
         )
         result = runner.invoke(main, ["setdebug", "debug"])
-        assert result.exit_code == 0
+        assert result.exit_code == 1
         assert "Error" in result.output
 
 
@@ -3361,7 +3364,7 @@ def test_setdebug_command_not_found(runner):
     with patch("subprocess.run") as mock_run:
         mock_run.side_effect = FileNotFoundError()
         result = runner.invoke(main, ["setdebug", "info"])
-        assert result.exit_code == 0
+        assert result.exit_code == 1
         assert "scontrol not found" in result.output
 
 
@@ -3518,12 +3521,15 @@ def test_autocomplete_value_after_bare_equals():
 
     if not shutil.which("bash"):
         pytest.skip("bash not available")
-    script = get_common_autocomplete_functions() + """
+    script = (
+        get_common_autocomplete_functions()
+        + """
 COMP_WORDS=(slurm-cli get jobs user =); COMP_CWORD=4
 _slurm_complete_value "alice bob" user "" "="; echo "${COMPREPLY[*]}"
 COMP_WORDS=(slurm-cli get jobs user=); COMP_CWORD=3
 _slurm_complete_value "alice bob" user "" "user="; echo "${COMPREPLY[*]}"
 """
+    )
     out = subprocess.run(["bash", "-c", script], capture_output=True, text=True).stdout
     assert out.splitlines()[-2:] == ["alice bob", "user=alice user=bob"]
 
@@ -3532,7 +3538,6 @@ def test_autocomplete_pstats_header_values():
     """pstats --header=<TAB> completes modes (not files), -o completes fields."""
     import shutil
     import subprocess
-    import tempfile
 
     from click.testing import CliRunner
 
@@ -3542,15 +3547,75 @@ def test_autocomplete_pstats_header_values():
         pytest.skip("bash not available")
     register_commands()
     script = CliRunner().invoke(main, ["autocomplete"]).output
-    probe = script + """
+    probe = (
+        script
+        + """
 t() { COMP_WORDS=("$@"); COMP_CWORD=$(($#-1)); COMPREPLY=(); _slurm_cli_initialize_autocomplete; echo "${COMPREPLY[*]}"; }
 t slurm-cli pstats --header =
 t slurm-cli pstats --header = tr
 t slurm-cli pstats -o = name,nodes_i
 """
-    out = subprocess.run(["bash", "-c", probe], capture_output=True, text=True,
-                         env={"SLURM_CLI_NO_CACHE_UPDATE": "1", "PATH": "/usr/bin:/bin"}).stdout
-    assert out.splitlines()[-3:] == ["none full short trunc", "trunc", "name,nodes_idle"]
+    )
+    out = subprocess.run(
+        ["bash", "-c", probe],
+        capture_output=True,
+        text=True,
+        env={"SLURM_CLI_NO_CACHE_UPDATE": "1", "PATH": "/usr/bin:/bin"},
+    ).stdout
+    assert out.splitlines()[-3:] == [
+        "none full short trunc",
+        "trunc",
+        "name,nodes_idle",
+    ]
+
+
+def test_autocomplete_profile_names(runner, tmp_path):
+    import shutil
+    import subprocess
+
+    from slurm_cli.cli import register_commands
+
+    if not shutil.which("bash"):
+        pytest.skip("bash not available")
+    config = tmp_path / ".config"
+    config.mkdir()
+    (config / "slurm-cli.profiles").write_text(
+        "  [profile:Site-GPU]  \npstats.columns=partition\n"
+        "  # [profile:Site-disabled]\n",
+        encoding="utf-8",
+    )
+    register_commands()
+    result = runner.invoke(main, ["autocomplete"])
+    assert result.exit_code == 0, result.output
+    probe = (
+        result.output
+        + """
+t() {
+    COMP_WORDS=("$@"); COMP_CWORD=$(($#-1)); COMPREPLY=()
+    _slurm_cli_initialize_autocomplete
+    printf '%s\\n' "${COMPREPLY[*]}"
+}
+t slurm-cli pstats --profile ""
+t slurm-cli pstats -P Site
+t slurm-cli pstats --profile =
+t slurm-cli pstats --profile = Site
+t slurm-cli pstats --profile=Site
+t slurm-cli show partitions --profile Site
+"""
+    )
+    completed = subprocess.run(
+        ["bash", "-c", probe],
+        capture_output=True,
+        text=True,
+        check=True,
+        env={**os.environ, "HOME": str(tmp_path), "SLURM_CLI_NO_CACHE_UPDATE": "1"},
+    )
+    names, short, equals, split, joined, show = completed.stdout.splitlines()
+    assert {"default", "compact", "Site-GPU"} <= set(names.split())
+    assert "Site-disabled" not in names
+    assert equals == names
+    assert short == split == show == "Site-GPU"
+    assert joined == "--profile=Site-GPU"
 
 
 def test_skill_command_prints_skill_file():

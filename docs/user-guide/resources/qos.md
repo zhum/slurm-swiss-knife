@@ -18,6 +18,32 @@ slurm-cli show qos priority=100
 slurm-cli show qos --json
 ```
 
+## Optional Accounting Fields
+
+| Profile field | Native JSON path |
+|---|---|
+| `max_jobs_count` | `limits.max.jobs.count` |
+| `max_tres_minutes_total` | `limits.max.tres.minutes.total` |
+| `tres_decay_half_life` | `limits.tres.decay.half_life` |
+
+```bash
+slurm-cli show qos --csv --profile-str='qos.columns=name,max_jobs_count,max_tres_minutes_total,tres_decay_half_life'
+slurm-cli show qos --profile-str='qos.template={name} jobs={max_jobs_count} decay={tres_decay_half_life}'
+```
+
+The fields are available in discovery (`--list-fields qos`), completion, tables,
+CSV, and templates. Job counts preserve zero, show `INFINITE` when flagged, and
+show `-` when unset. TRES lists use comma-separated `type/name=count` pairs
+(falling back to numeric IDs); zero counts are retained and units are unchanged.
+Absent fields on older releases display as `-`. Raw JSON retains the native
+structures. Profile aliases are display-only; write using native setter names.
+`TresDecayHalfLife=cpu=90,gres/gpu=0` is supported for QoS create/update, including
+WHERE/SET and dry-run modes. Values use seconds/native time strings; zero disables
+decay and `TRES=-1` removes an override. See the
+[decay configuration guide](associations.md#configure-per-tres-decay),
+[upstream schema](https://slurm.schedmd.com/rest_api.html#v0.0.46_qos) and
+[executable demo](../../development/accounting-fields-demo.md).
+
 ## Create QoS
 
 ```bash

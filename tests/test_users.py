@@ -7,6 +7,7 @@ import sys
 from contextlib import redirect_stdout
 from unittest.mock import MagicMock, patch
 
+import click
 import pytest  # noqa: F401
 
 # Add src to path for imports
@@ -102,11 +103,9 @@ class TestUserCreate:
         with patch.object(subprocess, "run", side_effect=error):
             output = io.StringIO()
             with redirect_stdout(output):
-                User.create("existinguser")
-
-            result = output.getvalue()
-            assert "Creating user: existinguser" in result
-            assert "Failed to create user" in result
+                with pytest.raises(click.ClickException) as failure:
+                    User.create("existinguser")
+                assert "User already exists" in str(failure.value)
 
     def test_create_user_failure_without_stderr(self):
         """Test user creation failure without stderr message."""
@@ -114,10 +113,9 @@ class TestUserCreate:
         with patch.object(subprocess, "run", side_effect=error):
             output = io.StringIO()
             with redirect_stdout(output):
-                User.create("baduser")
-
-            result = output.getvalue()
-            assert "Failed to create user" in result
+                with pytest.raises(click.ClickException) as failure:
+                    User.create("baduser")
+                assert "returned non-zero exit status 1" in str(failure.value)
 
 
 class TestUserUpdate:
@@ -267,10 +265,9 @@ class TestUserUpdate:
         with patch.object(subprocess, "run", side_effect=error):
             output = io.StringIO()
             with redirect_stdout(output):
-                User.update("nonexistent", adminlevel="admin")
-
-            result = output.getvalue()
-            assert "Failed to update user" in result
+                with pytest.raises(click.ClickException) as failure:
+                    User.update("nonexistent", adminlevel="admin")
+                assert "No matching users" in str(failure.value)
 
     def test_update_user_verbose(self):
         """Test update with verbose flag."""
@@ -391,11 +388,9 @@ class TestUserDelete:
 
         output = io.StringIO()
         with redirect_stdout(output):
-            User.delete("nonexistent")
-
-        result = output.getvalue()
-        assert "Deleting user: nonexistent" in result
-        assert "Failed to delete" in result
+            with pytest.raises(click.ClickException) as failure:
+                User.delete("nonexistent")
+            assert "User not found" in str(failure.value)
 
 
 class TestUserShow:

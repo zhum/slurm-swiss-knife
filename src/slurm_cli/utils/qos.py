@@ -8,11 +8,13 @@ from rich.box import SIMPLE_HEAVY
 from rich.table import Table
 
 from .base_resource import BaseSlurmResource
+from .features import parameter_supported, require_write_options, run_slurm
 from .profiles import format_rows, get_profile_config, header_kwargs, sort_data
 from .utils import console
 
 # QoS configuration options (sacctmgr field names)
 QOS_OPTIONS: List[str] = [
+    "TresDecayHalfLife",
     "Description",
     "Flags",
     "GraceTime",
@@ -95,6 +97,12 @@ PREEMPT_MODE_VALUES: List[str] = [
 
 
 class Qos(BaseSlurmResource):
+    _NESTED_FIELDS = {
+        "max_jobs_count": "limits.max.jobs.count",
+        "max_tres_minutes_total": "limits.max.tres.minutes.total",
+        "tres_decay_half_life": "limits.tres.decay.half_life",
+    }
+
     def __init__(self, name: str, **kwargs: Any):
         self.name = name
         self.kwargs = kwargs
@@ -104,6 +112,9 @@ class Qos(BaseSlurmResource):
         """Return field names and descriptions for profile templates."""
         return {
             "name": "QoS name",
+            "max_jobs_count": "Maximum job count (limits.max.jobs.count)",
+            "max_tres_minutes_total": "Total maximum TRES minutes",
+            "tres_decay_half_life": "Per-TRES decay half-life values",
             "id": "QoS ID",
             "description": "QoS description",
             "priority": "Priority value",
@@ -151,7 +162,7 @@ class Qos(BaseSlurmResource):
             args.append(f"{key}={value}")
 
         try:
-            result = subprocess.run(
+            result = run_slurm(
                 args,
                 check=True,
                 capture_output=True,
@@ -241,6 +252,7 @@ class Qos(BaseSlurmResource):
 
                 args.append(f"{key_lower}={value}")
 
+        require_write_options("sacctmgr", args[1:])
         if dry_run:
             console.print(f"[yellow]DRY RUN:[/yellow] {' '.join(args)}")
             return
@@ -249,7 +261,7 @@ class Qos(BaseSlurmResource):
             console.print(f"Running: {' '.join(args)}")
 
         try:
-            result = subprocess.run(
+            result = run_slurm(
                 args,
                 check=True,
                 capture_output=True,
@@ -282,7 +294,7 @@ class Qos(BaseSlurmResource):
             console.print(f"Running: {' '.join(args)}")
 
         try:
-            result = subprocess.run(
+            result = run_slurm(
                 args,
                 check=True,
                 capture_output=True,
@@ -328,7 +340,7 @@ class Qos(BaseSlurmResource):
         ) = get_profile_config(profile, "qos", profile_str)
         try:
             # Always get JSON output from sacctmgr
-            result = subprocess.run(
+            result = run_slurm(
                 ["sacctmgr", "show", "qos", "--json"],
                 check=True,
                 capture_output=True,
@@ -553,6 +565,17 @@ class Qos(BaseSlurmResource):
                     ),
                 ]
 
+                column_definitions.extend(
+                    (
+                        field,
+                        field.replace("_", " ").title(),
+                        "cyan",
+                        "left",
+                        lambda q, path=path: cls._format_nested_value(q, path),
+                    )
+                    for field, path in cls._NESTED_FIELDS.items()
+                )
+
                 # Determine which columns to show
                 visible_columns = []
 
@@ -683,6 +706,12 @@ class Qos(BaseSlurmResource):
     def _prepare_template_data(cls, qos: dict) -> dict:
         """Prepare QoS data for template formatting."""
         result = dict(qos)
+        result.update(
+            {
+                field: cls._format_nested_value(qos, path)
+                for field, path in cls._NESTED_FIELDS.items()
+            }
+        )
 
         # Helper to extract set/number values
         def get_set_value(obj):
@@ -748,7 +777,11 @@ class Qos(BaseSlurmResource):
     @classmethod
     def generate_autocomplete_options(cls) -> str:
         """Generate bash autocomplete script for QoS options."""
-        valid_keys = [opt.lower() for opt in QOS_OPTIONS]
+        valid_keys = [
+            opt.lower()
+            for opt in QOS_OPTIONS
+            if opt != "TresDecayHalfLife" or parameter_supported("sacctmgr")
+        ]
         filter_opts = " ".join(f"{k}=" for k in valid_keys)
         flags_str = " ".join(QOS_FLAGS)
         preempt_modes_str = " ".join(PREEMPT_MODE_VALUES)

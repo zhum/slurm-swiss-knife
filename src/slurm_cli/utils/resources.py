@@ -1,3 +1,4 @@
+import hashlib
 import json
 import os
 import re
@@ -8,6 +9,8 @@ import time
 # from enum import Enum
 from typing import Any, Dict, List, Optional, Tuple, Union
 
+from . import features
+from .features import run_slurm
 from .utils import cache_dir, console, write_json_atomic
 
 SPINNER_STYLE = "dots2"
@@ -57,6 +60,24 @@ class Resource:
         "coordinators": ["sacctmgr", "show", "coordinators", "--json"],
         "config": ["scontrol", "show", "config", "--json"],
     }
+
+    @classmethod
+    def cache_directory(cls, base: Optional[str] = None) -> str:
+        """Use the capability-check identity to isolate cluster/client contexts."""
+        identity = json.dumps(features._identity(), sort_keys=True).encode()
+        context = hashlib.sha256(identity).hexdigest()[:20]
+        directory = os.path.join(base or cls.CACHE_DIR, context)
+        os.makedirs(directory, mode=0o700, exist_ok=True)
+        return directory
+
+    @classmethod
+    def cache_path(cls, name: str, list_file: bool = False) -> Optional[str]:
+        template = (cls.CACHE_LIST_FILES if list_file else cls.CACHE_FILES).get(name)
+        if template is None:
+            return None
+        return os.path.join(
+            cls.cache_directory(os.path.dirname(template)), os.path.basename(template)
+        )
 
     @classmethod
     def set_cache_timeout(cls, timeout: int) -> None:
@@ -128,32 +149,42 @@ class Resource:
     @classmethod
     def update_cache(cls, name: str) -> Dict[str, Any]:
         list_data = None  # For the list file (names/IDs)
-        if name == "partitions":
+        if name == "config" and not features.supports(cls.CACHE_CMD[name]):
+            text = cls.run_cmd(["scontrol", "show", "config"]) or ""
+            raw_data = {
+                key.strip(): value.strip()
+                for line in text.splitlines()
+                for key, sep, value in [line.partition("=")]
+                if sep
+            }
+        elif name == "partitions":
             raw_data = cls.run_cmd(cls.CACHE_CMD[name])
             if raw_data:
                 raw_data = cls.partitions2json(raw_data)
             else:
                 raw_data = {}
-                console.print(f"[red]Failed to fetch partitions data.[/red]")
+                console.print("[red]Failed to fetch partitions data.[/red]")
         elif name == "reservations":
             raw_data = cls.run_cmd_json(cls.CACHE_CMD[name])
             if raw_data:
                 raw_data = {hash.pop("name"): hash for hash in raw_data["reservations"]}
+                list_data = list(raw_data)
             else:
                 raw_data = {}
-                console.print(f"[red]Failed to fetch reservations data.[/red]")
+                console.print("[red]Failed to fetch reservations data.[/red]")
         elif name == "nodes":
             raw_data = cls.run_cmd_json(cls.CACHE_CMD[name])
             if raw_data:
                 raw_data = {hash.pop("name"): hash for hash in raw_data["nodes"]}
+                list_data = list(raw_data)
             else:
                 raw_data = {}
-                console.print(f"[red]Failed to fetch nodes data.[/red]")
+                console.print("[red]Failed to fetch nodes data.[/red]")
         elif name == "jobs":
             raw_data = cls.run_cmd_json(cls.CACHE_CMD[name])
             if not raw_data:
                 raw_data = {}
-                console.print(f"[red]Failed to fetch jobs data.[/red]")
+                console.print("[red]Failed to fetch jobs data.[/red]")
             # Jobs are stored as {"jobs": [...]} for jq compatibility
             # List file needs job IDs, not dict keys
             if raw_data and "jobs" in raw_data:
@@ -164,10 +195,16 @@ class Resource:
                 ]
         else:
             raw_data = cls.run_cmd_json(cls.CACHE_CMD[name])
-        if raw_data:
-            write_json_atomic(cls.CACHE_FILES[name], raw_data)
+            if raw_data and name in {"accounts", "users", "qos"}:
+                records = raw_data.get(name)
+                if isinstance(records, list):
+                    list_data = [
+                        record["name"] for record in records if record.get("name")
+                    ]
+        if raw_data or list_data is not None:
+            write_json_atomic(cls.cache_path(name), raw_data)
             write_json_atomic(
-                cls.CACHE_LIST_FILES[name],
+                cls.cache_path(name, list_file=True),
                 list_data if list_data is not None else list(raw_data.keys()),
             )
         else:
@@ -182,14 +219,17 @@ class Resource:
         force_update: bool = False,
     ) -> Union[Dict[str, Any], None]:
         """Check if the resource is a cached resource."""
-        file = cls.CACHE_FILES.get(name)
+        file = cls.cache_path(name)
         if not file:
             return None
+        features.require_resource("show", name)
         if not force_update and os.path.exists(file):
             file_mtime = os.path.getmtime(file)
-            if time.time() - file_mtime < cls.CACHE_TIMEOUTS.get(name, cls.CACHE_TIMEOUT):
+            if time.time() - file_mtime < cls.CACHE_TIMEOUTS.get(
+                name, cls.CACHE_TIMEOUT
+            ):
                 try:
-                    with open(cls.CACHE_FILES[name], "r") as f:
+                    with open(file, "r") as f:
                         # already in the final structure (name -> data)
                         return json.load(f)
                 except (ValueError, OSError):
@@ -211,26 +251,26 @@ class Resource:
         name: str,
     ) -> List[str]:
         """Check if the resource is a cached resource."""
-        file = cls.CACHE_LIST_FILES.get(name)
+        file = cls.cache_path(name, list_file=True)
         if not file:
             return []
-        if not os.path.exists(file):
-            # just update!
-            cls.cached_resource(name)
+        if not os.path.exists(file) or time.time() - os.path.getmtime(
+            file
+        ) >= cls.CACHE_TIMEOUTS.get(name, cls.CACHE_TIMEOUT):
+            cls.cached_resource(name, force_update=True)
         try:
             with open(file, "r") as f:
                 raw_data = json.load(f)
             return raw_data
-        except Exception:
+        except (OSError, ValueError):
             return []
-        return []
 
     @classmethod
     def run_cmd_json(cls, cmd: List[str]) -> Optional[Dict[str, Any]]:
         """Run a command and return the JSON output."""
         result = None
         try:
-            result = subprocess.run(
+            result = run_slurm(
                 cmd,
                 check=True,
                 capture_output=True,
@@ -260,7 +300,7 @@ class Resource:
             # cmd = " ".join(cmd)
             cmd = [cmd]
         try:
-            result = subprocess.run(
+            result = run_slurm(
                 cmd,
                 check=True,
                 capture_output=True,
@@ -300,6 +340,16 @@ class Resource:
                     current_data = {}
                 continue
 
+            # Extract JSON before splitting fields: its strings can contain spaces and '='.
+            metadata = {}
+            match = re.search(r"(?:^|\s)KV=", line)
+            if match and line[match.end() :].startswith("{"):
+                try:
+                    document, end = json.JSONDecoder().raw_decode(line[match.end() :])
+                    metadata["kv"] = document
+                    line = line[: match.start()] + " " + line[match.end() + end :]
+                except ValueError:
+                    pass
             # Parse key=value pairs from the line
             for pair in line.split():
                 if "=" in pair:
@@ -314,6 +364,7 @@ class Resource:
                         current_data = {}
                     else:
                         current_data[key] = value
+            current_data.update(metadata)
 
         # Don't forget the last partition
         if current_partition:

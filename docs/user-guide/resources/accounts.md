@@ -1,5 +1,10 @@
 # Accounts
 
+Account association defaults accept `TresDecayHalfLife`, for example
+`slurm-cli update accounts science TresDecayHalfLife=cpu=90 --dry-run`.
+See [per-TRES decay configuration](associations.md#configure-per-tres-decay)
+for seconds/time syntax, inheritance, removal, and client-version requirements.
+
 Manage Slurm account hierarchy.
 
 ## Show Accounts
@@ -74,6 +79,11 @@ slurm-cli delete accounts oldaccount
 # Delete without confirmation
 slurm-cli delete accounts oldaccount --yes
 ```
+
+Use `--dry-run` to preview without deleting. The command targets the supplied
+name, preserves native diagnostics, and returns a nonzero status on failure.
+See the [executable deletion demo](../../development/resource-deletion-demo.md).
+
 
 ## Available Fields
 

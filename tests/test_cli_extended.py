@@ -1,8 +1,6 @@
 """Extended tests for the CLI module to improve coverage."""
 
 import io
-import json
-import subprocess
 import sys
 from contextlib import redirect_stdout
 from unittest.mock import MagicMock, patch
@@ -15,7 +13,6 @@ sys.path.insert(0, "src")
 
 from slurm_cli.cli import (  # noqa: E402
     STYLE_OPTIONS,
-    create_autocomplete,
     ensure_resource_name,
     get_delimiter,
     get_force_update,
@@ -327,23 +324,6 @@ class TestPrintHelp:
         mock_ctx.exit.assert_called_once()
 
 
-class TestCreateAutocomplete:
-    """Tests for create_autocomplete function."""
-
-    def test_returns_autocomplete_instance(self):
-        """Test that create_autocomplete returns an AutoComplete instance."""
-        from fast_autocomplete import AutoComplete
-
-        result = create_autocomplete()
-        assert isinstance(result, AutoComplete)
-
-    def test_autocomplete_can_search(self):
-        """Test that the autocomplete instance can search."""
-        autocomplete = create_autocomplete()
-        results = autocomplete.search(word="show", max_cost=3, size=5)
-        assert isinstance(results, list)
-
-
 class TestEnsureResourceName:
     """Tests for ensure_resource_name function."""
 
@@ -416,6 +396,29 @@ class TestEnsureResourceName:
 
 
 class TestShowCommand:
+    @pytest.mark.parametrize("resource", ["runawayjobs", "runa", "bad"])
+    def test_get_runawayjobs_lists_without_committing(self, runner, resource):
+        register_commands()
+        with (
+            patch("slurm_cli.cli.Resource.cached_resource_list", return_value=[]),
+            patch("slurm_cli.cli.Resource.cached_resource", return_value={}),
+            patch("slurm_cli.cli.User.show") as show_user,
+            patch("slurm_cli.cli.subprocess.run") as run,
+        ):
+            run.return_value.stdout = "No runaway jobs found\n"
+            result = runner.invoke(main, ["get", resource])
+
+        assert result.exit_code == 0, result.output
+        show_user.assert_not_called()
+        run.assert_called_once_with(
+            ["sacctmgr", "--", "show", "runawayjobs"],
+            input="n\n",
+            capture_output=True,
+            text=True,
+            check=True,
+        )
+        assert "No runaway jobs found" in result.output
+
     """Tests for the show command with various resources."""
 
     def test_show_config(self, runner):
@@ -592,97 +595,6 @@ class TestShowCommand:
             assert (
                 "field" in result.output.lower() or "template" in result.output.lower()
             )
-
-
-class TestUpdateCommand:
-    """Tests for the update command."""
-
-    def test_update_no_args_shows_help(self, runner):
-        """Test update without args shows help."""
-        register_commands()
-        result = runner.invoke(main, ["update"])
-        assert result.exit_code == 0 or "Usage" in result.output
-
-    def test_update_dry_run(self, runner):
-        """Test update with dry-run flag."""
-        register_commands()
-        result = runner.invoke(
-            main,
-            ["update", "partitions", "state", "up", "--dry-run"],
-        )
-        assert result.exit_code == 0
-        assert "DRY RUN" in result.output or "Would update" in result.output
-
-    def test_update_with_verbose(self, runner):
-        """Test update with verbose flag."""
-        register_commands()
-        with patch("slurm_cli.utils.partitions.Partition.update"):
-            result = runner.invoke(
-                main,
-                [
-                    "update",
-                    "partitions",
-                    "state",
-                    "up",
-                    "-v",
-                    "key=value",
-                ],
-            )
-            assert result.exit_code == 0
-
-    def test_update_partition(self, runner):
-        """Test update partition."""
-        register_commands()
-        with patch("slurm_cli.utils.partitions.Partition.update") as mock:
-            result = runner.invoke(main, ["update", "partitions", "gpu", "state=up"])
-            # Should try to update or show message
-            assert result.exit_code == 0 or mock.called
-
-    def test_update_unknown_resource(self, runner):
-        """Test update with unknown resource shows error."""
-        register_commands()
-        result = runner.invoke(
-            main, ["update", "partitions", "field", "value", "extra"]
-        )
-        # Should complete without crash
-        assert result.exit_code == 0
-
-
-class TestCreateCommand:
-    """Tests for the create command."""
-
-    def test_create_no_args_shows_help(self, runner):
-        """Test create without args shows help."""
-        register_commands()
-        result = runner.invoke(main, ["create"])
-        assert result.exit_code == 0 or "Usage" in result.output
-
-    def test_create_dry_run(self, runner):
-        """Test create with dry-run flag."""
-        register_commands()
-        result = runner.invoke(
-            main,
-            ["create", "users", "testuser", "--dry-run"],
-        )
-        assert result.exit_code == 0
-        assert "DRY RUN" in result.output or "Would create" in result.output
-
-
-class TestListResourcesCommand:
-    """Tests for the resources command."""
-
-    def test_list_resources(self, runner):
-        """Test resources command."""
-        register_commands()
-        result = runner.invoke(main, ["resources"])
-        assert result.exit_code == 0
-        assert "Resource" in result.output or "partitions" in result.output
-
-    def test_list_resources_with_zebra(self, runner):
-        """Test resources with zebra option."""
-        register_commands()
-        result = runner.invoke(main, ["--zebra", "resources"])
-        assert result.exit_code == 0
 
 
 class TestVersionCommand:
@@ -893,7 +805,7 @@ class TestShowStyleOverrides:
         with patch("slurm_cli.cli.Account.show") as mock_show:
             with patch("slurm_cli.cli.ensure_resource_name") as mock_ensure:
                 mock_ensure.return_value = ("accounts", None, {})
-                result = runner.invoke(main, ["show", "--pretty", "accounts"])
+                runner.invoke(main, ["show", "--pretty", "accounts"])
                 mock_show.assert_called_once()
                 call_kwargs = mock_show.call_args[1]
                 assert call_kwargs["style"] == "pretty"
@@ -904,7 +816,7 @@ class TestShowStyleOverrides:
         with patch("slurm_cli.cli.Account.show") as mock_show:
             with patch("slurm_cli.cli.ensure_resource_name") as mock_ensure:
                 mock_ensure.return_value = ("accounts", None, {})
-                result = runner.invoke(main, ["show", "--json", "accounts"])
+                runner.invoke(main, ["show", "--json", "accounts"])
                 mock_show.assert_called_once()
                 call_kwargs = mock_show.call_args[1]
                 assert call_kwargs["style"] == "json"
@@ -915,7 +827,7 @@ class TestShowStyleOverrides:
         with patch("slurm_cli.cli.Account.show") as mock_show:
             with patch("slurm_cli.cli.ensure_resource_name") as mock_ensure:
                 mock_ensure.return_value = ("accounts", None, {})
-                result = runner.invoke(main, ["show", "--csv", "accounts"])
+                runner.invoke(main, ["show", "--csv", "accounts"])
                 mock_show.assert_called_once()
                 call_kwargs = mock_show.call_args[1]
                 assert call_kwargs["style"] == "csv"

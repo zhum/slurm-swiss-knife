@@ -5,9 +5,10 @@ import json
 import subprocess
 import sys
 from contextlib import redirect_stdout
-from datetime import datetime, timedelta
+from datetime import datetime
 from unittest import mock
 
+import click
 import pytest
 
 # Add src to path for imports
@@ -173,10 +174,9 @@ class TestReservationCreate:
         )
 
         # Use "accounts" which is a list type (simpler validation)
-        Reservation.create("test-res", accounts="testaccount")
-
-        call_args = [str(c) for c in mock_print.call_args_list]
-        assert any("Failed" in str(c) or "red" in str(c) for c in call_args)
+        with pytest.raises(click.ClickException) as failure:
+            Reservation.create("test-res", accounts="testaccount")
+        assert "Permission denied" in str(failure.value)
 
     @mock.patch("subprocess.run")
     @mock.patch("slurm_cli.utils.reservations.console.print")
@@ -290,10 +290,9 @@ class TestReservationUpdate:
         )
 
         # Use "accounts" which is a list type (simpler validation)
-        Reservation.update("test-res", accounts="newaccount")
-
-        call_args = [str(c) for c in mock_print.call_args_list]
-        assert any("Failed" in str(c) or "red" in str(c) for c in call_args)
+        with pytest.raises(click.ClickException) as failure:
+            Reservation.update("test-res", accounts="newaccount")
+        assert "Error" in str(failure.value)
 
 
 class TestReservationDelete:
@@ -329,10 +328,9 @@ class TestReservationDelete:
             1, "scontrol", stderr="Reservation not found"
         )
 
-        Reservation.delete("nonexistent")
-
-        call_args = [str(c) for c in mock_print.call_args_list]
-        assert any("Failed" in str(c) or "red" in str(c) for c in call_args)
+        with pytest.raises(click.ClickException) as failure:
+            Reservation.delete("nonexistent")
+        assert "Reservation not found" in str(failure.value)
 
 
 class TestReservationShow:

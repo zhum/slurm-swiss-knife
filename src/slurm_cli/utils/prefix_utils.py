@@ -8,6 +8,8 @@ for each string in a collection, which is useful for:
 
 from typing import Dict, List, Optional, Set, Tuple, Union
 
+from .features import command_supported
+
 
 def compute_shortest_unique_prefixes(
     items: List[str], min_length: int = 1
@@ -231,6 +233,38 @@ class PrefixMatcher:
 
 # Pre-defined command configuration
 COMMANDS = {
+    "sbatch": {
+        "aliases": ["submit"],
+        "description": "Submit a batch script with optional JSON metadata",
+    },
+    "load": {
+        "aliases": [],
+        "description": "Load accounting configuration from a native file",
+    },
+    "swait": {"aliases": [], "description": "Wait for job steps to complete"},
+    "sacct": {"aliases": [], "description": "Report job and step accounting"},
+    "tasknode": {
+        "aliases": [],
+        "description": "Show local job-step task-to-node placement",
+    },
+    "drainedtres": {"aliases": [], "description": "Show drained TRES"},
+    "topoconf": {"aliases": [], "description": "Show running topology configuration"},
+    "listjobs": {
+        "aliases": [],
+        "description": "List jobs running on the local host",
+    },
+    "liststeps": {
+        "aliases": [],
+        "description": "List job steps running on the local host",
+    },
+    "getent": {
+        "aliases": [],
+        "description": "Show local job-step users and groups",
+    },
+    "recheck-features": {
+        "aliases": [],
+        "description": "Refresh saved Slurm command and option support",
+    },
     "show": {"aliases": ["get", "list", "ls"], "description": "Show/list resources"},
     "create": {
         "aliases": ["new", "add"],
@@ -260,7 +294,7 @@ COMMANDS = {
     },
     "ping": {"aliases": [], "description": "Ping Slurm controller"},
     "takeover": {
-        "aliases": [],
+        "aliases": ["ta"],
         "description": "Takeover as primary controller",
     },
     "write-config": {
@@ -279,7 +313,7 @@ COMMANDS = {
         "aliases": [],
         "description": "Display slurmctld's internal cache",
     },
-    "drain": {"aliases": [], "description": "Drain nodes"},
+    "drain": {"aliases": ["dr", "dra", "drai"], "description": "Drain nodes"},
     "undrain": {
         "aliases": ["resume"],
         "description": "Undrain/resume nodes",
@@ -348,12 +382,14 @@ RESOURCES = {
                     "slurm-cli add part gpu nodes=gpu[01-04] state=up",
                 ],
                 "options": [
+                    "kv",
                     "name",
                     "nodes",
                     "state",
                     "maxtime",
                     "default",
                     "hidden",
+                    "defsegmentsize",
                 ],
             },
             "update": {
@@ -363,11 +399,14 @@ RESOURCES = {
                     "slurm-cli mod part gpu set maxtime=24:00:00",
                 ],
                 "options": [
+                    "kv",
+                    "kvpatch",
                     "state",
                     "maxtime",
                     "nodes",
                     "default",
                     "hidden",
+                    "defsegmentsize",
                 ],
             },
             "delete": {
@@ -396,7 +435,7 @@ RESOURCES = {
                     " reason='Maintenance'",
                     "slurm-cli mod nodes gpu[01-04] set state=resume",
                 ],
-                "options": ["state", "reason", "weight", "features"],
+                "options": ["kv", "kvpatch", "state", "reason", "weight", "features"],
             },
             "show": {
                 "syntax": "slurm-cli show nodes [NAME]",
@@ -413,6 +452,14 @@ RESOURCES = {
         "aliases": ["job", "j"],
         "description": "View and manage Slurm jobs",
         "actions": {
+            "update": {
+                "syntax": "slurm-cli update jobs JOBID KEY=VALUE [--accounting]",
+                "examples": [
+                    "slurm-cli update jobs 42 timelimit=1:00:00",
+                    'slurm-cli update jobs 42 \'KV={"project":"science"}\' --accounting --dry-run',
+                ],
+                "options": ["kv", "kvpatch", "--accounting", "--cluster"],
+            },
             "show": {
                 "syntax": "slurm-cli show jobs [FILTER]",
                 "examples": [
@@ -459,6 +506,7 @@ RESOURCES = {
                     "defaultaccount",
                     "defaultwckey",
                     "partition",
+                    "tresdecayhalflife",
                 ],
             },
             "delete": {
@@ -481,6 +529,7 @@ RESOURCES = {
                     "defaultwckey",
                     "newname",
                     "partition",
+                    "tresdecayhalflife",
                 ],
             },
             "show": {
@@ -511,6 +560,7 @@ RESOURCES = {
                     "grpjobs",
                     "preemptmode",
                     "flags",
+                    "tresdecayhalflife",
                 ],
             },
             "update": {
@@ -525,6 +575,7 @@ RESOURCES = {
                     "maxjobspu",
                     "grpjobs",
                     "preemptmode",
+                    "tresdecayhalflife",
                 ],
             },
             "delete": {
@@ -559,6 +610,7 @@ RESOURCES = {
                     "parent",
                     "description",
                     "defaultqos",
+                    "tresdecayhalflife",
                 ],
             },
             "update": {
@@ -572,6 +624,7 @@ RESOURCES = {
                     "organization",
                     "parent",
                     "defaultqos",
+                    "tresdecayhalflife",
                 ],
             },
             "delete": {
@@ -615,6 +668,7 @@ RESOURCES = {
                     "defaultqos",
                     "maxjobs",
                     "maxsubmit",
+                    "tresdecayhalflife",
                 ],
             },
             "update": {
@@ -634,6 +688,7 @@ RESOURCES = {
                     "maxjobs",
                     "maxsubmit",
                     "maxwall",
+                    "tresdecayhalflife",
                 ],
             },
             "show": {
@@ -666,6 +721,7 @@ RESOURCES = {
                     "slurm-cli add res team users=john,jane nodes=node[01-04]",
                 ],
                 "options": [
+                    "kv",
                     "name",
                     "starttime",
                     "duration",
@@ -682,6 +738,8 @@ RESOURCES = {
                     "slurm-cli mod res team set users+=newuser",
                 ],
                 "options": [
+                    "kv",
+                    "kvpatch",
                     "duration",
                     "endtime",
                     "nodes",
@@ -784,7 +842,26 @@ RESOURCES = {
     },
     "tres": {
         "aliases": ["tr"],
-        "description": "Show trackable resources",
+        "description": "Show trackable resources or update drained devices",
+        "actions": {
+            "update": {
+                "syntax": "slurm-cli update tres TRES NodeName=NODES Action=Drain|Resume|SetDrain SELECTOR [Reason=TEXT]",
+                "description": "Drain or resume selected resources",
+                "options": [
+                    "TresName",
+                    "NodeName",
+                    "Action",
+                    "Index",
+                    "Uuid",
+                    "Count",
+                    "Reason",
+                ],
+                "examples": [
+                    "slurm-cli update tres gres/gpu NodeName=n1 Index=0 Action=Drain Reason=bad_gpu",
+                    "slurm-cli update tres gres/gpu NodeName=n1 Index=0 Action=Resume",
+                ],
+            },
+        },
     },
     "archive": {
         "aliases": ["ar"],
@@ -871,6 +948,8 @@ def generate_bash_command_case() -> str:
     all_names = []
     name_to_cmd = {}
     for cmd, info in COMMANDS.items():
+        if not command_supported(cmd):
+            continue
         all_names.append(cmd)
         name_to_cmd[cmd] = cmd
         for alias in info["aliases"]:
@@ -891,7 +970,7 @@ def generate_bash_command_case() -> str:
 
     # Detect commands whose full name is a prefix of another command's name.
     # When the user types exactly that name, both should appear as completions.
-    all_cmd_names = list(COMMANDS.keys())
+    all_cmd_names = [cmd for cmd in COMMANDS if cmd in name_to_cmd]
     cmd_extends: Dict[str, List[str]] = {}
     for cmd in all_cmd_names:
         for other in all_cmd_names:
@@ -907,9 +986,9 @@ def generate_bash_command_case() -> str:
             siblings = " ".join(cmd_extends[cmd])
             lines.append(f'            if [[ "$cur" == "{cmd}" ]]; then')
             lines.append(f'                guessed="{cmd} {siblings}"')
-            lines.append(f"            else")
+            lines.append("            else")
             lines.append(f'                guessed="{cmd}"')
-            lines.append(f"            fi")
+            lines.append("            fi")
         else:
             lines.append(f'            guessed="{cmd}"')
         lines.append(f'            cmd="{cmd}"')
@@ -923,6 +1002,8 @@ def get_all_command_names() -> str:
     as space-separated string."""
     names = []
     for cmd, info in COMMANDS.items():
+        if not command_supported(cmd):
+            continue
         names.append(cmd)
         names.extend(info["aliases"])
     return " ".join(sorted(set(names)))

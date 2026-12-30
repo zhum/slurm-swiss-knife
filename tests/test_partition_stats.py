@@ -10,20 +10,51 @@ from slurm_cli.cli import main, register_commands
 from slurm_cli.utils.partition_stats import compute_stats, node_group, parse_gres
 
 NODES = {
-    "n1": {"state": ["IDLE"], "partitions": ["a"], "cpus": 8, "alloc_cpus": 0,
-           "real_memory": 1024, "alloc_memory": 0, "gres": "gpu:a100:4(S:0-1)",
-           "gres_used": "gpu:a100:0(IDX:N/A)"},
-    "n2": {"state": ["MIXED"], "partitions": ["a", "b"], "cpus": 8, "alloc_cpus": 3,
-           "real_memory": 1024, "alloc_memory": 512, "gres": "gpu:4",
-           "gres_used": "gpu:a100:1(IDX:0)"},
-    "n3": {"state": ["IDLE", "DRAIN"], "partitions": ["a"], "cpus": 8, "alloc_cpus": 0,
-           "real_memory": 1024, "alloc_memory": 0},
+    "n1": {
+        "state": ["IDLE"],
+        "partitions": ["a"],
+        "cpus": 8,
+        "alloc_cpus": 0,
+        "real_memory": 1024,
+        "alloc_memory": 0,
+        "gres": "gpu:a100:4(S:0-1)",
+        "gres_used": "gpu:a100:0(IDX:N/A)",
+    },
+    "n2": {
+        "state": ["MIXED"],
+        "partitions": ["a", "b"],
+        "cpus": 8,
+        "alloc_cpus": 3,
+        "real_memory": 1024,
+        "alloc_memory": 512,
+        "gres": "gpu:4",
+        "gres_used": "gpu:a100:1(IDX:0)",
+    },
+    "n3": {
+        "state": ["IDLE", "DRAIN"],
+        "partitions": ["a"],
+        "cpus": 8,
+        "alloc_cpus": 0,
+        "real_memory": 1024,
+        "alloc_memory": 0,
+    },
 }
 JOBS = [
-    {"job_state": ["RUNNING"], "partition": "a", "user_name": "u1", "account": "x",
-     "tres_alloc_str": "cpu=3,mem=1G,gres/gpu=1,gres/gpu:a100=1", "nodes": "n[1-2]"},
-    {"job_state": ["PENDING"], "partition": "a,b", "user_name": "u1", "account": "x",
-     "tres_req_str": "cpu=4,node=2,gres/gpu=2"},
+    {
+        "job_state": ["RUNNING"],
+        "partition": "a",
+        "user_name": "u1",
+        "account": "x",
+        "tres_alloc_str": "cpu=3,mem=1G,gres/gpu=1,gres/gpu:a100=1",
+        "nodes": "n[1-2]",
+    },
+    {
+        "job_state": ["PENDING"],
+        "partition": "a,b",
+        "user_name": "u1",
+        "account": "x",
+        "tres_req_str": "cpu=4,node=2,gres/gpu=2",
+    },
     {"job_state": ["COMPLETING"], "partition": "b", "user_name": "u2", "account": "y"},
 ]
 
@@ -56,7 +87,11 @@ def runner():
 
 
 def _fake(name, force=False):
-    return {"nodes": NODES, "jobs": {"jobs": JOBS}, "partitions": {"a": {"State": "UP"}}}[name]
+    return {
+        "nodes": NODES,
+        "jobs": {"jobs": JOBS},
+        "partitions": {"a": {"State": "UP"}},
+    }[name]
 
 
 def test_cli(runner):
@@ -73,11 +108,14 @@ def test_cli(runner):
 def test_format_option(runner):
     with patch("slurm_cli.utils.resources.Resource.cached_resource", side_effect=_fake):
         r = runner.invoke(
-            main, ["pstats", "-o", "{name:-6}|{nodes_idle:+3}|{cpu_free}|{jobs_pending}"]
+            main,
+            ["pstats", "-o", "{name:-6}|{nodes_idle:+3}|{cpu_free}|{jobs_pending}"],
         )
         assert r.exit_code == 0, r.output
         assert "a     |  1|13|1" in r.output
-        r = runner.invoke(main, ["pstats", "--csv", "-o", "pstats.columns=name,gpu_total"])
+        r = runner.invoke(
+            main, ["pstats", "--csv", "-o", "pstats.columns=name,gpu_total"]
+        )
         assert r.output.splitlines() == ["Partition;gpu_total", "a;8", "b;4"]
         r = runner.invoke(main, ["pstats", "-o", "help"])
         assert "jobs_pending" in r.output
@@ -90,7 +128,9 @@ def test_user_stats(runner):
     assert u["u1"]["total"]["running"] == 1 and u["u1"]["total"]["pending"] == 1
     b = u["u1"]["partitions"]["b"]
     assert (b["running"], b["pending"], b["other"], b["nodes_pending"]) == (0, 1, 0, 2)
-    assert u["u1"]["total"]["nodes_running"] == 2 and u["u1"]["total"]["gpus_pending"] == 2
+    assert (
+        u["u1"]["total"]["nodes_running"] == 2 and u["u1"]["total"]["gpus_pending"] == 2
+    )
     assert list(user_stats(JOBS, ["b"])) == ["u1", "u2"]
     assert "u2" not in user_stats(JOBS, ["a"])
     with patch("slurm_cli.utils.resources.Resource.cached_resource", side_effect=_fake):
@@ -103,9 +143,13 @@ def test_user_stats(runner):
 
 def test_user_format(runner):
     with patch("slurm_cli.utils.resources.Resource.cached_resource", side_effect=_fake):
-        r = runner.invoke(main, ["pstats", "-U", "-o", "{name:-4}|{jobs_pending}|{partitions}"])
+        r = runner.invoke(
+            main, ["pstats", "-U", "-o", "{name:-4}|{jobs_pending}|{partitions}"]
+        )
         assert "u1  |1|a:1/1/0 b:0/1/0" in r.output
-        r = runner.invoke(main, ["pstats", "-U", "--csv", "-o", "pstats.columns=name,b"])
+        r = runner.invoke(
+            main, ["pstats", "-U", "--csv", "-o", "pstats.columns=name,b"]
+        )
         assert r.output.splitlines() == ["User;b", "u1;0/1/0", "u2;0/0/1"]
         r = runner.invoke(main, ["pstats", "-o", "help"])
         assert "--by-user" in r.output
@@ -115,9 +159,13 @@ def test_user_account_counts(runner):
     with patch("slurm_cli.utils.resources.Resource.cached_resource", side_effect=_fake):
         r = runner.invoke(
             main,
-            ["pstats", "--csv", "-o",
-             "pstats.columns=name,users_total,users_running,users_pending,users_other,"
-             "accounts_total,accounts_other"],
+            [
+                "pstats",
+                "--csv",
+                "-o",
+                "pstats.columns=name,users_total,users_running,users_pending,users_other,"
+                "accounts_total,accounts_other",
+            ],
         )
         assert r.output.splitlines()[1:] == ["a;1;1;1;0;1;0", "b;2;0;1;1;2;1"]
 
@@ -126,10 +174,17 @@ def test_user_partition_pairs(runner):
     with patch("slurm_cli.utils.resources.Resource.cached_resource", side_effect=_fake):
         r = runner.invoke(
             main,
-            ["pstats", "-U", "--csv", "-o",
-             "pstats.columns=partition,name,jobs,nodes_running,nodes_pending,gpus_pending"],
+            [
+                "pstats",
+                "-U",
+                "--csv",
+                "-o",
+                "pstats.columns=partition,name,jobs,nodes_running,nodes_pending,gpus_pending",
+            ],
         )
         assert r.exit_code == 0, r.output
         assert r.output.splitlines()[1:] == [
-            "a;u1;1/1/2;2;2;2", "b;u1;0/1/1;0;2;2", "b;u2;0/0/1;0;0;0",
+            "a;u1;1/1/2;2;2;2",
+            "b;u1;0/1/1;0;2;2",
+            "b;u2;0/0/1;0;0;0",
         ]

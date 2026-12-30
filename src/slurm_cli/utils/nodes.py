@@ -1,20 +1,36 @@
 """Utilities for managing nodes."""
 
+import csv
 import json
 import subprocess
-from typing import Any, Dict, List, Optional, Union
+import sys
+from typing import Any, Dict, List, Optional
 
 from rich.box import SIMPLE_HEAVY
 from rich.markup import escape
 from rich.table import Table
 
 from .base_resource import BaseSlurmResource
+from .features import parameter_supported, require_write_options, run_slurm
 from .profiles import format_rows, get_profile_config, header_kwargs, sort_data
 from .utils import console
 
 
 class Node(BaseSlurmResource):
     _WIDTH = None
+
+    _OPTIONAL_FIELDS = {
+        "cert_flags": "Certificate manager status flags",
+        "drained_tres": "Drained trackable resources",
+        "gres_chunks": "Generic resource chunks",
+        "hres": "Hierarchical resources",
+        "kv": "Node key/value metadata (JSON)",
+        "max_drained_tres": "Maximum drained trackable resources",
+        "parameters": "Node parameters",
+        "suspend_time": "Idle time before power save (seconds)",
+        "tls_cert_last_renewal": "TLS certificate creation time (UNIX seconds)",
+        "topology": "Node topology",
+    }
 
     # Node options for autocomplete
     NODE_SHOW_OPTIONS = [
@@ -65,6 +81,7 @@ class Node(BaseSlurmResource):
     # States shown in show command (informational)
     NODE_STATES = [
         "idle",
+        "degraded",
         "alloc",
         "drain",
         "down",
@@ -126,6 +143,8 @@ class Node(BaseSlurmResource):
         """Generate bash autocomplete script for node options."""
         show_opts = " ".join(f"{opt}=" for opt in cls.NODE_SHOW_OPTIONS)
         update_opts = " ".join(f"{opt}=" for opt in cls.NODE_UPDATE_OPTIONS)
+        if parameter_supported("scontrol"):
+            update_opts += " kv= kvpatch="
         # Add node filter options for selecting nodes
         filter_opts = " ".join(
             f"{opt}=" if opt != "ALL" else opt for opt in cls.NODE_FILTER_OPTIONS
@@ -135,6 +154,8 @@ class Node(BaseSlurmResource):
             f"not:{opt}=" for opt in cls.NODE_FILTER_OPTIONS if opt != "ALL"
         )
         create_opts = " ".join(f"{opt}=" for opt in cls.NODE_CREATE_OPTIONS)
+        if parameter_supported("scontrol"):
+            create_opts += " kv="
         states = " ".join(cls.NODE_STATES)
         create_states = " ".join(cls.NODE_CREATE_STATES)
         update_states = " ".join(cls.NODE_UPDATE_STATES)
@@ -223,7 +244,31 @@ _slurm_cli_nodes_autocomplete() {{
             "partitions": "Partitions this node belongs to",
             "reason": "State reason (if down/drained)",
             "comment": "Node comment",
+            **cls._OPTIONAL_FIELDS,
         }
+
+    @classmethod
+    def _prepare_display_data(cls, data: Dict[str, Any]) -> Dict[str, Any]:
+        """Format optional fields on a copy, keeping native/cache records intact."""
+        prepared = dict(data)
+        for field in cls._OPTIONAL_FIELDS.keys() & data.keys():
+            value = data[field]
+            if field in {"suspend_time", "tls_cert_last_renewal"} and isinstance(
+                value, dict
+            ):
+                if value.get("infinite"):
+                    value = "INFINITE"
+                else:
+                    value = value.get("number") if value.get("set") else None
+            if isinstance(value, (dict, list)):
+                if not value:
+                    value = ""
+                elif isinstance(value, list) and all(isinstance(v, str) for v in value):
+                    value = ",".join(value)
+                else:
+                    value = json.dumps(value, separators=(",", ":"))
+            prepared[field] = str(value) if value is not None else ""
+        return prepared
 
     @classmethod
     def max_width(cls) -> int:
@@ -260,11 +305,12 @@ _slurm_cli_nodes_autocomplete() {{
             if value is not None:
                 args.append(f"{key}={value}")
 
+        require_write_options("scontrol", args[1:])
         if verbose:
             console.print(f"[dim]Running: {' '.join(args)}[/dim]")
 
         try:
-            result = subprocess.run(
+            result = run_slurm(
                 args,
                 check=True,
                 capture_output=True,
@@ -322,6 +368,7 @@ _slurm_cli_nodes_autocomplete() {{
             if value is not None:
                 args.append(f"{key}={value}")
 
+        require_write_options("scontrol", args[1:])
         if dry_run:
             console.print(f"[yellow]DRY RUN:[/yellow] {' '.join(args)}")
             return
@@ -330,7 +377,7 @@ _slurm_cli_nodes_autocomplete() {{
             console.print(f"[dim]Running: {' '.join(args)}[/dim]")
 
         try:
-            result = subprocess.run(
+            result = run_slurm(
                 args,
                 check=True,
                 capture_output=True,
@@ -359,7 +406,7 @@ _slurm_cli_nodes_autocomplete() {{
             console.print(f"[dim]Running: {' '.join(args)}[/dim]")
 
         try:
-            result = subprocess.run(
+            result = run_slurm(
                 args,
                 check=True,
                 capture_output=True,
@@ -417,7 +464,8 @@ _slurm_cli_nodes_autocomplete() {{
                 # Use template-based output (e.g., oneline profile)
                 nodes_to_show = {name: data[name]} if name and name in data else data
                 prepared = [
-                    {"name": n, **d} for n, d in sorted(nodes_to_show.items())
+                    {"name": n, **cls._prepare_display_data(d)}
+                    for n, d in sorted(nodes_to_show.items())
                 ]
                 for output in format_rows(
                     template_cfg,
@@ -481,7 +529,7 @@ _slurm_cli_nodes_autocomplete() {{
 
         # Add rows
         for node_name in sorted(nodes_to_show.keys()):
-            node_data = nodes_to_show[node_name]
+            node_data = cls._prepare_display_data(nodes_to_show[node_name])
             row = []
             for col in columns:
                 col_lower = col.lower()
@@ -536,10 +584,15 @@ _slurm_cli_nodes_autocomplete() {{
         # Determine nodes to show
         nodes_to_show = {name: nodes[name]} if name and name in nodes else nodes
 
+        nodes_to_show = {
+            n: cls._prepare_display_data(d) for n, d in nodes_to_show.items()
+        }
+        writer = csv.writer(sys.stdout, delimiter=delimiter, lineterminator="\n")
+
         # If specific columns specified in profile, use those
         if columns and columns != "*":
             headers = ["NodeName"] + [c for c in columns if c != "name"]
-            print(delimiter.join(headers))
+            writer.writerow(headers)
             for node_name in sorted(nodes_to_show.keys()):
                 node_data = nodes_to_show[node_name]
                 row = [node_name]
@@ -548,7 +601,7 @@ _slurm_cli_nodes_autocomplete() {{
                         continue
                     value = node_data.get(col.lower(), node_data.get(col, ""))
                     row.append(flatten_value(value))
-                print(delimiter.join(row))
+                writer.writerow(row)
             return
 
         # Find all unique fields across all nodes
@@ -618,7 +671,7 @@ _slurm_cli_nodes_autocomplete() {{
 
         # Print CSV header
         headers = ["NodeName"] + sorted_fields
-        print(delimiter.join(headers))
+        writer.writerow(headers)
 
         # Print data rows
         for node_name in sorted(nodes_to_show.keys()):
@@ -626,7 +679,7 @@ _slurm_cli_nodes_autocomplete() {{
             row = [node_name] + [
                 flatten_value(node_data.get(field, "")) for field in sorted_fields
             ]
-            print(delimiter.join(row))
+            writer.writerow(row)
 
     @classmethod
     def show_one_pretty(
@@ -636,6 +689,7 @@ _slurm_cli_nodes_autocomplete() {{
         verbose: bool = False,
     ) -> None:
         """Show one node information."""
+        data = cls._prepare_display_data(data)
         console.print("=============================================")
         # console.print_json(json.dumps(data, indent=4))
         console.print(
@@ -702,5 +756,5 @@ _slurm_cli_nodes_autocomplete() {{
                 "weight",
                 "version",
             ]:
-                data.pop(k)
-            cls.print_dict_pretty(data)
+                data.pop(k, None)
+        cls.print_dict_pretty(data)

@@ -53,3 +53,13 @@ PYTHONPATH=src pytest -qq tests/test_partitions.py tests/test_cli.py -k nodesets
 ```output
 .........                                                                [100%]
 ```
+
+Bash completes built-in and configured profile names after `pstats --profile` or `pstats -P`. Reload the generated completion in the current Bash session with `source <(slurm-cli autocomplete)`, or regenerate the file you source at startup. This example uses a temporary profile to verify the generated completion.
+
+```bash
+PYTHONPATH=src pytest -qq tests/test_cli.py -k autocomplete_profile_names --disable-warnings --no-header
+```
+
+```output
+.                                                                        [100%]
+```

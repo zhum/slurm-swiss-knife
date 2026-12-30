@@ -2,6 +2,10 @@
 
 Slurm CLI uses pytest for testing with comprehensive coverage of all features.
 
+For real cluster interoperability checks across releases, use
+[`make integration`](docker-integration.md). That runner uses the sibling
+Docker cluster repo and keeps the unit-test mocks out of the live tests.
+
 ## Running Tests
 
 ### Basic Test Run

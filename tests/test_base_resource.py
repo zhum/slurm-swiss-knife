@@ -3,6 +3,7 @@
 import sys
 from unittest import mock
 
+import click
 import pytest
 
 # Add src to path for imports
@@ -47,19 +48,16 @@ class TestCheckArgs:
     def test_invalid_argument(self, mock_print):
         """Test invalid argument detection."""
         set_dict, add_dict, delete_dict = {}, {}, {}
-        result = TestResource._check_args(
-            {"nonexistent": "value"}, set_dict, add_dict, delete_dict
-        )
-        assert result is False
-        assert any("Invalid argument" in str(c) for c in mock_print.call_args_list)
+        with pytest.raises(click.BadParameter) as failure:
+            TestResource._check_args(
+                {"nonexistent": "value"}, set_dict, add_dict, delete_dict
+            )
+        assert "Invalid argument" in str(failure.value)
 
     @mock.patch("slurm_cli.utils.base_resource.console.print")
     def test_ambiguous_argument(self, mock_print):
         """Test ambiguous argument detection."""
 
-        # To trigger the ambiguous case:
-        # - The exact key must be in valid_args
-        # - Other keys must also start with this key
         class AmbiguousResource(BaseSlurmResource):
             valid_args = {
                 "state": {"type": "list", "help": "State"},
@@ -68,11 +66,11 @@ class TestCheckArgs:
             }
 
         set_dict, add_dict, delete_dict = {}, {}, {}
-        result = AmbiguousResource._check_args(
-            {"state": "value"}, set_dict, add_dict, delete_dict
-        )
-        assert result is False
-        assert any("Ambiguous" in str(c) for c in mock_print.call_args_list)
+        with pytest.raises(click.BadParameter) as failure:
+            AmbiguousResource._check_args(
+                {"stat": "value"}, set_dict, add_dict, delete_dict
+            )
+        assert "Ambiguous" in str(failure.value)
 
     def test_integer_valid(self):
         """Test valid integer argument."""
@@ -87,11 +85,11 @@ class TestCheckArgs:
     def test_integer_invalid(self, mock_print):
         """Test invalid integer argument."""
         set_dict, add_dict, delete_dict = {}, {}, {}
-        result = TestResource._check_args(
-            {"intfield": "not_an_int"}, set_dict, add_dict, delete_dict
-        )
-        assert result is False
-        assert any("Invalid integer" in str(c) for c in mock_print.call_args_list)
+        with pytest.raises(click.BadParameter) as failure:
+            TestResource._check_args(
+                {"intfield": "not_an_int"}, set_dict, add_dict, delete_dict
+            )
+        assert "Invalid integer" in str(failure.value)
 
     def test_list_valid(self):
         """Test valid list argument."""
@@ -124,21 +122,21 @@ class TestCheckArgs:
     def test_memory_invalid_unit(self, mock_print):
         """Test memory argument with invalid unit."""
         set_dict, add_dict, delete_dict = {}, {}, {}
-        result = TestResource._check_args(
-            {"memfield": "1024K"}, set_dict, add_dict, delete_dict
-        )
-        assert result is False
-        assert any("Invalid memory" in str(c) for c in mock_print.call_args_list)
+        with pytest.raises(click.BadParameter) as failure:
+            TestResource._check_args(
+                {"memfield": "1024K"}, set_dict, add_dict, delete_dict
+            )
+        assert "Invalid memory" in str(failure.value)
 
     @mock.patch("slurm_cli.utils.base_resource.console.print")
     def test_memory_invalid_value(self, mock_print):
         """Test memory argument with invalid value."""
         set_dict, add_dict, delete_dict = {}, {}, {}
-        result = TestResource._check_args(
-            {"memfield": "abcM"}, set_dict, add_dict, delete_dict
-        )
-        assert result is False
-        assert any("Invalid memory" in str(c) for c in mock_print.call_args_list)
+        with pytest.raises(click.BadParameter) as failure:
+            TestResource._check_args(
+                {"memfield": "abcM"}, set_dict, add_dict, delete_dict
+            )
+        assert "Invalid memory" in str(failure.value)
 
     def test_time_valid(self):
         """Test valid time argument."""
@@ -153,14 +151,14 @@ class TestCheckArgs:
     def test_time_invalid(self, mock_print):
         """Test invalid time argument."""
         set_dict, add_dict, delete_dict = {}, {}, {}
-        result = TestResource._check_args(
-            {"timefield": "invalid_time"},
-            set_dict,
-            add_dict,
-            delete_dict,
-        )
-        assert result is False
-        assert any("Invalid time" in str(c) for c in mock_print.call_args_list)
+        with pytest.raises(click.BadParameter) as failure:
+            TestResource._check_args(
+                {"timefield": "invalid_time"},
+                set_dict,
+                add_dict,
+                delete_dict,
+            )
+        assert "Invalid time" in str(failure.value)
 
     def test_choice_valid(self):
         """Test valid choice argument."""
@@ -175,11 +173,11 @@ class TestCheckArgs:
     def test_choice_invalid(self, mock_print):
         """Test invalid choice argument."""
         set_dict, add_dict, delete_dict = {}, {}, {}
-        result = TestResource._check_args(
-            {"choicefield": "invalid"}, set_dict, add_dict, delete_dict
-        )
-        assert result is False
-        assert any("Invalid list argument" in str(c) for c in mock_print.call_args_list)
+        with pytest.raises(click.BadParameter) as failure:
+            TestResource._check_args(
+                {"choicefield": "invalid"}, set_dict, add_dict, delete_dict
+            )
+        assert "Invalid list argument" in str(failure.value)
 
     def test_qos_type(self):
         """Test qos type argument."""
@@ -216,22 +214,9 @@ class TestCheckArgs:
         )
         assert result is True
 
-    @mock.patch("slurm_cli.utils.base_resource.Resource.cached_resource_list")
-    def test_nodes_valid(self, mock_cache):
-        """Test valid nodes argument."""
-        mock_cache.return_value = ["node01", "node02"]
-        set_dict, add_dict, delete_dict = {}, {}, {}
-        result = TestResource._check_args(
-            {"nodesfield": "node01"}, set_dict, add_dict, delete_dict
-        )
-        assert result is True
-        assert set_dict["nodesfield"] == "node01"
-
-    @mock.patch("slurm_cli.utils.base_resource.Resource.cached_resource_list")
     @mock.patch("slurm_cli.utils.base_resource.console.print")
-    def test_nodes_valid(self, mock_print, mock_cache):
+    def test_nodes_valid(self, mock_print):
         """Test valid nodes argument (validation removed, Slurm validates)."""
-        mock_cache.return_value = ["node01", "node02"]
         set_dict, add_dict, delete_dict = {}, {}, {}
         result = TestResource._check_args(
             {"nodesfield": "node99"}, set_dict, add_dict, delete_dict
@@ -244,11 +229,11 @@ class TestCheckArgs:
     def test_unknown_type(self, mock_print):
         """Test unknown type argument."""
         set_dict, add_dict, delete_dict = {}, {}, {}
-        result = TestResource._check_args(
-            {"unknowntype": "value"}, set_dict, add_dict, delete_dict
-        )
-        assert result is False
-        assert any("not found" in str(c) for c in mock_print.call_args_list)
+        with pytest.raises(click.BadParameter) as failure:
+            TestResource._check_args(
+                {"unknowntype": "value"}, set_dict, add_dict, delete_dict
+            )
+        assert "Invalid" in str(failure.value)
 
     def test_add_operation(self):
         """Test add operation with + suffix."""

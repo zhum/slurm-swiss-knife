@@ -4,10 +4,8 @@ import os
 import sys
 import tempfile
 from importlib.resources import files
-from typing import Any, Dict, Optional
+from typing import Any
 from unittest.mock import patch
-
-import pytest
 
 # Add src to path for imports
 sys.path.insert(0, "src")
@@ -19,12 +17,9 @@ from slurm_cli.utils.profiles import (  # noqa: E402
     _normalize_profile_str,
     extract_fields_from_template,
     format_with_template,
-    get_columns_for_resource,
     get_profile_config,
     get_profile_manager,
     get_resource_fields,
-    get_styles_for_resource,
-    get_template_for_resource,
     is_field_empty,
     parse_columns_with_sort,
     show_all_profile_fields,
@@ -1182,7 +1177,10 @@ class TestAutoWidth:
 
 
 class TestHeader:
-    ROWS = [{"name": "a", "state": "UP", "nodes_idle": 7}, {"name": "bbbb", "state": "DOWN", "nodes_idle": 12}]
+    ROWS = [
+        {"name": "a", "state": "UP", "nodes_idle": 7},
+        {"name": "bbbb", "state": "DOWN", "nodes_idle": 12},
+    ]
 
     def test_titles(self):
         from slurm_cli.utils.profiles import auto_title, column_title
@@ -1233,11 +1231,17 @@ class TestHeader:
         assert p.get_header_config("default", "nodes", "nodes.header=full")[0] == "full"
         p.set_header_override("none")
         try:
-            assert p.get_header_config("default", "nodes", "nodes.header=full")[0] == "none"
+            assert (
+                p.get_header_config("default", "nodes", "nodes.header=full")[0]
+                == "none"
+            )
         finally:
             p.set_header_override(None)
         mode, titles = p.get_header_config(
-            "default", "nodes", "nodes.header=trunc;nodes.titles.name=Host|H", {"x": "X"}
+            "default",
+            "nodes",
+            "nodes.header=trunc;nodes.titles.name=Host|H",
+            {"x": "X"},
         )
         assert mode == "trunc" and titles["x"] == "X|" and titles["name"] == "Host|H"
 
@@ -1248,8 +1252,12 @@ class TestBuiltinTitles:
 
         mode, titles = get_header_config("default", "jobs")
         assert titles["job_id"] == "|JOBID" and titles["user_name"] == "|UNAME"
-        out = format_rows("{job_id::} {user_name::}", [{"job_id": 1, "user_name": "u"}],
-                          header="short", titles=titles)
+        out = format_rows(
+            "{job_id::} {user_name::}",
+            [{"job_id": 1, "user_name": "u"}],
+            header="short",
+            titles=titles,
+        )
         assert out[0] == "[bold]JOBID UNAME[/bold]"
         # user override keeps the built-in short title when only a full title is given
         _, titles = get_header_config("default", "jobs", "jobs.titles.job_id=Job")

@@ -8,6 +8,53 @@
 # Get the directory where this script is located (same as mocks directory)
 MOCKS_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 
+case "${1:-}" in
+    --help|-h)
+        cat <<'HELP'
+Usage: scontrol [<OPTION>] [<COMMAND>]
+ Valid <OPTION> values are:
+  -h, --help          Show help
+  -V, --version       Show version
+  --json              JSON output for supported reads
+  -d, --details       Detailed output
+ Valid <COMMAND> values are:
+  show <ENTITY> [<ID>] display mock data
+  create <SPEC>       print create request
+  update <SPEC>       print update request
+  delete <SPEC>       print delete request
+  reconfigure         print reconfigure request
+  ping                controller status
+  takeover            print takeover request
+  write config <FILE> print config export request
+  write batch_script <JOB> print script export request
+  version             show version
+  token               mock token
+  reboot <NODES>      print reboot request
+  cancel_reboot <NODES> print cancellation request
+  hold <JOBS>         print hold request
+  uhold <JOBS>        print user hold request
+  release <JOBS>      print release request
+  top <JOBS>          print top request
+  requeue <JOBS>      print requeue request
+  suspend <JOBS>      print suspend request
+  setdebug <LEVEL>    print debug request
+  setdebugflags <FLAGS> print debug flags
+  schedloglevel <LEVEL> print log level request
+  burstbuffer         mock burst buffer data
+  daemons             mock daemon names
+  dwstat              mock DataWarp status
+  topology            mock topology
+
+ <ENTITY> may be "job", "node", "partition", "reservation", "config", "assoc_mgr", "bbstat"
+HELP
+        exit 0
+        ;;
+    --version|-V)
+        echo "slurm 23.11.4"
+        exit 0
+        ;;
+esac
+
 # Check if arguments match "show node[s] --json"
 if [[ "$1" == "show" ]] && [[ "$2" =~ ^nodes?$ ]] && [[ "$3" == "--json" ]]; then
     if [ -f "$MOCKS_DIR/data/nodes.json" ]; then
@@ -54,7 +101,7 @@ elif [ "$1" = "show" ] && [ "$2" = "partitions" ]; then
         echo "Error: partitions file not found in $MOCKS_DIR/data" >&2
         exit 1
     fi
-elif [ "$1" = "show" ] && [ "$2" = "reservations" ] && [ "$3" = "--json" ]; then
+elif [ "$1" = "show" ] && [[ "$2" =~ ^reservations?$ ]] && [ "$3" = "--json" ]; then
     if [ -f "$MOCKS_DIR/data/reservations.json" ]; then
         cat "$MOCKS_DIR/data/reservations.json"
     else

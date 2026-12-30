@@ -8,6 +8,31 @@ Slurm CLI provides a unified interface for managing Slurm resources through four
 slurm-cli <command> <resource> [name] [options] [key=value ...]
 ```
 
+## Supported Slurm features
+
+The first use checks installed Slurm commands, subcommands, and advertised flags,
+then saves the result in the private Slurm CLI cache. Unsupported operations are
+blocked, and available query optimizations and format fallbacks are selected
+from that saved result. To refresh it after a cluster upgrade or a failed check:
+
+```bash
+slurm-cli recheck-features
+```
+
+The command prints a JSON capability report. See the [feature-check demo](slurm-features-demo.md)
+for cache behavior, query selection, and limitations.
+
+Resource data, event caches and completion lists are isolated by cluster/client
+context. Changing the Slurm configuration, relevant environment variables or
+client installation selects a separate cache. Legacy unscoped caches are ignored
+and refreshed on demand. Regenerate and source installed Bash completion after
+updating: `source <(slurm-cli autocomplete)`.
+
+Empty positive node filters keep the selection empty. Job exclusions apply to
+cancellation even with `user=` filters. Failed filter queries and invalid regular
+expressions stop writes; native write failures return a nonzero exit status.
+See the [executable safety demo](../development/audit-safety-demo.md).
+
 ## Automatic Resource Type Detection
 
 When you specify an item name without a resource type, slurm-cli can automatically detect the resource type:
@@ -340,6 +365,11 @@ slurm-cli ver
 
 Force slurmctld to re-read its configuration file.
 
+`update config ...` cannot edit configuration settings and returns an error,
+including in dry-run mode. Edit the Slurm configuration through your site's
+configuration management, then run `slurm-cli reconfigure` to reload it.
+See the [executable read/configuration demo](../development/read-config-safety-demo.md).
+
 **Aliases:** `reconfigure`, `reconf`, `rec`
 
 ```bash
@@ -479,6 +509,9 @@ slurm-cli drain node001 node002 node003
 
 # Drain with Slurm hostlist range
 slurm-cli drain node[001-010]
+
+# Multiple bracket groups expand to four hosts; quote to avoid shell globbing
+slurm-cli drain 'rack[1-2]n[01-02]' reason=maintenance
 
 # Drain with reason (three ways)
 slurm-cli drain node001 --reason="Maintenance"
@@ -704,7 +737,7 @@ slurm-cli bbs
 
 ### Burst Buffer Information
 
-Show full burst buffer configuration and pool information.
+Show full burst buffer configuration and pool information (`scontrol show burstbuffer`).
 
 **Aliases:** `burstbuffer`
 
@@ -714,7 +747,7 @@ slurm-cli burstbuffer
 
 ### Running Daemons
 
-Show which Slurm daemons are currently running on the controller.
+Show which Slurm daemons are currently running on the controller (`scontrol show daemons`).
 
 **Aliases:** `daemons`
 
@@ -724,7 +757,7 @@ slurm-cli daemons
 
 ### DataWarp / Burst Buffer Status
 
-Show DataWarp burst buffer pool status (via `scontrol dwstat`).
+Show DataWarp burst buffer pool status (via `scontrol show dwstat`).
 
 **Aliases:** `dwstat`
 
@@ -734,13 +767,169 @@ slurm-cli dwstat
 
 ### Network Topology
 
-Show the cluster network topology (switches and node assignments).
+Show the cluster network topology (switches and node assignments) with `scontrol show topology`.
 
 **Aliases:** `topology`
 
 ```bash
 slurm-cli topology
 ```
+
+### Local Job-Step Users and Groups
+
+```bash
+slurm-cli getent
+slurm-cli getent local-slurmd-2
+slurm-cli getent local-slurmd-2 --dry-run
+```
+
+`getent` prints native user/group information for steps running on the current
+host. The optional node name selects a local daemon in a multiple-slurmd setup;
+it does not contact a remote node. Steps launched with
+`LaunchParameters=disable_send_gids` are unavailable to this command.
+See the [upstream command documentation](https://slurm.schedmd.com/scontrol.html#OPT_getent).
+
+Use `-v` to display the native command. Availability follows the saved capability
+check; refresh it with `slurm-cli recheck-features` after an upgrade.
+An [executable demo](../development/getent-demo.md) shows argument forwarding and
+dry-run behavior with a mocked client.
+
+### Local Jobs and Steps
+
+```bash
+slurm-cli listjobs
+slurm-cli liststeps
+slurm-cli listjobs local-slurmd-2
+slurm-cli liststeps local-slurmd-2 --dry-run
+```
+
+These commands print native listings from job steps on the current host.
+The optional node name selects a local daemon in a multiple-slurmd setup.
+Use `-v` to display the native command or `--dry-run` to preview it. Each command
+is enabled independently by the saved capability check; refresh the check with
+`slurm-cli recheck-features` after an upgrade.
+See [listjobs](https://slurm.schedmd.com/scontrol.html#OPT_listjobs),
+[liststeps](https://slurm.schedmd.com/scontrol.html#OPT_liststeps), and the
+[executable demo](../development/local-step-listing-demo.md).
+
+### Task-to-Node Placement
+
+```bash
+slurm-cli tasknode                       # Use Slurm job/step environment
+slurm-cli tasknode 12345                 # Local steps of this job
+slurm-cli tasknode 12345.0               # One step
+slurm-cli tasknode 12345.0 task=0         # One global task rank
+slurm-cli tasknode task=0                # Task in the environment's step
+slurm-cli tasknode 12345.0 --dry-run
+```
+
+`tasknode [JOB_STEP] [task=TASK_ID]` preserves native `StepId=` and
+`TaskId=... Node=...` output. Run it on a node belonging to the step, as the
+job owner, root, or SlurmUser. It queries the local `slurmstepd`, without a
+controller query or remote-node selection. Batch and extern steps have no
+task layout. `TASK_ID` is a nonnegative global task rank (`SLURM_PROCID`).
+
+`JOB_STEP` accepts a job ID or SLUID, optionally followed by `.STEP_ID`;
+Slurm validates the identifier. Array and heterogeneous component notation
+(`123_4`, `123+1`) is not accepted upstream: use the task/component's own job ID
+or SLUID. Without an explicit job, Slurm uses `SLURM_JOB_SLUID` (falling back to
+`SLURM_JOB_ID`) and `SLURM_STEP_ID`. If no step is specified, it lists the job's
+local steps with task layouts.
+
+The command supports `-v` and `--dry-run`, and is enabled only when the saved
+capability check supports it. Run `slurm-cli recheck-features` after upgrading
+Slurm. `task` abbreviates `tasknode`; `ta` continues to mean `takeover`.
+See the [upstream documentation](https://slurm.schedmd.com/scontrol.html#OPT_tasknode)
+and [offline executable demo](../development/tasknode-demo.md).
+
+### Drained TRES and Topology Configuration
+
+```bash
+slurm-cli drainedtres
+slurm-cli drainedtres TresName=gres/gpu 'NodeName=n[1-2]' --exact
+slurm-cli topoconf
+slurm-cli topoconf --dry-run
+slurm-cli show drainedtres TresName=gres/gpu --exact
+slurm-cli show topoconf
+```
+
+These wrap `scontrol show drainedtres` and `scontrol show topoconf`.
+Both standalone and `show` forms accept the same query options.
+Use `slurm-cli show drainedtres --help` or `slurm-cli show topoconf --help`
+for query-specific help. Both preserve native output and configuration
+indentation, and accept `-v` and `--dry-run`.
+`drainedtres` accepts optional `TresName=` and `NodeName=` selectors; `--exact`
+requests separate device records when supported. `topoconf` takes no selectors.
+Commands and the `--exact` flag follow the saved capability check, including
+dry-run mode. Use `slurm-cli recheck-features` to refresh that check.
+The existing `dr`, `dra`, and `drai` abbreviations continue to mean `drain`;
+use `drained` or the full name for `drainedtres`.
+See the [upstream documentation](https://slurm.schedmd.com/scontrol.html)
+and [executable demo](../development/topology-queries-demo.md).
+
+### Per-device TRES Draining
+
+```bash
+# Preview draining one GPU on a node
+slurm-cli update tres gres/gpu NodeName=n1 Index=0 Action=Drain Reason=bad_gpu --dry-run
+
+# Apply a drain, then return that device to service
+slurm-cli update tres gres/gpu NodeName=n1 Index=0 Action=Drain Reason=bad_gpu
+slurm-cli update tres gres/gpu NodeName=n1 Index=0 Action=Resume
+
+# Select a stable UUID, or a typed GRES
+slurm-cli update tres gres/gpu NodeName=n1 Uuid=GPU-UUID Action=Drain Reason=bad_gpu
+slurm-cli update tres gres/gpu:a100 NodeName=n1 Index=0,2-3 Action=Drain Reason=maintenance
+
+# CPU indexes and memory counts (MiB)
+slurm-cli update tres cpu NodeName=n1 Index=0-3 Action=Drain Reason=maintenance
+slurm-cli update tres mem NodeName=n1 Count=4096 Action=Drain Reason=bad_memory
+
+# Set the exact drained set/count
+slurm-cli update tres gres/gpu NodeName=n1 Index=1 Action=SetDrain Reason=maintenance
+slurm-cli update tres mem NodeName=n1 Count=0 Action=SetDrain Reason=maintenance_complete
+
+# Inspect the resulting drained resources
+slurm-cli drainedtres NodeName=n1 --exact
+```
+
+The first positional value is the TRES name; `TresName=gres/gpu` is also accepted.
+The command forwards one native `scontrol update TresName=...` call. Full selector
+names are case-insensitive, and duplicate or unknown selectors are rejected.
+`NodeName` is required and accepts native node names/hostlists.
+
+| Selector | Supported use |
+|---|---|
+| `Index` | Nonnegative indexes/ranges, such as `0,2-3`, or `ALL`; GRES and CPUs |
+| `Uuid` | Comma-separated device UUIDs or `ALL`; device-tracked GRES |
+| `Count` | Nonnegative count or `ALL`; count-only GRES and memory (MiB) |
+
+Specific `Index` and `Uuid` may be supplied together; Slurm verifies that they
+identify the same device. `ALL` cannot be combined with another selector, and
+`Count` cannot be mixed with `Index` or `Uuid`. Device existence, inventory bounds,
+and whether a GRES is device-tracked or count-only are validated by Slurm.
+Shared `mps`/`shard` GRES cannot be drained directly; select their backing GRES.
+For CPUs, selecting a hardware thread drains its whole physical core.
+
+`Drain` and `SetDrain` require a nonempty `Reason`. `Resume` rejects `Reason`.
+`Drain` adds to the drained set/count, so repeating a count-based drain adds
+another count. `SetDrain` makes the drained set/count exact and can resume
+resources outside the selected set, within the specified TRES/type scope.
+
+Running allocations retain their resources; drains exclude resources from future
+allocations. The node can remain schedulable with the `DEGRADED` state flag;
+configured `MaxDrainedTres` thresholds can cause the whole node to be drained.
+This operation is distinct from the existing whole-node `drain`/`undrain` commands.
+
+Local/global `--dry-run`, `SLURM_CLI_DRYRUN=y`, `--no-dry-run`, and `-v` follow
+the usual rules. Legacy installations are blocked before execution or preview
+unless the saved client check advertises both `update` and `show drainedtres`.
+No write is probed during discovery. Native Slurm permissions and validation
+still apply, and native failures produce a nonzero exit status. Recheck with
+`slurm-cli recheck-features` and reload completion after upgrading clients.
+
+See the [upstream TRES update specifications](https://slurm.schedmd.com/scontrol.html)
+and [offline executable demo](../development/tres-draining-demo.md).
 
 ### Write Configuration
 
@@ -774,17 +963,26 @@ slurm-cli bscript 12345
 
 Job control commands allow you to manage job execution state. All commands support job filters with optional exclusion (prefix with `not:`).
 
+An exclusion-only selection starts with all jobs, even when the exclusion matches
+no jobs. Node selections follow the same rule. Use `--dry-run` to inspect the
+selection before applying changes.
+
+`hold` (including user hold), `release`, `requeue`, `suspend` and `top`
+send selected job IDs in one comma-separated native command. Only an OS argument-size
+error causes splitting into smaller batches. Dry-run shows the combined command.
+Other failures stop the operation; earlier batches may already have applied.
+See the [executable hostlist/bulk demo](../development/hostlist-bulk-demo.md).
+
 ### Hold
 
-Hold jobs to prevent them from starting.
+Hold jobs to prevent them from starting. Custom hold reasons are unsupported by
+Slurm and are rejected before selecting or modifying jobs.
 
 **Aliases:** `hold`, `hol`
 
 | Option | Description |
 |--------|-------------|
-| `--reason`, `-r` | Reason for holding jobs |
 | `--user`, `-u` | User hold (uhold) - only job owner or admin can release |
-| `reason=<reason>` | Inline reason specification |
 
 ```bash
 # Hold a single job
@@ -793,16 +991,9 @@ slurm-cli hold 12345
 # Hold multiple jobs
 slurm-cli hold 12345 12346 12347
 
-# Hold with reason (option)
-slurm-cli hold 12345 --reason="Waiting for data"
-slurm-cli hold 12345 -r "Waiting for data"
-
-# Hold with reason (inline)
-slurm-cli hold 12345 reason="Need review"
-
 # User hold (only owner or admin can release)
 slurm-cli hold -u 12345
-slurm-cli hold --user 12345 -r "Review needed"
+slurm-cli hold --user 12345
 
 # Hold using job filters
 slurm-cli hold user=john
@@ -907,6 +1098,227 @@ Job control commands support the following filters:
 | `not:state=` | `not:state=running` | Exclude jobs with state |
 | `not:jobname=` | `not:jobname=test.*` | Exclude jobs matching name regex |
 
+## JSON Metadata
+
+### Submission and completed-job records
+
+```bash
+# Wrapper options must precede SCRIPT; subsequent words are script arguments.
+slurm-cli sbatch --dry-run --kv '{"project":"science"}' job.sh
+slurm-cli submit --kv '{"project":"science"}' job.sh 'script argument'
+
+# Edit the completed-job record directly in accounting.
+slurm-cli update jobs 12345 'KV={"reviewed":true}' --accounting --dry-run
+slurm-cli update jobs 12345 'KV={"reviewed":true}' --accounting --cluster example
+slurm-cli update jobs 12345 'KV=' --accounting --yes
+```
+
+`sbatch` (alias `submit`) accepts a readable batch script and passes script
+arguments unchanged. Put **all wrapper options before SCRIPT**, including
+`--dry-run`; after SCRIPT they belong to the script. Scheduling settings use
+native `#SBATCH` directives or Slurm environment variables. This is a script
+submission wrapper, not a full native option passthrough or srun/salloc wrapper.
+`--kv` accepts a JSON object; `--kv=` gives the job no document. Validation
+reuses the metadata validator, and saved help must advertise `sbatch --kv`.
+Normal submission remains available on older clients. Recheck capabilities
+after upgrades. Native output, including the submitted job ID, is preserved.
+
+`update jobs ID KV=... --accounting` explicitly uses
+`sacctmgr -i modify job where JobID=ID set KV=...`; no live-job lookup is needed.
+It requires a detected 26.11+ sacctmgr client and advertised modify-job support.
+Only explicit numeric job IDs (optionally comma-separated) and one KV assignment
+are accepted. `--cluster` scopes accounting selection; otherwise Slurm's local
+cluster default applies. Confirmation is required unless local/global `--yes`
+is set. Dry-runs validate and quote the command without modifying anything.
+
+Slurm refuses records whose jobs have not ended and enforces owner/operator/
+administrator permissions; an account coordinator alone cannot edit them.
+Replacement and clearing are supported, not accounting JSON Patch. These edits
+are stored regardless of `AccountingStoreFlags=job_kv`. Errors are reported
+without retrying through another backend. See the [native accounting specification](https://slurm.schedmd.com/sacctmgr.html#SECTION_SPECIFICATIONS-FOR-JOB)
+and [offline executable demo](../development/metadata-submission-demo.md).
+
+### Current resource metadata
+
+Jobs, nodes, partitions, and reservations support native JSON metadata:
+
+```bash
+# Replace the entire document; quote JSON as one shell argument.
+slurm-cli update jobs 12345 'KV={"project":"science","attempt":2}' --dry-run
+slurm-cli update nodes n01 'KV={"site":{"rack":"A B"}}'
+
+# Apply a JSON Patch on the server, without fetching and rewriting locally.
+slurm-cli update nodes n01 'KVPatch=[{"op":"add","path":"/maintenance","value":true}]'
+
+# Clear metadata.
+slurm-cli update partitions gpu 'KV='
+
+# Attach metadata while creating a resource.
+slurm-cli create reservations maintenance nodes=n01 starttime=now duration=1:00:00 'KV={"ticket":42}' --dry-run
+
+# Inspect current metadata or retrieve a completed job's recorded document.
+slurm-cli show nodes n01 --profile-str='{name} {kv}'
+slurm-cli sacct --kv --jobs 12345
+```
+
+`KV` requires a JSON object (an empty assignment clears it). `KVPatch` requires
+an RFC 6902 operation array; it is update-only and cannot accompany `KV`.
+Validation rejects malformed JSON, non-finite numbers, invalid patch syntax,
+duplicate setters, and payloads exceeding 1 MiB as compact JSON. OS argument
+limits may be smaller. Slurm validates nesting, permissions, and patch results.
+
+Writes require a saved 26.11+ `scontrol` client version and command support.
+Recheck after upgrading with `slurm-cli recheck-features`. Older clients retain
+ordinary operations. Patch/server failures return an error without fallback;
+patch atomicity is per object, so multiple targets can partially succeed.
+
+The optional `kv` profile field preserves JSON values, including keys named
+`set` or `number`. Missing metadata on older releases is harmless; default
+columns are unchanged. Native JSON output retains structured metadata.
+
+Job output carries `kv` through normalization. Templates and tables show literal
+JSON metadata, and CSV quotes embedded delimiters. User node filters also expand
+complete compressed hostlists before merging jobs' nodes.
+See the [review follow-up demo](../development/review-followups-demo.md).
+
+`sacct --kv` requires explicit `--jobs` and advertised option support. Recording
+controller job metadata requires `AccountingStoreFlags=job_kv`; reservation
+history uses `resv_kv`. Slurm controls access. Partition runtime metadata can be
+lost at restart/reconfigure unless `ReconfigFlags=KeepPartInfo` is configured.
+
+Reservation create/update now execute native commands rather than echoing them.
+Use local/global `--dry-run` to preview without changing the cluster.
+
+See [native metadata semantics](https://slurm.schedmd.com/scontrol.html#OPT_KV),
+[accounting retrieval](https://slurm.schedmd.com/sacct.html#OPT_kv), and the
+[offline executable demo](../development/json-metadata-demo.md).
+
+## Accounting Configuration Imports
+
+```bash
+# Generate a native file with Slurm, then edit and version it:
+sacctmgr dump example file=accounting.cfg
+
+# Preview, then apply declaratively:
+slurm-cli load accounting.cfg --declarative --dry-run
+slurm-cli load accounting.cfg --declarative
+slurm-cli load accounting.cfg --declarative --yes  # Automation
+
+# Normal native loading remains available on legacy clients:
+slurm-cli load accounting.cfg --dry-run
+```
+
+`load FILE` accepts a readable native `sacctmgr` flat file. Slurm parses it;
+the CLI adds no new file format. `--dry-run` prints the quoted command without
+importing or confirming. It does not validate file contents or calculate a
+database diff. Execution asks for confirmation; local/global `--yes` skips it.
+`-v` shows the command. Native output and exit status are preserved.
+
+`--declarative` reconciles listed entities in place, retaining their IDs/history.
+It can reset omitted association/QoS limits and related settings to defaults;
+some descriptive and user attributes retain their usual omission behavior.
+Unlisted entities remain unchanged, and none are deleted. A failure can leave
+earlier changes committed. The CLI does not expose `clean`.
+
+Declarative mode requires a detected 26.11+ client; refresh the saved check with
+`slurm-cli recheck-features`. Normal imports retain native legacy semantics.
+Slurm enforces administrator permissions and server compatibility. Use
+`slurm-cli --force-update show associations` to refresh cached data afterward.
+
+See the [native dump/load specification](https://slurm.schedmd.com/sacctmgr.html#SECTION_FLAT-FILE-DUMP-AND-LOAD)
+and [offline executable demo](../development/accounting-load-demo.md).
+
+## Waiting for Steps (swait)
+
+```bash
+slurm-cli swait                         # Use the enclosing Slurm job environment
+slurm-cli swait 12345                   # Wait for all running and pending steps
+slurm-cli swait 12345.0                 # Wait for one regular step
+slurm-cli swait 12345_3.0               # One step of one array task
+slurm-cli swait --follow 12345          # Stream completions until steps drain
+slurm-cli swait --follow --timeout 60 12345
+slurm-cli swait 12345.0 --dry-run
+```
+
+`swait [JOB_STEP]` runs native `swait`, preserving streaming stdout/stderr and
+the wait's exit status. JOB_STEP accepts a numeric job ID, a single array task,
+or a SLUID, optionally with `.STEP_ID`. Without a target, Slurm uses
+`SLURM_JOB_SLUID`, falling back to `SLURM_JOB_ID`. The job must already be running
+and have its step manager enabled (for example, `sbatch --stepmgr`).
+
+`--follow` reports step completions until the job's regular steps drain. It cannot
+be combined with a step target. Task ranges/lists, heterogeneous offsets, and
+special steps such as `batch` and `extern` are rejected. `--timeout SECONDS`
+accepts a nonnegative integer; zero or omission waits indefinitely. `-Q/--quiet`
+suppresses native informational/completion output, while repeated `-v/--verbose`
+increases native verbosity. Quiet and verbose cannot be combined.
+
+Client and option availability use the saved help inventory; refresh it with
+`slurm-cli recheck-features`. Step selection requires advertised `--follow`
+support, as both arrived in 26.11. Older clients retain whole-job waits when
+their installed `swait` supports them. Step selection and following also require
+a 26.11+ **running job step manager**; an upgraded client alone is insufficient.
+An unsupported step manager returns its native error without a whole-job fallback.
+
+On 26.11, exit codes are 0 for a completed wait, 1 for an error, 2 for timeout,
+and 3 when a selected step's result is unavailable (already ended or absent).
+A completed wait does not imply that the step succeeded: inspect its completion
+record. Older clients retain their native exit codes. Following can miss
+completion notifications near the final drain; use a specific step target when
+its result matters. An already-ended step needs `sacct` for historical results.
+
+Global/local dry-run settings apply without starting a wait. See the
+[upstream swait documentation](https://slurm.schedmd.com/swait.html) and
+[offline executable demo](../development/swait-demo.md).
+
+## Job Accounting Reports (sacct)
+
+```bash
+# Use the native default accounting report, including on older releases
+slurm-cli sacct
+
+# List fields advertised by this client's saved capability check
+slurm-cli sacct --list-fields
+
+# Select newer fields when the installed client supports them
+slurm-cli sacct --jobs 12345 --format JobID,SLUID,SlurmRC,Restarts
+
+# Select a time window and user; emit native pipe-delimited output
+slurm-cli sacct -S 2026-12-01 -E 2026-12-29 -u alice \
+    -o JobID,State,ExitCode,Elapsed -P
+
+# Native field widths, and a preview without querying accounting data
+slurm-cli sacct -j 12345 -o 'JobID%20,OriginalSLUID%-30' --dry-run
+```
+
+This read-only command preserves native `sacct` output, including empty reports.
+It accepts `--format/-o`, `--jobs/-j`, `--starttime/-S`, `--endtime/-E`,
+`--user/-u`, `--parsable2/-P`, `--noheader/-n`, `-v`, and `--dry-run`.
+`-P` emits pipes without a trailing separator; it is not CSV conversion.
+Without `--format`, native defaults apply, including `SACCT_FORMAT`, the default
+time window, and the invoking user's visibility. Field selection uses complete
+field names, case-insensitively, with optional `%WIDTH` or `%-WIDTH` modifiers.
+
+The newer fields with report metadata are `AvePids`, `Billing`, `BillingRaw`,
+`Exclusive`, `MaxPids`, `MaxPidsNode`, `MaxPidsTask`, `OriginalSLUID`,
+`OverSubscribe`, `QOSREQ`, `ReqReservation`, `Restarts`, `SLUID`, `SegmentSize`,
+and `SlurmRC`. Other native fields are selectable too. Availability follows the
+saved `sacct --helpformat` inventory, not a hard-coded version threshold.
+Completion offers only inventoried fields and omits already selected names.
+
+Run `slurm-cli recheck-features` after upgrading clients or changing clusters.
+Regenerate/reload shell completion after rechecking to update field suggestions.
+The check now includes `sacct` help, version, and output fields; older saved
+checks are refreshed automatically. Unsupported options or selected fields are
+rejected before execution, including in dry-run mode. Requested fields are never
+silently dropped. If field discovery fails, the native default report remains
+usable, but explicit field selection and `--list-fields` require a successful
+recheck. Supported fields may still lack data depending on cluster configuration,
+permissions, accounting history, and job/step type.
+
+See the [upstream sacct documentation](https://slurm.schedmd.com/sacct.html)
+and [offline executable demo](../development/sacct-demo.md).
+
 ## Partition Statistics (pstats)
 
 `pstats` is a richer `sinfo`: for every partition it combines node, job and
@@ -970,5 +1382,12 @@ Show help for any command:
 slurm-cli --help
 slurm-cli show --help
 slurm-cli show partitions --help
+slurm-cli help sbatch
+slurm-cli help swait
+slurm-cli help topoconf
+slurm-cli help load
 ```
 
+`help COMMAND` reads Click's registered commands, including aliases and unique
+prefixes, and shows their actual help without contacting Slurm. Misspellings
+suggest nearby registered names. See the [executable help/docs demo](../development/help-docs-demo.md).

@@ -9,7 +9,8 @@ from rich.table import Table
 
 from .active import active_users
 from .base_resource import BaseSlurmResource
-from .profiles import get_profile_config, sort_data
+from .features import parameter_supported, require_write_options, run_slurm
+from .profiles import format_rows, get_profile_config, header_kwargs, sort_data
 from .utils import console
 
 # User configuration options (sacctmgr field names)
@@ -26,6 +27,7 @@ USER_OPTIONS: List[str] = [
 
 # Valid options for user update SET clause
 USER_UPDATE_SET_OPTIONS: List[str] = [
+    "tresdecayhalflife",
     "adminlevel",
     "defaultaccount",
     "defaultwckey",
@@ -76,6 +78,7 @@ class User(BaseSlurmResource):
             "name": "Username",
             "administrator_level": "Admin level (None, Operator, Admin)",
             "default": "Default associations",
+            "default_qos": "Default QoS ID (default.qos)",
             "coordinators": "Coordinator accounts",
             "flags": "User flags",
             "associations": "User associations",
@@ -93,6 +96,7 @@ class User(BaseSlurmResource):
         "associations",
         "wckeys",
         "old_name",
+        "default_qos",
     ]
 
     @classmethod
@@ -176,6 +180,8 @@ class User(BaseSlurmResource):
     @classmethod
     def _format_value(cls, user: Dict[str, Any], column: str) -> str:
         """Format a value for display."""
+        if column == "default_qos":
+            return cls._format_nested_value(user, "default.qos")
         value = user.get(column, "")
         # Handle nested 'default' dict
         if column == "default" and isinstance(value, dict):
@@ -205,7 +211,11 @@ class User(BaseSlurmResource):
         """Generate bash autocomplete script for user options."""
         valid_keys = [opt.lower() for opt in USER_OPTIONS]
         where_opts = [opt.lower() for opt in USER_UPDATE_WHERE_OPTIONS]
-        set_opts = [opt.lower() for opt in USER_UPDATE_SET_OPTIONS]
+        set_opts = [
+            opt.lower()
+            for opt in USER_UPDATE_SET_OPTIONS
+            if opt != "tresdecayhalflife" or parameter_supported("sacctmgr")
+        ]
         create_opts = [
             "name",
             "account",
@@ -216,6 +226,8 @@ class User(BaseSlurmResource):
             "partition",
             "rawusage",
         ]
+        if parameter_supported("sacctmgr"):
+            create_opts.append("tresdecayhalflife")
         filter_opts = " ".join(f"{k}=" for k in valid_keys)
         where_options = " ".join(f"{k}=" for k in where_opts)
         set_options = " ".join(f"{k}=" for k in set_opts)
@@ -356,7 +368,7 @@ _slurm_cli_users_autocomplete() {{
             args.append(f"{key}={value}")
 
         try:
-            result = subprocess.run(
+            result = run_slurm(
                 args,
                 check=True,
                 capture_output=True,
@@ -458,6 +470,7 @@ _slurm_cli_users_autocomplete() {{
 
                 args.append(f"{key_lower}={value}")
 
+        require_write_options("sacctmgr", args[1:])
         if dry_run:
             console.print(f"[yellow]DRY RUN:[/yellow] {' '.join(args)}")
             return
@@ -466,7 +479,7 @@ _slurm_cli_users_autocomplete() {{
             console.print(f"Running: {' '.join(args)}")
 
         try:
-            result = subprocess.run(
+            result = run_slurm(
                 args,
                 check=True,
                 capture_output=True,
@@ -493,7 +506,7 @@ _slurm_cli_users_autocomplete() {{
         args = ["sacctmgr", "-i", "delete", "user", f"name={name}"]
 
         try:
-            result = subprocess.run(
+            result = run_slurm(
                 args,
                 check=True,
                 capture_output=True,
@@ -532,7 +545,7 @@ _slurm_cli_users_autocomplete() {{
         """
         try:
             # Always get JSON output from sacctmgr for processing
-            result = subprocess.run(
+            result = run_slurm(
                 ["sacctmgr", "show", "users", "--json"],
                 check=True,
                 capture_output=True,
@@ -599,6 +612,18 @@ _slurm_cli_users_autocomplete() {{
                 for user in users:
                     row = [cls._format_value(user, col) for col in columns]
                     print(delimiter.join(row))
+            elif template and style == "pretty":
+                prepared = [
+                    dict(user, default_qos=cls._format_value(user, "default_qos"))
+                    for user in users
+                ]
+                for output in format_rows(
+                    template,
+                    prepared,
+                    resource="users",
+                    **header_kwargs(profile, "users", profile_str),
+                ):
+                    console.print(output)
             else:  # pretty style
                 # Create table
                 table = Table(box=SIMPLE_HEAVY, show_header=True)
@@ -606,7 +631,11 @@ _slurm_cli_users_autocomplete() {{
                 # Add columns with styles
                 for col in columns:
                     style = styles.get(col, "white")
-                    table.add_column(col.title().replace("_", " "), style=style)
+                    table.add_column(
+                        col.title().replace("_", " "),
+                        style=style,
+                        min_width=8 if col == "name" else None,
+                    )
 
                 # Add rows
                 for i, user in enumerate(users):

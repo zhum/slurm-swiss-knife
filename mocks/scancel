@@ -5,6 +5,24 @@
 # Get the directory where this script is located (same as mocks directory)
 MOCKS_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 
+case "${1:-}" in
+    --help)
+        cat <<'HELP'
+Usage: scancel [OPTIONS] [JOB_IDS]
+ --help              Show help
+ -V, --version       Show version
+ -v, --verbose       Show requests
+ -s, --signal=<name>  Signal name
+ -u, --user=<name>    User selection
+HELP
+        exit 0
+        ;;
+    --version|-V)
+        echo "slurm 23.11.4"
+        exit 0
+        ;;
+esac
+
 # Parse arguments
 JOB_IDS=()
 VERBOSE=true  # Is set to true by default to check slurm-cli delete jobs

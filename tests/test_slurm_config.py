@@ -4,6 +4,7 @@ import subprocess
 import sys
 from unittest import mock
 
+import click
 import pytest
 
 # Add src to path for imports
@@ -29,71 +30,16 @@ class TestConfigInit:
 
 
 class TestConfigUpdate:
-    """Tests for Config.update."""
+    """Configuration edits must never pretend to apply settings."""
 
-    @mock.patch("subprocess.run")
-    @mock.patch("slurm_cli.utils.slurm_config.console.print")
-    def test_update_success(self, mock_print, mock_run):
-        """Test successful config update."""
-        mock_run.return_value = mock.Mock(stdout="", returncode=0)
-
-        Config.update("test", verbose=True)
-
-        mock_run.assert_called_once()
-        args = mock_run.call_args[0][0]
-        assert "scontrol" in args
-        assert "reconfigure" in args
-
-        # Should print success message
-        call_args = [str(c) for c in mock_print.call_args_list]
-        assert any("updated successfully" in str(c) for c in call_args)
-
-    @mock.patch("subprocess.run")
-    @mock.patch("slurm_cli.utils.slurm_config.console.print")
-    def test_update_with_stdout(self, mock_print, mock_run):
-        """Test update with stdout output."""
-        mock_run.return_value = mock.Mock(stdout="Configuration reloaded", returncode=0)
-
-        Config.update("test", verbose=True)
-
-        # Should print stdout in addition to success message
-        assert mock_print.call_count >= 2
-
-    @mock.patch("subprocess.run")
-    @mock.patch("slurm_cli.utils.slurm_config.console.print")
-    def test_update_failure(self, mock_print, mock_run):
-        """Test update handles failure."""
-        mock_run.side_effect = subprocess.CalledProcessError(
-            1, "scontrol", stderr="Permission denied"
-        )
-
-        Config.update("test", verbose=True)
-
-        call_args = [str(c) for c in mock_print.call_args_list]
-        assert any("Failed" in str(c) or "red" in str(c) for c in call_args)
-
-    @mock.patch("subprocess.run")
-    @mock.patch("slurm_cli.utils.slurm_config.console.print")
-    def test_update_failure_no_stderr(self, mock_print, mock_run):
-        """Test update handles failure without stderr."""
-        error = subprocess.CalledProcessError(1, "scontrol")
-        error.stderr = None
-        mock_run.side_effect = error
-
-        Config.update("test", verbose=True)
-
-        call_args = [str(c) for c in mock_print.call_args_list]
-        assert any("Failed" in str(c) or "red" in str(c) for c in call_args)
-
-    @mock.patch("subprocess.run")
-    @mock.patch("slurm_cli.utils.slurm_config.console.print")
-    def test_update_with_kwargs(self, mock_print, mock_run):
-        """Test update with kwargs (even though they're not used)."""
-        mock_run.return_value = mock.Mock(stdout="", returncode=0)
-
-        Config.update("test", option="value", verbose=True)
-
-        mock_run.assert_called_once()
+    @pytest.mark.parametrize("options", [{}, {"option": "value"}, {"dry_run": True}])
+    def test_update_is_rejected(self, options):
+        with (
+            mock.patch("subprocess.run") as native,
+            pytest.raises(click.ClickException, match="slurm-cli reconfigure"),
+        ):
+            Config.update("test", verbose=True, **options)
+        native.assert_not_called()
 
 
 class TestConfigShow:

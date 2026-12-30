@@ -1,6 +1,55 @@
 # Associations
 
+The `shares_raw` field supports both older integer values and newer structured
+values in tables, CSV, and profile templates. Numeric zero displays as `0`;
+inherited shares display as `parent`; the reset-to-default flag displays as
+`default` (one share). Unset values display as `-`, or an empty cell in CSV.
+The parent flag takes precedence over the default flag and numeric value.
+JSON output retains the original value and flags.
+See the [Slurm schema notes](https://slurm.schedmd.com/openapi_release_notes.html)
+and [executable example](../../development/association-shares-demo.md).
+
 Manage Slurm user-account associations.
+
+The optional profile field `tres_decay_half_life` exposes
+`tres.decay.half_life` from newer accounting schemas:
+
+```bash
+slurm-cli show associations --profile-str='associations.columns=account,user,tres_decay_half_life'
+slurm-cli show associations --profile-str='associations.template={account} {tres_decay_half_life}'
+```
+
+TRES entries display as comma-separated `type/name=count` pairs, preserving zero
+and using a numeric TRES ID if no name/type is available. Values are not converted
+to different time units. Empty or absent lists display as `-` (empty in CSV),
+so the profile works with legacy records. Native JSON is unchanged. This is a
+display alias, distinct from the native `TresDecayHalfLife` setter below. See the
+[executable accounting field demo](../../development/accounting-fields-demo.md).
+
+## Configure Per-TRES Decay
+
+```bash
+slurm-cli update associations name=alice account=science set \
+    TresDecayHalfLife=cpu=0,gres/gpu=30-0 --dry-run
+slurm-cli update accounts science TresDecayHalfLife=cpu=-1 --dry-run
+slurm-cli update qos normal TresDecayHalfLife=cpu=90 --dry-run
+```
+
+`TresDecayHalfLife` applies per-TRES overrides to `GrpTRESMins` decay. Bare values
+are seconds; native `min:sec`, `hr:min:sec`, `days-hr`, and `days-hr:min:sec`
+forms are forwarded unchanged. `0` stops that TRES decaying; `TRES=-1` removes
+its override. Arithmetic (`+=`/`-=`), `INFINITE`, and `UNLIMITED` are rejected.
+Association overrides inherit per TRES from parents; QoS has no parent, and its
+`NoDecay` flag takes precedence. Fairshare and `GrpWall` decay are unaffected.
+
+Create/update support covers accounts, users, associations, and QoS, including
+WHERE/SET updates. Use complete native setter names; profile aliases remain
+display-only. CLI previews validate the new values without writing.
+These setters require a saved Slurm 26.11+ client version; old/unknown clients
+are blocked, including previews. Refresh with `slurm-cli recheck-features` and
+reload completion after an upgrade. Native permissions and server constraints
+still apply. See the [native specification](https://slurm.schedmd.com/sacctmgr.html)
+and [executable setter demo](../../development/decay-segment-demo.md).
 
 ## Overview
 

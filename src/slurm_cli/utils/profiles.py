@@ -36,11 +36,14 @@ Template syntax:
 
 """
 
+import json
 import os
 import re
 import sys
 from pathlib import Path
 from typing import Any, Callable, Dict, Iterable, List, Optional, Tuple, Union
+
+from rich.markup import escape
 
 from .titles import SHORT_TITLES
 
@@ -53,6 +56,7 @@ PROFILE_FILES = [
 # Available fields for each resource type (for autocomplete)
 RESOURCE_FIELDS: Dict[str, List[str]] = {
     "jobs": [
+        "kv",
         "job_id",
         "name",
         "user_name",
@@ -86,9 +90,21 @@ RESOURCE_FIELDS: Dict[str, List[str]] = {
         "reason",
         "alloc_cpus",
         "alloc_memory",
+        "cert_flags",
+        "drained_tres",
+        "gres_chunks",
+        "hres",
+        "kv",
+        "max_drained_tres",
+        "parameters",
+        "suspend_time",
+        "tls_cert_last_renewal",
+        "topology",
     ],
     "partitions": [
+        "kv",
         "partitionname",
+        "DefSegmentSize",
         "state",
         "nodes",
         "NodeSets",
@@ -122,6 +138,7 @@ RESOURCE_FIELDS: Dict[str, List[str]] = {
         "cpubind",
         "disablerootjobs",
         "exclusiveuser",
+        "exclusive",
         "hidden",
         "jobdefaults",
         "lln",
@@ -140,12 +157,16 @@ RESOURCE_FIELDS: Dict[str, List[str]] = {
     ],
     "users": [
         "name",
+        "default_qos",
         "default_account",
         "admin_level",
         "coordinators",
     ],
     "qos": [
         "name",
+        "max_jobs_count",
+        "max_tres_minutes_total",
+        "tres_decay_half_life",
         "id",
         "priority",
         "max_wall",
@@ -157,6 +178,7 @@ RESOURCE_FIELDS: Dict[str, List[str]] = {
         "grace_time",
     ],
     "reservations": [
+        "kv",
         "name",
         "start_time",
         "end_time",
@@ -169,6 +191,7 @@ RESOURCE_FIELDS: Dict[str, List[str]] = {
     ],
     "associations": [
         "account",
+        "tres_decay_half_life",
         "user",
         "cluster",
         "partition",
@@ -640,7 +663,7 @@ def get_profile_manager() -> ProfileManager:
 
 
 def parse_columns_with_sort(
-    columns: Union[List[str], str, None]
+    columns: Union[List[str], str, None],
 ) -> Tuple[Optional[Union[List[str], str]], Optional[str], bool]:
     """Parse column list and extract sort field if present.
 
@@ -942,6 +965,8 @@ def is_field_empty(
         return True
     if isinstance(value, list) and len(value) == 0:
         return True
+    if field.lower() == "kv" and isinstance(value, (dict, list)):
+        return False
     if isinstance(value, dict):
         # Handle set/number pattern - empty if not set
         if "set" in value and not value.get("set"):
@@ -1046,7 +1071,10 @@ def get_header_config(
     )
     builtin = {f: "|" + s for f, s in SHORT_TITLES.get(resource, {}).items()}
     titles = merge_titles(
-        builtin, default_titles or {}, config.get("titles", {}), inline.get("titles", {})
+        builtin,
+        default_titles or {},
+        config.get("titles", {}),
+        inline.get("titles", {}),
     )
     return mode, titles
 
@@ -1058,7 +1086,9 @@ def header_kwargs(
     default_titles: Optional[Dict[str, str]] = None,
 ) -> Dict[str, Any]:
     """Keyword arguments for format_rows()."""
-    mode, titles = get_header_config(profile_name, resource, profile_str, default_titles)
+    mode, titles = get_header_config(
+        profile_name, resource, profile_str, default_titles
+    )
     return {"header": mode, "titles": titles}
 
 
@@ -1123,6 +1153,10 @@ def format_with_template(
 
         if value is None:
             return "-"
+        if field.lower() == "kv":
+            if isinstance(value, (dict, list)):
+                return json.dumps(value, ensure_ascii=False, separators=(",", ":"))
+            return str(value)
 
         # Format value
         if value_formatter:
@@ -1209,7 +1243,14 @@ def format_rows(
     templates only). Fields become auto-width so titles line up; in full/short
     mode a title also widens its column, in trunc mode it is cut to the width.
     """
-    rows = list(rows)
+    rows = [
+        (
+            dict(row, kv=escape(format_with_template("{kv}", row)))
+            if "kv" in row and row["kv"] is not None
+            else row
+        )
+        for row in rows
+    ]
     mode = header if header in ("full", "short", "trunc") else None
     template = template.replace("\\n", "\n")
     if mode and ("\n" in template or not rows):
@@ -1232,8 +1273,7 @@ def format_rows(
     for row in rows:  # first pass only collects widths
         format_with_template(template, row, min_widths=widths, **kwargs)
     lines = [
-        format_with_template(template, row, min_widths=widths, **kwargs)
-        for row in rows
+        format_with_template(template, row, min_widths=widths, **kwargs) for row in rows
     ]
     if mode:
         lines.insert(0, _header_line(template, mode, titles or {}, widths))
@@ -1266,12 +1306,11 @@ def _get_resource_fields() -> Dict[str, Dict[str, str]]:
     from .events import Event
     from .jobs import Job
     from .nodes import Node
+    from .partition_stats import get_profile_fields as pstats_fields
     from .partitions import Partition
     from .qos import Qos
     from .reservations import Reservation
     from .users import User
-
-    from .partition_stats import get_profile_fields as pstats_fields
 
     return {
         "pstats": pstats_fields(),
@@ -1354,7 +1393,9 @@ def show_profile_help(resource: str) -> bool:
     print("  postfix ! truncates longer values; postfix + makes N a minimum")
     print("  (actual width = widest value over all rows). Example: {name:-12+}")
     print("  {f::} = {f:0+}; with alignment {f::+} or {f:+:} (right)")
-    print("Header line (single-line templates): --header=full|short|trunc, -H, --no-header,")
+    print(
+        "Header line (single-line templates): --header=full|short|trunc, -H, --no-header,"
+    )
     print("  resource.header=MODE, resource.titles.FIELD=Full|Short, SLURM_CLI_HEADER")
     print()
     print("Example:")

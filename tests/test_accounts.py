@@ -7,6 +7,7 @@ import sys
 from contextlib import redirect_stdout
 from unittest.mock import MagicMock, patch
 
+import click
 import pytest
 
 # Add src to path for imports
@@ -100,12 +101,9 @@ class TestAccountCreate:
         with patch.object(subprocess, "run", side_effect=error):
             output = io.StringIO()
             with redirect_stdout(output):
-                Account.create("existingaccount")
-
-            result = output.getvalue()
-            assert "Creating account: existingaccount" in result
-            assert "Failed to create account" in result
-            assert "Account already exists" in result
+                with pytest.raises(click.ClickException) as failure:
+                    Account.create("existingaccount")
+                assert "Account already exists" in str(failure.value)
 
     def test_create_account_failure_without_stderr(self):
         """Test account creation failure without stderr message."""
@@ -113,10 +111,9 @@ class TestAccountCreate:
         with patch.object(subprocess, "run", side_effect=error):
             output = io.StringIO()
             with redirect_stdout(output):
-                Account.create("badaccount")
-
-            result = output.getvalue()
-            assert "Failed to create account" in result
+                with pytest.raises(click.ClickException) as failure:
+                    Account.create("badaccount")
+                assert "returned non-zero exit status 1" in str(failure.value)
 
 
 class TestAccountUpdate:
@@ -185,10 +182,9 @@ class TestAccountUpdate:
         with patch.object(subprocess, "run", side_effect=error):
             output = io.StringIO()
             with redirect_stdout(output):
-                Account.update("testaccount", description="Updated")
-
-            result = output.getvalue()
-            assert "Failed to update account" in result
+                with pytest.raises(click.ClickException) as failure:
+                    Account.update("testaccount", description="Updated")
+                assert "Permission denied" in str(failure.value)
 
     def test_update_account_verbose(self):
         """Test account update with verbose output."""
@@ -208,9 +204,20 @@ class TestAccountDelete:
     def test_delete_account(self):
         """Test account delete method."""
         output = io.StringIO()
-        with redirect_stdout(output):
+        with (
+            patch.object(
+                subprocess, "run", return_value=create_mock_subprocess_result()
+            ) as native,
+            redirect_stdout(output),
+        ):
             Account.delete("testaccount")
 
+        native.assert_called_once_with(
+            ["sacctmgr", "-i", "delete", "account", "where", "name=testaccount"],
+            check=True,
+            capture_output=True,
+            text=True,
+        )
         result = output.getvalue()
         assert "Deleting account: testaccount" in result
 
@@ -648,7 +655,6 @@ class TestAccountAutocomplete:
 
     def test_autocomplete_contains_account_options(self):
         """Test autocomplete script includes account options."""
-        from slurm_cli.utils.accounts import ACCOUNT_OPTIONS
 
         result = Account.generate_autocomplete_options()
         # Check lowercase version of options are in the script

@@ -21,8 +21,15 @@ def get_common_autocomplete_functions() -> str:
 # Cache timeout in seconds
 _SLURM_CACHE_TIMEOUT={Resource.CACHE_TIMEOUT}
 
-# Per-user cache directory (same as utils.cache_dir() in Python)
-_SLURM_CACHE_DIR="${{TMPDIR:-/tmp}}/slurm_cli-$(id -u)"
+# Resolve the current cluster context once per completion invocation.
+_SLURM_CACHE_DIR=""
+_slurm_cache_context() {{
+    local _cli="${{COMP_WORDS[0]:-slurm-cli}}" directory
+    directory="$("$_cli" _cache-dir 2>/dev/null)" || \\
+        directory="$(slurm-cli _cache-dir 2>/dev/null)" || return 1
+    [[ -d "$directory" && -O "$directory" && ! -L "$directory" ]] || return 1
+    _SLURM_CACHE_DIR="$directory"
+}}
 
 # Check if cache update is disabled via environment variable
 # Returns 0 if updates are disabled, 1 otherwise
@@ -37,6 +44,7 @@ _slurm_cache_updates_disabled() {{
 _slurm_ensure_cache() {{
     local file="$1"
     local resource="$2"
+    [[ -n "$_SLURM_CACHE_DIR" ]] || return
 
     # Skip if updates are disabled
     _slurm_cache_updates_disabled && return
@@ -81,6 +89,7 @@ _slurm_complete() {{
 _slurm_cache_get() {{
     local file="$1"
     local jq_expr="$2"
+    [[ -n "$_SLURM_CACHE_DIR" ]] || return
     # only read files that are ours
     if [ -f "$file" ] && [ -O "$file" ]; then
         jq -r "$jq_expr" "$file" 2>/dev/null | tr '\\n' ' '

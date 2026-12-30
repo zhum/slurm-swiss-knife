@@ -5,7 +5,7 @@ from unittest.mock import patch
 import pytest
 from click.testing import CliRunner
 
-from slurm_cli.cli import main, register_commands
+from slurm_cli.cli import main
 
 
 @pytest.fixture
@@ -111,7 +111,7 @@ def test_cancel_reboot_error_handling(runner):
             1, "scontrol", stderr="Permission denied"
         )
         result = runner.invoke(main, ["cancel-reboot", "node001"])
-        assert result.exit_code == 0
+        assert result.exit_code == 1
         assert "Error" in result.output
 
 
@@ -124,7 +124,7 @@ def test_cancel_reboot_not_found(runner):
     with patch("subprocess.run") as mock_run:
         mock_run.side_effect = FileNotFoundError()
         result = runner.invoke(main, ["cancel-reboot", "node001"])
-        assert result.exit_code == 0
+        assert result.exit_code == 1
         assert "scontrol not found" in result.output
 
 
@@ -362,7 +362,7 @@ def test_cancel_reboot_empty_string_nodes(runner):
     register_commands()
 
     # When empty string is provided, it should resolve to no nodes
-    with patch("subprocess.run") as mock_run:
+    with patch("subprocess.run"):
         with patch("slurm_cli.cli.resolve_node_filters") as mock_resolve:
             mock_resolve.return_value = (set(), [])
             result = runner.invoke(main, ["cancel-reboot", ""])
@@ -380,7 +380,7 @@ def test_cancel_reboot_empty_set_nodes(runner):
     register_commands()
 
     # When a filter resolves to an empty set, the function should handle it gracefully
-    with patch("subprocess.run") as mock_run:
+    with patch("subprocess.run"):
         with patch("slurm_cli.cli.resolve_node_filters") as mock_resolve:
             mock_resolve.return_value = (set(), [])
             result = runner.invoke(main, ["cancel-reboot", "partition=nonexistent"])

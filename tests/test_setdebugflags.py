@@ -132,7 +132,7 @@ def test_setdebugflags_error(runner):
     with patch("subprocess.run") as mock_run:
         mock_run.side_effect = sp.CalledProcessError(1, "scontrol", stderr="Error")
         result = runner.invoke(main, ["setdebugflags", "+Backfill"])
-        assert result.exit_code == 0
+        assert result.exit_code == 1
         assert "Error" in result.output
 
 
@@ -140,7 +140,7 @@ def test_setdebugflags_not_found(runner):
     with patch("subprocess.run") as mock_run:
         mock_run.side_effect = FileNotFoundError()
         result = runner.invoke(main, ["setdebugflags", "+Backfill"])
-        assert result.exit_code == 0
+        assert result.exit_code == 1
         assert "scontrol not found" in result.output
 
 

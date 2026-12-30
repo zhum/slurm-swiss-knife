@@ -133,7 +133,7 @@ Cancel a pending node reboot.
 .RI ( hol )
 Hold jobs (pause scheduling).  Accepts job IDs or filter expressions.
 .br
-Options: \fB\-r\fR/\fB\-\-reason\fR \fISTR\fR, \fB\-u\fR/\fB\-\-user\fR (user hold).
+Options: \fB\-u\fR/\fB\-\-user\fR (user hold).  Custom hold reasons are unsupported.
 .TP
 .B release
 .RI ( rel )
@@ -200,6 +200,126 @@ Show the \fBslurm\-cli\fR version and the underlying Slurm version.
 .TP
 .B topology
 Show network topology.
+.TP
+.B drainedtres [TresName=VALUE] [NodeName=VALUE]
+Also available as show drainedtres with the same arguments and options.
+Show drained TRES, preserving native output. Supports --exact to request
+separate device records, subject to the saved capability check.
+The abbreviations dr, dra, and drai remain aliases for drain.
+.TP
+.B update tres TRES NodeName=NODES Action=Drain|Resume|SetDrain SELECTOR [Reason=TEXT]
+Drain or resume selected GRES devices, CPU indexes, or memory counts. The TRES
+name may also be supplied as TresName=VALUE. Requires a node name/hostlist and
+Index=INDEXES, Uuid=UUIDS (GRES only), or Count=COUNT (count-only GRES or memory).
+Memory counts are MiB. Index supports comma-separated indexes/ranges.
+ALL cannot be combined with another selector; Count cannot be mixed with Index
+or Uuid. Specific Index and Uuid may be combined for Slurm to verify identity.
+Drain and SetDrain require Reason; Resume rejects Reason. SetDrain makes the
+drained set/count exact and may resume resources outside the selected set.
+Repeated count-based Drain adds another count. Selecting a CPU thread drains
+its physical core. Shared mps/shard GRES require draining the backing resource.
+Running jobs retain their allocations; the node may remain DEGRADED and schedulable
+unless MaxDrainedTres thresholds trigger whole-node draining.
+Supports --dry-run and -v. Requires saved update and show drainedtres client
+support. No mutating support probe is performed. Native failures exit nonzero.
+.TP
+.B topoconf
+Also available as show topoconf with the same options.
+Show running topology configuration, preserving native format and indentation.
+Both query commands support --dry-run and -v/--verbose and require support
+in the saved Slurm capability check.
+.TP
+.B sacct [OPTIONS]
+Report job and step accounting, preserving native sacct output.
+Use --format/-o with comma-separated native fields, --jobs/-j with job or step
+IDs, --starttime/-S and --endtime/-E for the time window, and --user/-u to filter
+users. --parsable2/-P emits native pipe-delimited records; --noheader/-n omits
+headers. Supports -v/--verbose and --dry-run.
+--list-fields lists fields from the saved client capability check. New fields
+include AvePids, Billing, BillingRaw, Exclusive, MaxPids, MaxPidsNode, MaxPidsTask,
+OriginalSLUID, OverSubscribe, QOSREQ, ReqReservation, Restarts, SLUID, SegmentSize,
+and SlurmRC. Only fields advertised by the installed client are selectable.
+Field names are case-insensitive and may include native %WIDTH modifiers.
+Without --format the native default report and SACCT_FORMAT apply, retaining
+legacy compatibility. Unsupported requested fields/options fail before execution.
+Refresh saved fields with slurm-cli recheck-features.
+.TP
+.B sbatch [--kv JSON] [--dry-run] SCRIPT [ARGS...]
+Submit a batch script (alias submit), preserving native output including job ID.
+All wrapper options must precede SCRIPT; subsequent words are script arguments.
+Scheduling settings use native #SBATCH directives or Slurm environment variables.
+There is no full native option passthrough or interactive srun/salloc wrapper.
+--kv accepts a JSON object; --kv= gives no document. Saved help gates --kv;
+normal submission remains available on older clients. Discovery only uses
+--help/--version and never submits a job. -v shows the native command.
+.TP
+.B update jobs ID KV=JSON --accounting [--cluster NAME]
+Edit a completed job's accounting document through sacctmgr modify job. Requires
+explicit numeric job IDs (optionally comma-separated), exactly one KV assignment,
+a detected 26.11+ sacctmgr client and modify-job support. KV= clears the document;
+accounting JSON Patch is unsupported. --cluster scopes accounting selection.
+Confirmation or local/global --yes is required; --dry-run only previews.
+No live-job cache or scontrol client is needed. Slurm enforces ended-job status
+and owner/operator/administrator permissions. Coordinator status alone is
+insufficient. These edits do not require AccountingStoreFlags=job_kv.
+Native errors are reported without falling back to another backend.
+.TP
+.B load FILE [--declarative]
+Import a readable native sacctmgr accounting configuration file. Normal loading
+retains legacy behavior. --declarative requires a saved 26.11+ client version;
+it reconciles listed entities in place and can reset omitted limits/settings.
+Unlisted entities are unchanged and none are deleted. Earlier changes may
+remain committed after a failure. The clean option is not exposed.
+--dry-run previews the quoted command without importing; it does not validate
+file contents or calculate a database diff. Local/global --yes skips the
+confirmation prompt. -v/--verbose shows the command. Native output and exit
+status are preserved. Slurm enforces permissions and server compatibility.
+Refresh capabilities with recheck-features; use --force-update on subsequent
+accounting displays when fresh data is needed.
+.TP
+.B swait [JOB_STEP]
+Wait through a running job's step manager. JOB_STEP is a job ID, single array
+task, or SLUID, optionally followed by .STEP_ID. Without it, native swait uses
+the Slurm job environment. --follow streams completions until steps drain and
+cannot be combined with a step target. --timeout SECONDS accepts nonnegative
+integers; 0 means unlimited. -Q/--quiet suppresses native informational output;
+repeated -v/--verbose increases native verbosity. Quiet and verbose conflict.
+Supports global/local --dry-run. Native output streams without buffering and
+native exit status is preserved: in 26.11, 0 means wait complete, 1 error,
+2 timeout, and 3 unavailable step result. Step success must be read from the
+completion record. Follow may miss completions near drain; use a step target
+for a specific result and sacct for steps that already ended.
+Saved help gates options and step selection (introduced alongside --follow).
+Older clients retain whole-job waits; step/follow require a running 26.11+
+job stepmgr as well. Unsupported servers report native errors without fallback.
+Refresh client detection with slurm-cli recheck-features.
+.TP
+.B getent [NODE_NAME]
+Print native user/group information for job steps on the local host.
+NODE_NAME selects a local daemon in a multiple-slurmd setup; it does not
+query a remote node. Supports --dry-run and -v/--verbose, and is available
+only when the saved Slurm capability check supports getent.
+.TP
+.B listjobs [NODE_NAME]
+Print native job listings from job steps on the local host.
+NODE_NAME selects a local daemon in a multiple-slurmd setup.
+.TP
+.B liststeps [NODE_NAME]
+Print native job-step listings on the local host.
+NODE_NAME selects a local daemon in a multiple-slurmd setup.
+Both listing commands support --dry-run and -v/--verbose. Each is available
+only when supported by the saved Slurm capability check.
+.TP
+.B tasknode [JOB_STEP] [task=TASK_ID]
+Print native task-to-node placement from the local slurmstepd. Run on a node
+of the step as the job owner, root, or SlurmUser. JOB_STEP is a job ID or SLUID,
+optionally followed by .STEP_ID. Without it, Slurm uses SLURM_JOB_SLUID
+(falling back to SLURM_JOB_ID) and SLURM_STEP_ID. Without a step ID, local
+steps with task layouts are shown. Batch and extern steps have no task layout.
+TASK_ID is a nonnegative global task rank. Array/component notation is not
+accepted by Slurm; use the task/component's own job ID or SLUID.
+Supports --dry-run and -v/--verbose, and requires saved capability support.
+The abbreviation task selects tasknode; ta continues to select takeover.
 .TP
 .B daemons
 .RI ( dae )
@@ -271,6 +391,31 @@ reservations	reservation
 users	user
 .TE
 .
+.SS JSON metadata
+Jobs, nodes, partitions, and reservations accept KV=JSON to replace their
+metadata object, KV= to clear it, or KVPatch=JSON to apply an RFC 6902 patch.
+Quote JSON as one shell argument. Only one setter may be supplied, once.
+KVPatch is update-only; native resource creation may include KV.
+Requires saved Slurm 26.11+ client detection and native command support.
+JSON/patch syntax and compact size are checked locally. Slurm enforces nesting,
+permissions, plugin support, and patch results. Patch atomicity is per object;
+multiple-target operations may partially succeed. Native errors are reported
+without a local read/modify/write fallback. Use --dry-run for previews.
+The optional kv profile field and native JSON output expose metadata.
+sacct --kv requires explicit --jobs and saved option support. Recording job
+metadata requires AccountingStoreFlags=job_kv; reservation history uses resv_kv.
+Partition runtime metadata may be lost on restart/reconfigure without KeepPartInfo.
+Reservation create/update execute native commands, including without metadata.
+.SS Newer native write parameters
+Accounts, users, associations and QoS accept TresDecayHalfLife=TRES=VALUE[,TRES=VALUE].
+Bare values are seconds; native time forms are preserved. Zero stops decay for
+that TRES; TRES=-1 removes an override. Relative arithmetic, INFINITE and
+UNLIMITED are rejected. This affects GrpTRESMins decay, not fairshare or GrpWall.
+Partitions accept defsegmentsize=0..65534 (also DefSegmentSize); zero opts out
+of the cluster-wide default. Segment-capable topology and native scheduling
+constraints still apply. Create/update, WHERE/SET, and previews validate the new
+setters. Writes/completion require a saved Slurm 26.11+ client version; refresh
+with recheck-features after upgrading.
 .SH FILTERING
 Most commands accept filter expressions to select objects instead of providing
 explicit names.

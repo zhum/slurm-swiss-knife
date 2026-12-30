@@ -1,5 +1,9 @@
 # Users
 
+User association writes accept `TresDecayHalfLife`, for example
+`slurm-cli update users name=alice account=science set TresDecayHalfLife=cpu=90 --dry-run`.
+See [per-TRES decay configuration](associations.md#configure-per-tres-decay).
+
 Manage Slurm user accounts.
 
 ## Show Users
@@ -26,6 +30,19 @@ slurm-cli show users --json
 
 `auser` uses the jobs slurmctld still knows about (running, pending and recently
 finished), so a user whose jobs have all aged out is not active.
+
+The profile field `default_qos` exposes the native numeric `default.qos` ID:
+
+```bash
+slurm-cli show users --profile-str='users.columns=name,default_qos'
+slurm-cli show users --profile-str='users.template={name} default_qos={default_qos}'
+```
+
+It is available in field discovery (`--list-fields users`), completion, tables,
+CSV, and templates. Zero remains `0`; absent values on older releases display
+as `-`. This does not resolve the ID to a QoS name or add a write option.
+Raw JSON is unchanged. See the
+[executable demo](../../development/accounting-fields-demo.md).
 
 ## Create Users
 

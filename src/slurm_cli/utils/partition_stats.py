@@ -88,7 +88,10 @@ def compute_stats(
         states = [states] if isinstance(states, str) else states
         group = node_group(states)
         total = {"cpu": _num(node.get("cpus")), "mem": _num(node.get("real_memory"))}
-        used = {"cpu": _num(node.get("alloc_cpus")), "mem": _num(node.get("alloc_memory"))}
+        used = {
+            "cpu": _num(node.get("alloc_cpus")),
+            "mem": _num(node.get("alloc_memory")),
+        }
         gt, gu = parse_gres(node.get("gres")), parse_gres(node.get("gres_used"))
         for g, n in gt.items():
             total[g], used[g] = n, gu.get(g, 0)
@@ -148,7 +151,9 @@ def _add(b: Dict[str, Any], kind: str, job: Dict[str, Any]) -> None:
     b[kind] += 1
     if kind == "other":
         return
-    tres = parse_tres(job.get("tres_alloc_str" if kind == "running" else "tres_req_str"))
+    tres = parse_tres(
+        job.get("tres_alloc_str" if kind == "running" else "tres_req_str")
+    )
     b[f"cpus_{kind}"] += tres.get("cpu", 0)
     b[f"gpus_{kind}"] += tres.get("gres/gpu", 0)
     if kind == "running":
@@ -234,7 +239,10 @@ def user_rows(
 
 
 def user_columns(rows: List[Dict[str, Any]]) -> List[str]:
-    fixed = set(_bucket_fields(_bucket() | {"nodes_running": 0})) | {"name", "partitions"}
+    fixed = set(_bucket_fields(_bucket() | {"nodes_running": 0})) | {
+        "name",
+        "partitions",
+    }
     return USER_COLUMNS + sorted({k for r in rows for k in r} - fixed)
 
 
@@ -331,7 +339,14 @@ FIELDS = {
     "partitions": "[--by-user] 'partition:run/pend/other' for each partition",
     "<partition>": "[--by-user] run/pend/other jobs in the partition with that name",
 }
-USER_COLUMNS = ["name", "jobs_running", "jobs_pending", "jobs_other", "cpu_used", "gpu_used"]
+USER_COLUMNS = [
+    "name",
+    "jobs_running",
+    "jobs_pending",
+    "jobs_other",
+    "cpu_used",
+    "gpu_used",
+]
 USER_HEADERS = {
     "name": "User", "jobs_running": "Run", "jobs_pending": "Pend",
     "jobs_other": "Other", "cpu_used": "CPUs run", "gpu_used": "GPUs run",
@@ -398,7 +413,9 @@ def csv_lines(
     titles: Dict[str, str] = HEADERS,
     mode: Optional[str] = None,
 ) -> List[str]:
-    head = [] if mode == "none" else [sep.join(_heading(c, mode, titles) for c in columns)]
+    head = (
+        [] if mode == "none" else [sep.join(_heading(c, mode, titles) for c in columns)]
+    )
     return head + [sep.join(str(r.get(c, "")) for c in columns) for r in rows]
 
 
@@ -431,9 +448,11 @@ def print_stats(
         )
         for c in columns:
             table.add_column(
-                _heading(c, mode or "full", titles)
-                if mode or c in titles
-                else c.replace("_", " ").title(),
+                (
+                    _heading(c, mode or "full", titles)
+                    if mode or c in titles
+                    else c.replace("_", " ").title()
+                ),
                 justify="left" if c in ("name", "state", "max_time") else "right",
                 no_wrap=True,
                 style=(styles or {}).get(c, ""),
@@ -443,10 +462,20 @@ def print_stats(
         console.print(table)
     for name, p in sorted(stats.items()):
         if states:
-            console.print(f"[partition]{name}[/partition] node states: "
-                          + (", ".join(f"{k}={v}" for k, v in sorted(p["node_states"].items())) or "-"))
-            console.print(f"[partition]{name}[/partition] job states: "
-                          + (", ".join(f"{k}={v}" for k, v in sorted(p["job_states"].items())) or "-"))
+            console.print(
+                f"[partition]{name}[/partition] node states: "
+                + (
+                    ", ".join(f"{k}={v}" for k, v in sorted(p["node_states"].items()))
+                    or "-"
+                )
+            )
+            console.print(
+                f"[partition]{name}[/partition] job states: "
+                + (
+                    ", ".join(f"{k}={v}" for k, v in sorted(p["job_states"].items()))
+                    or "-"
+                )
+            )
         for what, on in (("users", users), ("accounts", accounts)):
             if not on or not p[what]:
                 continue
@@ -455,7 +484,14 @@ def print_stats(
             for c in ("Run", "Pend", "Other", "CPUs run", "GPUs run"):
                 t.add_column(c, justify="right")
             for who, r in sorted(
-                p[what].items(), key=lambda kv: (-kv[1]["running"], -kv[1]["pending"], kv[0])
+                p[what].items(),
+                key=lambda kv: (-kv[1]["running"], -kv[1]["pending"], kv[0]),
             ):
-                t.add_row(who, *(str(r[k]) for k in ("running", "pending", "other", "cpus", "gpus")))
+                t.add_row(
+                    who,
+                    *(
+                        str(r[k])
+                        for k in ("running", "pending", "other", "cpus", "gpus")
+                    ),
+                )
             console.print(t)

@@ -7,6 +7,7 @@ import sys
 from contextlib import redirect_stdout
 from unittest.mock import MagicMock, patch
 
+import click
 import pytest  # noqa: F401
 
 # Add src to path for imports
@@ -91,11 +92,9 @@ class TestQosCreate:
         with patch.object(subprocess, "run", side_effect=error):
             output = io.StringIO()
             with redirect_stdout(output):
-                Qos.create("existingqos")
-
-            result = output.getvalue()
-            assert "Creating QoS: existingqos" in result
-            assert "Failed to create QoS" in result
+                with pytest.raises(click.ClickException) as failure:
+                    Qos.create("existingqos")
+                assert "QoS already exists" in str(failure.value)
 
     def test_create_qos_failure_without_stderr(self):
         """Test QoS creation failure without stderr."""
@@ -103,10 +102,9 @@ class TestQosCreate:
         with patch.object(subprocess, "run", side_effect=error):
             output = io.StringIO()
             with redirect_stdout(output):
-                Qos.create("badqos")
-
-            result = output.getvalue()
-            assert "Failed to create QoS" in result
+                with pytest.raises(click.ClickException) as failure:
+                    Qos.create("badqos")
+                assert "returned non-zero exit status 1" in str(failure.value)
 
 
 class TestQosUpdate:
@@ -243,10 +241,9 @@ class TestQosUpdate:
         with patch.object(subprocess, "run", side_effect=error):
             output = io.StringIO()
             with redirect_stdout(output):
-                Qos.update("nonexistent", priority=100)
-
-            result = output.getvalue()
-            assert "Failed to update QoS" in result
+                with pytest.raises(click.ClickException) as failure:
+                    Qos.update("nonexistent", priority=100)
+                assert "No matching QoS" in str(failure.value)
 
     def test_update_qos_verbose(self):
         """Test update with verbose flag."""
@@ -377,10 +374,9 @@ class TestQosDelete:
         with patch.object(subprocess, "run", side_effect=error):
             output = io.StringIO()
             with redirect_stdout(output):
-                Qos.delete("nonexistent")
-
-            result = output.getvalue()
-            assert "Failed to delete QoS" in result
+                with pytest.raises(click.ClickException) as failure:
+                    Qos.delete("nonexistent")
+                assert "QoS not found" in str(failure.value)
 
 
 class TestQosShow:

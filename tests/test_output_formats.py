@@ -5,10 +5,7 @@ import json
 import subprocess
 import sys
 from contextlib import redirect_stdout
-from typing import Any, Dict, List
 from unittest.mock import MagicMock, patch
-
-import pytest
 
 # Add src to path for imports
 sys.path.insert(0, "src")
@@ -495,7 +492,7 @@ class TestEmptyDataHandling:
                 Account.show(style="pretty")
 
             # Should not crash, may show "no accounts" message
-            result = output.getvalue()
+            output.getvalue()
             # Empty list is handled gracefully
             assert True  # No exception was raised
 

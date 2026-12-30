@@ -7,6 +7,29 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.2.4] - 2026-12-30
+
+### Added
+
+- Saved Slurm capability checks, explicit rechecks, and legacy query fallbacks.
+- Local job/step commands, topology and drained-TRES views, task-node lookup,
+  accounting reports, batch submission, step-aware waits, and accounting imports.
+- JSON metadata submission, display and editing, per-device TRES draining, and
+  newer node, partition, association, QoS and accounting fields and setters.
+- Release inventory collectors, executable usage demos, Makefile check targets,
+  and isolated Docker integration tests across real Slurm releases.
+
+### Fixed
+
+- Apply partition changes instead of only echoing native commands.
+- Reject invalid settings and exclusions before writes; report native failures
+  with nonzero exits and reject unsupported custom hold reasons.
+- Scope caches to cluster context and query, expire resource name lists and event
+  caches, and preserve successful empty refreshes.
+- Preserve literal JSON metadata in colored templates and CSV output.
+- Correct multidimensional hostlists, bulk job controls, resource help,
+  autocomplete, accounting write validation, mock capability probes and lint setup.
+
 ## [1.2.3] - 2026-12-17
 
 ### Added

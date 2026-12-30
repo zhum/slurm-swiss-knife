@@ -10,6 +10,7 @@ The mock system provides fake implementations of Slurm commands:
 - `scontrol` - Cluster control
 - `squeue` - Job queue
 - `sinfo` - Cluster info
+- `scancel` - Job cancellation
 
 ## Quick Start
 
@@ -17,7 +18,10 @@ The mock system provides fake implementations of Slurm commands:
 
 ```bash
 # Add mocks to PATH
-export PATH=$PATH:./mocks
+export PATH="$PWD/mocks:$PATH"
+
+# Refresh the saved capability inventory for this mock-client context
+slurm-cli recheck-features
 
 # Now slurm-cli uses mock commands
 slurm-cli show partitions
@@ -28,13 +32,18 @@ slurm-cli show users --json
 
 ```bash
 # Run command with mocks
-PATH=$PATH:./mocks ./slurm-cli show qos
+PATH="$PWD/mocks:$PATH" ./slurm-cli show qos
 
 # Run tests with mocks
-PATH=$PATH:./mocks poetry run pytest
+PATH="$PWD/mocks:$PATH" poetry run pytest
 ```
 
 ## Mock Commands
+
+All five mock clients answer `--help` and `--version`, allowing normal saved
+capability checks to run. They report version 23.11.4 and advertise the commands
+and options they emulate. Newer optional features remain disabled in this context.
+See the [executable audit demo](audit-remaining-demo.md) for a session with isolated caches.
 
 ### sacctmgr
 

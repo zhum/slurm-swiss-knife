@@ -8,6 +8,32 @@
 # Get the directory where this script is located (same as mocks directory)
 MOCKS_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 
+case "${1:-}" in
+    --help)
+        cat <<'HELP'
+Usage: squeue [OPTIONS]
+ -h, --noheader       No header
+ --help              Show help
+ -V, --version       Show version
+ --json              JSON output
+ -u, --user=<users>   Filter users
+ -p, --partition=<names> Filter partitions
+ -A, --account=<names> Filter accounts
+ -t, --states=<states> Filter states
+ -n, --name=<names>   Filter names
+ -w, --nodelist=<nodes> Filter nodes
+ -R, --reservation=<name> Filter reservations
+ -o, --format=<format> Output format
+ -O, --Format=<fields> Extended output
+HELP
+        exit 0
+        ;;
+    --version|-V)
+        echo "slurm 23.11.4"
+        exit 0
+        ;;
+esac
+
 # Extract filters if present
 USER_FILTER=""
 PARTITION_FILTER=""

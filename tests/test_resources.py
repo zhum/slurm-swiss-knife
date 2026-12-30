@@ -480,7 +480,7 @@ class TestUpdateCache:
                 assert len(result["jobs"]) == 3
 
                 # Check list file has job IDs
-                with open(f"{tmpdir}/jobs.list") as f:
+                with open(Resource.cache_path("jobs", list_file=True)) as f:
                     list_data = json.load(f)
                 assert list_data == ["12345", "12346", "12347"]
             finally:
@@ -512,6 +512,7 @@ class TestCachedResource:
             try:
                 cache_file = f"{tmpdir}/test.json"
                 Resource.CACHE_FILES["qos"] = cache_file
+                cache_file = Resource.cache_path("qos")
 
                 # Create fresh cache file
                 test_data = {"normal": {"priority": 100}}
@@ -538,6 +539,7 @@ class TestCachedResource:
             try:
                 cache_file = f"{tmpdir}/test.json"
                 Resource.CACHE_FILES["qos"] = cache_file
+                cache_file = Resource.cache_path("qos")
                 Resource.CACHE_TIMEOUT = 0  # Force expire
 
                 # Create old cache file
@@ -569,6 +571,7 @@ class TestCachedResource:
             try:
                 cache_file = f"{tmpdir}/test.json"
                 Resource.CACHE_FILES["qos"] = cache_file
+                cache_file = Resource.cache_path("qos")
 
                 # Create fresh cache file
                 with open(cache_file, "w") as f:
@@ -594,6 +597,7 @@ class TestCachedResource:
             try:
                 cache_file = f"{tmpdir}/nonexistent.json"
                 Resource.CACHE_FILES["qos"] = cache_file
+                cache_file = Resource.cache_path("qos")
 
                 result = Resource.cached_resource("qos")
 
@@ -618,6 +622,7 @@ class TestCachedResourceList:
             try:
                 list_file = f"{tmpdir}/test.list"
                 Resource.CACHE_LIST_FILES["qos"] = list_file
+                list_file = Resource.cache_path("qos", list_file=True)
 
                 test_data = ["normal", "high", "low"]
                 with open(list_file, "w") as f:
@@ -639,11 +644,12 @@ class TestCachedResourceList:
             try:
                 list_file = f"{tmpdir}/nonexistent.list"
                 Resource.CACHE_LIST_FILES["qos"] = list_file
+                list_file = Resource.cache_path("qos", list_file=True)
 
                 _ = Resource.cached_resource_list("qos")
 
                 # Should call cached_resource to update
-                mock_cached.assert_called_once_with("qos")
+                mock_cached.assert_called_once_with("qos", force_update=True)
             finally:
                 Resource.CACHE_LIST_FILES = original_files
 
@@ -654,6 +660,7 @@ class TestCachedResourceList:
             try:
                 list_file = f"{tmpdir}/invalid.list"
                 Resource.CACHE_LIST_FILES["qos"] = list_file
+                list_file = Resource.cache_path("qos", list_file=True)
 
                 with open(list_file, "w") as f:
                     f.write("not valid json")
@@ -921,11 +928,12 @@ class TestDamagedCache:
         try:
             Resource.CACHE_FILES["qos"] = str(tmp_path / "qos.json")
             Resource.CACHE_LIST_FILES["qos"] = str(tmp_path / "qos.list")
-            (tmp_path / "qos.json").write_text('{"qos": [')  # cut off mid-write
+            with open(Resource.cache_path("qos"), "w") as f:
+                f.write('{"qos": [')  # cut off mid-write
             with patch.object(Resource, "run_cmd_json", return_value={"qos": []}):
                 assert Resource.cached_resource("qos") == {"qos": []}
-            assert json.load(open(tmp_path / "qos.json")) == {"qos": []}
-            assert oct(os.stat(tmp_path / "qos.json").st_mode & 0o777) == "0o600"
+            assert json.load(open(Resource.cache_path("qos"))) == {"qos": []}
+            assert oct(os.stat(Resource.cache_path("qos")).st_mode & 0o777) == "0o600"
             assert not [p for p in os.listdir(tmp_path) if p.startswith(".tmp-")]
         finally:
             Resource.CACHE_FILES, Resource.CACHE_LIST_FILES = files, lists
@@ -939,23 +947,30 @@ class TestPerResourceTimeout:
         from unittest.mock import patch
 
         files, timeouts, default = (
-            dict(Resource.CACHE_FILES), dict(Resource.CACHE_TIMEOUTS), Resource.CACHE_TIMEOUT)
+            dict(Resource.CACHE_FILES),
+            dict(Resource.CACHE_TIMEOUTS),
+            Resource.CACHE_TIMEOUT,
+        )
         try:
             Resource.CACHE_TIMEOUTS = {"jobs": 30, "nodes": 30}  # the defaults
             Resource.CACHE_TIMEOUT = 600
             for name in ("jobs", "users"):
-                path = tmp_path / f"{name}.json"
+                Resource.CACHE_FILES[name] = str(tmp_path / f"{name}.json")
+                path = type(tmp_path)(Resource.cache_path(name))
                 path.write_text(json.dumps({name: [{"job_id": 1}]}))
                 old = time.time() - 120  # two minutes old
                 os.utime(path, (old, old))
-                Resource.CACHE_FILES[name] = str(path)
                 Resource.CACHE_LIST_FILES[name] = str(tmp_path / f"{name}.list")
-            with patch.object(Resource, "run_cmd_json", return_value={"jobs": [{"job_id": 2}]}):
+            with patch.object(
+                Resource, "run_cmd_json", return_value={"jobs": [{"job_id": 2}]}
+            ):
                 assert Resource.cached_resource("users") == {"users": [{"job_id": 1}]}
                 assert Resource.cached_resource("jobs") == {"jobs": [{"job_id": 2}]}
             # -t forces one timeout for all
             Resource.set_cache_timeout(600)
-            assert Resource.cached_resource("jobs") == {"jobs": [{"job_id": 2}]}  # fresh
+            assert Resource.cached_resource("jobs") == {
+                "jobs": [{"job_id": 2}]
+            }  # fresh
         finally:
             Resource.CACHE_FILES.update(files)
             Resource.CACHE_TIMEOUTS, Resource.CACHE_TIMEOUT = timeouts, default

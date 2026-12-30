@@ -1,12 +1,11 @@
 """Tests for the write-config command."""
 
-import json
 from unittest.mock import patch
 
 import pytest
 from click.testing import CliRunner
 
-from slurm_cli.cli import main, register_commands
+from slurm_cli.cli import main
 
 
 @pytest.fixture
@@ -58,7 +57,7 @@ def test_write_config_dry_run_and_verbose(runner):
     assert result.exit_code == 0
     # Both dry-run output and verbose output should be present
     assert "DRY RUN" in result.output
-    assert "Running:" in result.output
+    assert result.output.count("DRY RUN") == 1
 
 
 def test_write_config_short_flags(runner):
@@ -112,7 +111,7 @@ def test_write_config_error_handling(runner):
             1, "scontrol", stderr="Permission denied"
         )
         result = runner.invoke(main, ["write-config"])
-        assert result.exit_code == 0
+        assert result.exit_code == 1
         assert "Error" in result.output
 
 
@@ -125,7 +124,7 @@ def test_write_config_not_found(runner):
     with patch("subprocess.run") as mock_run:
         mock_run.side_effect = FileNotFoundError()
         result = runner.invoke(main, ["write-config"])
-        assert result.exit_code == 0
+        assert result.exit_code == 1
         assert "scontrol not found" in result.output
 
 

@@ -1,11 +1,7 @@
 """Tests for jobs module."""
 
-import json
-import subprocess
 import sys
 from unittest import mock
-
-import pytest
 
 # Add src to path for imports
 sys.path.insert(0, "src")
@@ -651,15 +647,33 @@ def test_show_filter_keeps_completed_jobs():
 
     register_commands()
     jobs = [
-        {"job_id": 1, "user_name": "bob", "job_state": ["COMPLETED"], "partition": "batch"},
-        {"job_id": 2, "user_name": "bobby", "job_state": ["RUNNING"], "partition": "batch"},
+        {
+            "job_id": 1,
+            "user_name": "bob",
+            "job_state": ["COMPLETED"],
+            "partition": "batch",
+        },
+        {
+            "job_id": 2,
+            "user_name": "bobby",
+            "job_state": ["RUNNING"],
+            "partition": "batch",
+        },
     ]
-    with patch("slurm_cli.utils.resources.Resource.cached_resource",
-               return_value={"jobs": jobs}), \
-         patch("slurm_cli.utils.job_filter.subprocess.run") as squeue:
-        r = CliRunner().invoke(main, ["--csv", "show", "jobs", "user=bob", "state=completed"])
+    with (
+        patch(
+            "slurm_cli.utils.resources.Resource.cached_resource",
+            return_value={"jobs": jobs},
+        ),
+        patch("slurm_cli.utils.job_filter.subprocess.run") as squeue,
+    ):
+        r = CliRunner().invoke(
+            main, ["--csv", "show", "jobs", "user=bob", "state=completed"]
+        )
         assert r.exit_code == 0, r.output
-        assert "No jobs" not in r.output and "bobby" not in r.output and "bob" in r.output
+        assert (
+            "No jobs" not in r.output and "bobby" not in r.output and "bob" in r.output
+        )
         squeue.assert_not_called()
 
 
@@ -668,12 +682,30 @@ def test_filters_like_squeue():
     from slurm_cli.utils.jobs import Job
 
     jobs = [
-        {"job_id": "1", "user_name": "ann", "account": "a", "name": "my job",
-         "job_state": "PENDING", "partition": "gpu,cpu"},
-        {"job_id": "2", "user_name": "bob", "account": "b", "name": "x",
-         "job_state": "RUNNING", "partition": "cpu"},
-        {"job_id": "3", "user_name": "bobby", "account": "b", "name": "y",
-         "job_state": "COMPLETED", "partition": "gpu"},
+        {
+            "job_id": "1",
+            "user_name": "ann",
+            "account": "a",
+            "name": "my job",
+            "job_state": "PENDING",
+            "partition": "gpu,cpu",
+        },
+        {
+            "job_id": "2",
+            "user_name": "bob",
+            "account": "b",
+            "name": "x",
+            "job_state": "RUNNING",
+            "partition": "cpu",
+        },
+        {
+            "job_id": "3",
+            "user_name": "bobby",
+            "account": "b",
+            "name": "y",
+            "job_state": "COMPLETED",
+            "partition": "gpu",
+        },
     ]
 
     def ids(**f):
@@ -682,7 +714,11 @@ def test_filters_like_squeue():
     assert ids(user="ann,bob") == ["1", "2"]
     assert ids(state="PD") == ["1"] and ids(state="pd,r") == ["1", "2"]
     assert ids(state="running") == ["2"]
-    assert ids(partition="gpu") == ["1", "3"] and ids(partition="cpu,gpu") == ["1", "2", "3"]
+    assert ids(partition="gpu") == ["1", "3"] and ids(partition="cpu,gpu") == [
+        "1",
+        "2",
+        "3",
+    ]
     assert ids(name="my job") == ["1"] and ids(account="b") == ["2", "3"]
 
 
@@ -699,11 +735,15 @@ def test_complex_filter_shows_one_table_and_reads_cache_once():
         {"job_id": i, "user_name": "bob", "job_state": ["RUNNING"], "partition": "p"}
         for i in range(1, 6)
     ]
-    with patch("slurm_cli.cli.resolve_job_ids", return_value=({"2", "4", "5"}, [])), \
-         patch("slurm_cli.utils.resources.Resource.cached_resource",
-               return_value={"jobs": jobs}) as cache:
+    with (
+        patch("slurm_cli.cli.resolve_job_ids", return_value=({"2", "4", "5"}, [])),
+        patch(
+            "slurm_cli.utils.resources.Resource.cached_resource",
+            return_value={"jobs": jobs},
+        ) as cache,
+    ):
         r = CliRunner().invoke(main, ["--csv", "show", "jobs", "jobname=x"])
     assert r.exit_code == 0, r.output
     assert r.output.count("job_id;") == 1
-    assert [l.split(";")[0] for l in r.output.splitlines()[1:]] == ["2", "4", "5"]
+    assert [line.split(";")[0] for line in r.output.splitlines()[1:]] == ["2", "4", "5"]
     assert cache.call_count == 1

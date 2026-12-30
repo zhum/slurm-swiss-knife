@@ -47,7 +47,7 @@ Follow the coding style guidelines below.
 # Run formatter
 make format
 # or
-poetry run black --line-length=72 src tests
+poetry run black src tests
 poetry run isort --profile=black src tests
 ```
 
@@ -55,17 +55,38 @@ poetry run isort --profile=black src tests
 
 ```bash
 # Run all tests
-poetry run pytest
+make test
 
 # Run with coverage
-poetry run pytest --cov=slurm_cli
+make test-cov
 
 # Run specific test file
-poetry run pytest tests/test_users.py
+make test PYTEST_ARGS="tests/test_users.py"
 
 # Run specific test
-poetry run pytest tests/test_users.py::TestUserUpdate::test_update_user_simple
+make test PYTEST_ARGS="tests/test_users.py::TestUserUpdate::test_update_user_simple"
 ```
+
+Use `make help` to list the available shortcuts:
+
+| Target | Action |
+|---|---|
+| `make black` / `make black-check` | Format Python code / check formatting |
+| `make isort` / `make isort-check` | Sort imports / check import order |
+| `make format` / `make format-check` | Apply / check both formatting tools |
+| `make flake8` / `make mypy` | Run lint / type checks separately |
+| `make lint` | Run Flake8 and mypy |
+| `make check` | Run formatting checks, lint, type checks and tests |
+| `make tox-list` | List configured Tox environments |
+| `make tox TOX_ARGS="-e py312"` | Run a selected Tox environment |
+| `make docs-check` | Install docs dependencies and build with strict checks |
+
+Install development tools with `make install-dev` first. Tox environments need
+their corresponding Python interpreters installed. Pass pytest arguments after
+`--` when selecting tests through Tox, for example
+`make tox TOX_ARGS="-e py312 -- tests/test_users.py"`.
+See the [executable Makefile demo](makefile-demo.md) for argument forwarding and
+a test run through these targets.
 
 ### 5. Run Quick Fix Script
 
@@ -88,7 +109,7 @@ Push your branch and create a pull request on GitHub.
 
 ### Python Style
 
-- Line length: 72 characters (enforced by black)
+- Line length: 88 characters (configured in `pyproject.toml` for Black)
 - Use type hints for all function signatures
 - Follow PEP 8 guidelines
 - Use docstrings for all public functions/classes
@@ -229,6 +250,9 @@ class NewResource(BaseSlurmResource):
 
 ## Testing
 
+GitHub Actions runs the test, lint and build workflow on pushes to `master`,
+`main` and `develop`, and pull requests targeting `master` or `main`.
+
 ### Writing Tests
 
 ```python
@@ -269,6 +293,11 @@ open htmlcov/index.html
 ```
 
 ## Documentation
+
+`poetry run tox -e docs` installs the documentation dependencies and runs
+`poetry run mkdocs build --strict`. To use an existing environment, install
+`poetry install --with docs` and run the strict build directly.
+The [executable help/docs demo](help-docs-demo.md) checks the configured target.
 
 ### Updating Docs
 

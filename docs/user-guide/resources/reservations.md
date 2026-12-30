@@ -75,6 +75,11 @@ slurm-cli delete reservations myres
 slurm-cli delete reservations myres --yes
 ```
 
+Use `--dry-run` to preview without deleting. The command targets the supplied
+name, preserves native diagnostics, and returns a nonzero status on failure.
+See the [executable deletion demo](../../development/resource-deletion-demo.md).
+
+
 ## Available Fields
 
 | Field | Description |

@@ -10,10 +10,11 @@ from rich.console import Console
 from rich.table import Table
 
 from .base_resource import BaseSlurmResource
+from .features import parameter_supported, require_write_options, run_slurm
 from .profiles import (
     format_rows,
-    header_kwargs,
     get_profile_config,
+    header_kwargs,
     sort_data,
     sort_hierarchical_data,
 )
@@ -55,6 +56,7 @@ ASSOCIATION_SET_OPTIONS: List[str] = [
     "MaxWall",
     "MaxWallDurationPerJob",
     "Priority",
+    "TresDecayHalfLife",
 ]
 
 # QosLevel supports =, +=, -= operators
@@ -82,6 +84,7 @@ class Association(BaseSlurmResource):
             "cluster": "Cluster name",
             "partition": "Partition name",
             "shares_raw": "Raw shares value",
+            "tres_decay_half_life": "Per-TRES decay half-life values",
             "priority": "Priority value",
             "qos": "List of allowed QOS",
             "is_default": "Whether this is the default association",
@@ -115,7 +118,11 @@ class Association(BaseSlurmResource):
     def generate_autocomplete_options(cls) -> str:
         """Generate bash autocomplete script for association options."""
         filter_keys = [opt.lower() for opt in ASSOCIATION_FILTER_OPTIONS]
-        set_keys = [opt.lower() for opt in ASSOCIATION_SET_OPTIONS]
+        set_keys = [
+            opt.lower()
+            for opt in ASSOCIATION_SET_OPTIONS
+            if opt != "TresDecayHalfLife" or parameter_supported("sacctmgr")
+        ]
         qoslevel_opts = " ".join(opt.lower() for opt in ASSOCIATION_QOSLEVEL_OPTIONS)
         filter_opts = " ".join(f"{k}=" for k in filter_keys)
         set_opts = " ".join(f"{k}=" for k in set_keys)
@@ -198,6 +205,7 @@ _slurm_cli_associations_autocomplete() {{
         "default",
         "max",
         "min",
+        "tres_decay_half_life",
     ]
     DEFAULT_STYLES = {
         "account": "cyan",
@@ -243,7 +251,17 @@ _slurm_cli_associations_autocomplete() {{
     @classmethod
     def _format_value(cls, assoc: Dict[str, Any], column: str) -> str:
         """Format a value for display."""
+        if column == "tres_decay_half_life":
+            return cls._format_nested_value(assoc, "tres.decay.half_life")
         value = assoc.get(column, "")
+        if column == "shares_raw" and isinstance(value, dict):
+            if value.get("parent"):
+                return "parent"
+            if value.get("infinite"):
+                # Shares use this flag to reset to default, not to mean unlimited.
+                return "default"
+            number = value.get("number")
+            return str(number) if value.get("set") and number is not None else "-"
         # Handle array fields
         if column in ("qos", "flags", "accounting"):
             if isinstance(value, list):
@@ -530,7 +548,7 @@ _slurm_cli_associations_autocomplete() {{
         """
         try:
             # Always get JSON output from sacctmgr
-            result = subprocess.run(
+            result = run_slurm(
                 ["sacctmgr", "show", "associations", "--json"],
                 check=True,
                 capture_output=True,
@@ -622,7 +640,16 @@ _slurm_cli_associations_autocomplete() {{
                 if template:
                     for output in format_rows(
                         template,
-                        associations,
+                        [
+                            dict(
+                                assoc,
+                                shares_raw=cls._format_value(assoc, "shares_raw"),
+                                tres_decay_half_life=cls._format_value(
+                                    assoc, "tres_decay_half_life"
+                                ),
+                            )
+                            for assoc in associations
+                        ],
                         resource="associations",
                         **header_kwargs(profile, "associations", profile_str),
                     ):
@@ -696,7 +723,7 @@ _slurm_cli_associations_autocomplete() {{
                 args.append(f"{key}={value}")
 
         try:
-            result = subprocess.run(
+            result = run_slurm(
                 args,
                 check=True,
                 capture_output=True,
@@ -759,12 +786,13 @@ _slurm_cli_associations_autocomplete() {{
             if not dry_run:
                 console.print(f"Updating association for user: {name}")
 
+        require_write_options("sacctmgr", args[1:])
         if dry_run:
             console.print(f"[yellow]DRY RUN:[/yellow] {' '.join(args)}")
             return
 
         try:
-            result = subprocess.run(
+            result = run_slurm(
                 args,
                 check=True,
                 capture_output=True,
@@ -811,7 +839,7 @@ _slurm_cli_associations_autocomplete() {{
         cmd.extend(conditions)
 
         try:
-            result = subprocess.run(cmd, check=True, capture_output=True, text=True)
+            result = run_slurm(cmd, check=True, capture_output=True, text=True)
             console.print(f"[green]Deleted associations where {where_clause}[/green]")
             if result.stdout:
                 console.print(result.stdout)

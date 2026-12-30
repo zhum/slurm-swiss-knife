@@ -26,6 +26,11 @@ import re
 import subprocess
 from typing import List, Optional, Set, Tuple
 
+import click
+
+from . import features
+from .features import run_slurm
+from .hostlist import expand_hostlist
 from .utils import console
 
 # Filter prefixes that indicate a node filter expression
@@ -110,8 +115,10 @@ def resolve_node_filter(filter_expr: str, verbose: bool = False) -> Optional[str
 
 def _get_nodes_by_partition(partition: str, verbose: bool = False) -> str:
     """Get nodes belonging to a specific partition."""
+    if not features.supports(["scontrol", "show", "partition", "--json"]):
+        return _get_nodes_by_partition_text(partition, verbose)
     try:
-        result = subprocess.run(
+        result = run_slurm(
             ["scontrol", "show", "partition", partition, "--json"],
             capture_output=True,
             text=True,
@@ -135,10 +142,10 @@ def _get_nodes_by_partition(partition: str, verbose: bool = False) -> str:
         if verbose:
             console.print(f"[dim]Nodes from partition '{partition}': {node_list}[/dim]")
         return node_list
-    except subprocess.CalledProcessError as e:
-        if verbose:
-            console.print(f"[red]Failed to get nodes from partition: {e.stderr}[/red]")
-        return ""
+    except (subprocess.CalledProcessError, OSError, subprocess.TimeoutExpired) as exc:
+        raise click.ClickException(
+            f"Cannot resolve node filter: {getattr(exc, 'stderr', None) or str(exc)}"
+        ) from exc
     except json.JSONDecodeError:
         # Try non-JSON fallback
         return _get_nodes_by_partition_text(partition, verbose)
@@ -147,7 +154,7 @@ def _get_nodes_by_partition(partition: str, verbose: bool = False) -> str:
 def _get_nodes_by_partition_text(partition: str, verbose: bool = False) -> str:
     """Get nodes from partition using text output (fallback)."""
     try:
-        result = subprocess.run(
+        result = run_slurm(
             ["sinfo", "-p", partition, "-h", "-o", "%N"],
             capture_output=True,
             text=True,
@@ -157,15 +164,19 @@ def _get_nodes_by_partition_text(partition: str, verbose: bool = False) -> str:
         if verbose:
             console.print(f"[dim]Nodes from partition '{partition}': {nodes}[/dim]")
         return nodes
-    except subprocess.CalledProcessError:
-        return ""
+    except (subprocess.CalledProcessError, OSError, subprocess.TimeoutExpired) as exc:
+        raise click.ClickException(
+            f"Cannot resolve node filter: {getattr(exc, 'stderr', None) or str(exc)}"
+        ) from exc
 
 
 def _get_nodes_by_state(state: str, verbose: bool = False) -> str:
     """Get nodes with a specific state."""
+    if not features.supports(["scontrol", "show", "nodes", "--json"]):
+        return _get_nodes_by_state_text(state, verbose)
     try:
         # Use scontrol with JSON for reliable parsing
-        result = subprocess.run(
+        result = run_slurm(
             ["scontrol", "show", "nodes", "--json"],
             capture_output=True,
             text=True,
@@ -190,10 +201,10 @@ def _get_nodes_by_state(state: str, verbose: bool = False) -> str:
         if verbose:
             console.print(f"[dim]Nodes with state '{state}': {nodes}[/dim]")
         return nodes
-    except subprocess.CalledProcessError as e:
-        if verbose:
-            console.print(f"[red]Failed to get nodes by state: {e.stderr}[/red]")
-        return ""
+    except (subprocess.CalledProcessError, OSError, subprocess.TimeoutExpired) as exc:
+        raise click.ClickException(
+            f"Cannot resolve node filter: {getattr(exc, 'stderr', None) or str(exc)}"
+        ) from exc
     except json.JSONDecodeError:
         return _get_nodes_by_state_text(state, verbose)
 
@@ -201,7 +212,7 @@ def _get_nodes_by_state(state: str, verbose: bool = False) -> str:
 def _get_nodes_by_state_text(state: str, verbose: bool = False) -> str:
     """Get nodes by state using text output (fallback)."""
     try:
-        result = subprocess.run(
+        result = run_slurm(
             ["sinfo", "-t", state, "-h", "-N", "-o", "%N"],
             capture_output=True,
             text=True,
@@ -215,15 +226,19 @@ def _get_nodes_by_state_text(state: str, verbose: bool = False) -> str:
         if verbose:
             console.print(f"[dim]Nodes with state '{state}': {nodes}[/dim]")
         return nodes
-    except subprocess.CalledProcessError:
-        return ""
+    except (subprocess.CalledProcessError, OSError, subprocess.TimeoutExpired) as exc:
+        raise click.ClickException(
+            f"Cannot resolve node filter: {getattr(exc, 'stderr', None) or str(exc)}"
+        ) from exc
 
 
 def _get_nodes_by_user(user: str, verbose: bool = False) -> str:
     """Get nodes running jobs by a specific user."""
+    if not features.supports(["squeue", "-u", user, "--json"]):
+        return _get_nodes_by_user_text(user, verbose)
     try:
         # Use JSON output for reliable parsing
-        result = subprocess.run(
+        result = run_slurm(
             ["squeue", "-u", user, "--json"],
             capture_output=True,
             text=True,
@@ -235,19 +250,16 @@ def _get_nodes_by_user(user: str, verbose: bool = False) -> str:
         for job in data.get("jobs", []):
             nodes = job.get("nodes", "")
             if isinstance(nodes, str) and nodes:
-                # Handle comma-separated nodes or ranges
-                for node in nodes.split(","):
-                    if node.strip():
-                        node_set.add(node.strip())
+                node_set.update(expand_hostlist(nodes))
 
         nodes = ",".join(sorted(node_set))
         if verbose:
             console.print(f"[dim]Nodes used by user '{user}': {nodes}[/dim]")
         return nodes
-    except subprocess.CalledProcessError as e:
-        if verbose:
-            console.print(f"[red]Failed to get nodes by user: {e.stderr}[/red]")
-        return ""
+    except (subprocess.CalledProcessError, OSError, subprocess.TimeoutExpired) as exc:
+        raise click.ClickException(
+            f"Cannot resolve node filter: {getattr(exc, 'stderr', None) or str(exc)}"
+        ) from exc
     except json.JSONDecodeError:
         # Fallback to text parsing
         return _get_nodes_by_user_text(user, verbose)
@@ -256,7 +268,7 @@ def _get_nodes_by_user(user: str, verbose: bool = False) -> str:
 def _get_nodes_by_user_text(user: str, verbose: bool = False) -> str:
     """Get nodes by user using text output (fallback)."""
     try:
-        result = subprocess.run(
+        result = run_slurm(
             ["squeue", "-u", user, "-h", "-o", "%N"],
             capture_output=True,
             text=True,
@@ -271,14 +283,18 @@ def _get_nodes_by_user_text(user: str, verbose: bool = False) -> str:
         if verbose:
             console.print(f"[dim]Nodes used by user '{user}': {nodes}[/dim]")
         return nodes
-    except subprocess.CalledProcessError:
-        return ""
+    except (subprocess.CalledProcessError, OSError, subprocess.TimeoutExpired) as exc:
+        raise click.ClickException(
+            f"Cannot resolve node filter: {getattr(exc, 'stderr', None) or str(exc)}"
+        ) from exc
 
 
 def _get_nodes_by_reservation(reservation: str, verbose: bool = False) -> str:
     """Get nodes in a specific reservation."""
+    if not features.supports(["scontrol", "show", "reservation", "--json"]):
+        return _get_nodes_by_reservation_text(reservation, verbose)
     try:
-        result = subprocess.run(
+        result = run_slurm(
             ["scontrol", "show", "reservation", reservation, "--json"],
             capture_output=True,
             text=True,
@@ -295,10 +311,10 @@ def _get_nodes_by_reservation(reservation: str, verbose: bool = False) -> str:
         if verbose:
             console.print(f"[dim]Nodes in reservation '{reservation}': {nodes}[/dim]")
         return nodes
-    except subprocess.CalledProcessError as e:
-        if verbose:
-            console.print(f"[red]Failed to get reservation nodes: {e.stderr}[/red]")
-        return ""
+    except (subprocess.CalledProcessError, OSError, subprocess.TimeoutExpired) as exc:
+        raise click.ClickException(
+            f"Cannot resolve node filter: {getattr(exc, 'stderr', None) or str(exc)}"
+        ) from exc
     except json.JSONDecodeError:
         return _get_nodes_by_reservation_text(reservation, verbose)
 
@@ -306,7 +322,7 @@ def _get_nodes_by_reservation(reservation: str, verbose: bool = False) -> str:
 def _get_nodes_by_reservation_text(reservation: str, verbose: bool = False) -> str:
     """Get nodes from reservation using text output (fallback)."""
     try:
-        result = subprocess.run(
+        result = run_slurm(
             ["scontrol", "show", "reservation", reservation],
             capture_output=True,
             text=True,
@@ -326,8 +342,10 @@ def _get_nodes_by_reservation_text(reservation: str, verbose: bool = False) -> s
                             )
                         return nodes
         return ""
-    except subprocess.CalledProcessError:
-        return ""
+    except (subprocess.CalledProcessError, OSError, subprocess.TimeoutExpired) as exc:
+        raise click.ClickException(
+            f"Cannot resolve node filter: {getattr(exc, 'stderr', None) or str(exc)}"
+        ) from exc
 
 
 def _get_nodes_by_reason(reason_pattern: str, verbose: bool = False) -> str:
@@ -340,9 +358,11 @@ def _get_nodes_by_reason(reason_pattern: str, verbose: bool = False) -> str:
     Returns:
         Comma-separated list of matching node names
     """
+    if not features.supports(["scontrol", "show", "nodes", "--json"]):
+        return _get_nodes_by_reason_text(reason_pattern, verbose)
     try:
         # Use scontrol with JSON for reliable parsing
-        result = subprocess.run(
+        result = run_slurm(
             ["scontrol", "show", "nodes", "--json"],
             capture_output=True,
             text=True,
@@ -351,12 +371,10 @@ def _get_nodes_by_reason(reason_pattern: str, verbose: bool = False) -> str:
         data = json.loads(result.stdout)
         try:
             pattern = re.compile(reason_pattern, re.IGNORECASE)
-        except re.error as e:
-            if verbose:
-                console.print(
-                    f"[red]Invalid regex pattern '{reason_pattern}': " f"{e}[/red]"
-                )
-            return ""
+        except re.error as exc:
+            raise click.BadParameter(
+                f"Invalid node filter regular expression: {exc}"
+            ) from exc
 
         node_set = set()
         for node in data.get("nodes", []):
@@ -370,10 +388,10 @@ def _get_nodes_by_reason(reason_pattern: str, verbose: bool = False) -> str:
                 f"[dim]Nodes matching reason '{reason_pattern}': " f"{nodes}[/dim]"
             )
         return nodes
-    except subprocess.CalledProcessError as e:
-        if verbose:
-            console.print(f"[red]Failed to get nodes by reason: {e.stderr}[/red]")
-        return ""
+    except (subprocess.CalledProcessError, OSError, subprocess.TimeoutExpired) as exc:
+        raise click.ClickException(
+            f"Cannot resolve node filter: {getattr(exc, 'stderr', None) or str(exc)}"
+        ) from exc
     except json.JSONDecodeError:
         return _get_nodes_by_reason_text(reason_pattern, verbose)
 
@@ -381,7 +399,7 @@ def _get_nodes_by_reason(reason_pattern: str, verbose: bool = False) -> str:
 def _get_nodes_by_reason_text(reason_pattern: str, verbose: bool = False) -> str:
     """Get nodes by reason using text output (fallback)."""
     try:
-        result = subprocess.run(
+        result = run_slurm(
             ["scontrol", "show", "nodes"],
             capture_output=True,
             text=True,
@@ -389,8 +407,10 @@ def _get_nodes_by_reason_text(reason_pattern: str, verbose: bool = False) -> str
         )
         try:
             pattern = re.compile(reason_pattern, re.IGNORECASE)
-        except re.error:
-            return ""
+        except re.error as exc:
+            raise click.BadParameter(
+                f"Invalid node filter regular expression: {exc}"
+            ) from exc
 
         node_set = set()
         current_node = None
@@ -416,8 +436,10 @@ def _get_nodes_by_reason_text(reason_pattern: str, verbose: bool = False) -> str
                 f"[dim]Nodes matching reason '{reason_pattern}': " f"{nodes}[/dim]"
             )
         return nodes
-    except subprocess.CalledProcessError:
-        return ""
+    except (subprocess.CalledProcessError, OSError, subprocess.TimeoutExpired) as exc:
+        raise click.ClickException(
+            f"Cannot resolve node filter: {getattr(exc, 'stderr', None) or str(exc)}"
+        ) from exc
 
 
 def resolve_nodes_value(value: str, verbose: bool = False) -> str:
@@ -444,7 +466,7 @@ def resolve_nodes_value(value: str, verbose: bool = False) -> str:
 def _get_all_nodes(verbose: bool = False) -> Set[str]:
     """Get all nodes in the cluster."""
     try:
-        result = subprocess.run(
+        result = run_slurm(
             ["scontrol", "show", "nodes", "--json"],
             capture_output=True,
             text=True,
@@ -454,102 +476,20 @@ def _get_all_nodes(verbose: bool = False) -> Set[str]:
         nodes = {node.get("name", "") for node in data.get("nodes", [])}
         nodes.discard("")
         return nodes
-    except (subprocess.CalledProcessError, json.JSONDecodeError):
-        return set()
-
-
-# Expand Slurm-style node list with ranges
-def _expand_range(expr: str) -> Set[str]:
-    """Expand a Slurm range expression like [001-003,005]
-    to a list of strings.
-
-    Args:
-        expr: Slurm range expression like "001-003,005"
-
-    Returns:
-        Set of node names
-    """
-    result = set()
-    # e.g., expr = "001-003,005"
-    for part in expr.split(","):
-        part = part.strip()
-        if "-" in part:
-            start, end = part.split("-", 1)
-            # Keep the original width for leading zeros
-            width = max(len(start), len(end))
-            try:
-                for i in range(int(start), int(end) + 1):
-                    result.add(str(i).zfill(width))
-            except ValueError:
-                result.add(part)  # If badly formatted, keep as is
-        elif part:
-            result.add(part)
-    return result
-
-
-def _split_hostlist(node_str: str) -> List[str]:
-    """Split a hostlist by commas, respecting brackets.
-
-    E.g., "node[1-3,5],foo[2-4]" -> ["node[1-3,5]", "foo[2-4]"]
-    """
-    segments = []
-    current = []
-    depth = 0
-    for char in node_str:
-        if char == "[":
-            depth += 1
-            current.append(char)
-        elif char == "]":
-            depth -= 1
-            current.append(char)
-        elif char == "," and depth == 0:
-            segment = "".join(current).strip()
-            if segment:
-                segments.append(segment)
-            current = []
-        else:
-            current.append(char)
-    # Don't forget the last segment
-    segment = "".join(current).strip()
-    if segment:
-        segments.append(segment)
-    return segments
+    except (
+        subprocess.CalledProcessError,
+        json.JSONDecodeError,
+        OSError,
+        subprocess.TimeoutExpired,
+    ) as exc:
+        raise click.ClickException(
+            f"Cannot resolve node filter: {getattr(exc, 'stderr', None) or str(exc)}"
+        ) from exc
 
 
 def _expand_node_list(node_str: str) -> Set[str]:
-    """Expand a comma-separated node list or range to a set of nodes.
-
-    Handles Slurm hostlist format like:
-    - "node[10-14,19],node[20,22,25-27]"
-    - "gpu-node[001-004],cpu-node[1-3]"
-    """
-    if not node_str:
-        return set()
-
-    # Simple case: no brackets or commas, just return as-is
-    if "[" not in node_str and "," not in node_str:
-        return {node_str}
-
-    # Parse hostlist like "node[001-004,007],foo1,foo[2-3]"
-    node_names = set()
-    pattern = re.compile(r"^([^\[]+)\[(.+)\]$")
-    # ^ matches "prefix[ranges]"
-
-    for segment in _split_hostlist(node_str):
-        segment = segment.strip()
-        if not segment:
-            continue
-        m = pattern.match(segment)
-        if m:
-            prefix = m.group(1)
-            ranges = m.group(2)
-            for suffix in _expand_range(ranges):
-                node_names.add(f"{prefix}{suffix}")
-        else:
-            # No brackets, just a plain node name
-            node_names.add(segment)
-
-    return node_names
+    """Expand a Slurm hostlist for node selections."""
+    return set(expand_hostlist(node_str))
 
 
 def resolve_node_filters(
@@ -577,16 +517,20 @@ def resolve_node_filters(
     exclude_nodes: Set[str] = set()
     other_args: List[str] = []
     direct_nodes: Set[str] = set()
+    has_exclusion = False
 
     for arg in args:
         if not arg:
             continue
 
         # Check for negative/exclusion filter (not: prefix)
-        if arg.lower().startswith("not:") and is_node_filter(arg):
+        if arg.lower().startswith("not:"):
+            if not is_node_filter(arg) or not arg.partition("=")[2]:
+                raise click.BadParameter(f"Invalid node exclusion: {arg}")
             # Negative filter: not:partition=gpu, not:state=drain, etc.
             filter_expr = arg[4:]  # Remove leading 'not:'
             resolved = resolve_node_filter(filter_expr, verbose)
+            has_exclusion = True
             if resolved and resolved != "ALL":
                 exclude_nodes.update(_expand_node_list(resolved))
                 if verbose:
@@ -604,6 +548,8 @@ def resolve_node_filters(
                     include_filters.append(_expand_node_list(resolved))
                 elif resolved == "ALL":
                     include_filters.append(_get_all_nodes(verbose))
+                else:
+                    include_filters.append(set())
         elif "=" not in arg and not arg.lower().startswith("not:"):
             # Direct node name or range
             direct_nodes.update(_expand_node_list(arg))
@@ -623,7 +569,7 @@ def resolve_node_filters(
     elif direct_nodes:
         # Only direct nodes
         include_nodes = direct_nodes
-    elif exclude_nodes:
+    elif has_exclusion:
         # Only exclusions, start with all nodes
         include_nodes = _get_all_nodes(verbose)
     else:

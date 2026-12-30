@@ -4,6 +4,7 @@ import subprocess
 import sys
 from unittest import mock
 
+import click
 import pytest
 
 # Add src to path for imports
@@ -209,9 +210,9 @@ class TestResolveJobFilter:
             1, "squeue", stderr="error"
         )
 
-        result = resolve_job_filter("user=john")
-
-        assert result == []
+        with pytest.raises(click.ClickException) as failure:
+            resolve_job_filter("user=john")
+        assert "error" in str(failure.value)
 
 
 class TestResolveJobIds:
@@ -344,9 +345,9 @@ class TestGetAllJobs:
             1, "squeue", stderr="error"
         )
 
-        result = _get_all_jobs()
-
-        assert result == []
+        with pytest.raises(click.ClickException) as failure:
+            _get_all_jobs()
+        assert "error" in str(failure.value)
 
     @mock.patch("slurm_cli.utils.job_filter.subprocess.run")
     def test_get_all_jobs_error_verbose(self, mock_run):
@@ -356,10 +357,10 @@ class TestGetAllJobs:
         )
 
         with mock.patch("slurm_cli.utils.job_filter.console.print") as mock_print:
-            result = _get_all_jobs(verbose=True)
-
-            assert result == []
-            mock_print.assert_called_once()
+            with pytest.raises(click.ClickException) as failure:
+                _get_all_jobs(verbose=True)
+            assert "error" in str(failure.value)
+            mock_print.assert_not_called()
 
 
 class TestResolveJobFilters:
@@ -494,11 +495,10 @@ class TestResolveJobFilters:
 
     @mock.patch("slurm_cli.utils.job_filter.subprocess.run")
     def test_exclusion_not_filter_passed_through(self, mock_run):
-        """Test not: prefix on non-filter is passed through."""
-        result_jobs, other_args = resolve_job_filters(["12345", "not:randomstring"])
-
-        assert "12345" in result_jobs
-        assert "not:randomstring" in other_args
+        """Unknown exclusions must abort rather than pass through to callers."""
+        with pytest.raises(click.BadParameter, match="exclusion"):
+            resolve_job_filters(["12345", "not:unknown=value"])
+        mock_run.assert_not_called()
 
 
 class TestResolveJobFilterVerbose:
@@ -602,11 +602,10 @@ class TestResolveJobFilterVerbose:
     def test_jobname_filter_invalid_regex(self, mock_run):
         """Test jobname filter with invalid regex."""
         with mock.patch("slurm_cli.utils.job_filter.console.print") as mock_print:
-            result = resolve_job_filter("jobname=[invalid", verbose=True)
-
-            assert result == []
-            mock_print.assert_called_once()
-            assert "Invalid regex" in str(mock_print.call_args)
+            with pytest.raises(click.BadParameter) as failure:
+                resolve_job_filter("jobname=[invalid", verbose=True)
+            assert "regular expression" in str(failure.value)
+            mock_print.assert_not_called()
 
     @mock.patch("slurm_cli.utils.job_filter.subprocess.run")
     def test_nodes_filter_verbose(self, mock_run):
@@ -642,10 +641,10 @@ class TestResolveJobFilterErrors:
         )
 
         with mock.patch("slurm_cli.utils.job_filter.console.print") as mock_print:
-            result = resolve_job_filter("user=john", verbose=True)
-
-            assert result == []
-            mock_print.assert_called_once()
+            with pytest.raises(click.ClickException) as failure:
+                resolve_job_filter("user=john", verbose=True)
+            assert "error" in str(failure.value)
+            mock_print.assert_not_called()
 
     @mock.patch("slurm_cli.utils.job_filter.subprocess.run")
     def test_account_filter_error_verbose(self, mock_run):
@@ -655,10 +654,10 @@ class TestResolveJobFilterErrors:
         )
 
         with mock.patch("slurm_cli.utils.job_filter.console.print") as mock_print:
-            result = resolve_job_filter("account=research", verbose=True)
-
-            assert result == []
-            mock_print.assert_called_once()
+            with pytest.raises(click.ClickException) as failure:
+                resolve_job_filter("account=research", verbose=True)
+            assert "error" in str(failure.value)
+            mock_print.assert_not_called()
 
     @mock.patch("slurm_cli.utils.job_filter.subprocess.run")
     def test_partition_filter_error_verbose(self, mock_run):
@@ -668,10 +667,10 @@ class TestResolveJobFilterErrors:
         )
 
         with mock.patch("slurm_cli.utils.job_filter.console.print") as mock_print:
-            result = resolve_job_filter("partition=gpu", verbose=True)
-
-            assert result == []
-            mock_print.assert_called_once()
+            with pytest.raises(click.ClickException) as failure:
+                resolve_job_filter("partition=gpu", verbose=True)
+            assert "error" in str(failure.value)
+            mock_print.assert_not_called()
 
     @mock.patch("slurm_cli.utils.job_filter.subprocess.run")
     def test_state_filter_error_verbose(self, mock_run):
@@ -681,10 +680,10 @@ class TestResolveJobFilterErrors:
         )
 
         with mock.patch("slurm_cli.utils.job_filter.console.print") as mock_print:
-            result = resolve_job_filter("state=running", verbose=True)
-
-            assert result == []
-            mock_print.assert_called_once()
+            with pytest.raises(click.ClickException) as failure:
+                resolve_job_filter("state=running", verbose=True)
+            assert "error" in str(failure.value)
+            mock_print.assert_not_called()
 
     @mock.patch("slurm_cli.utils.job_filter.subprocess.run")
     def test_name_filter_error_verbose(self, mock_run):
@@ -694,10 +693,10 @@ class TestResolveJobFilterErrors:
         )
 
         with mock.patch("slurm_cli.utils.job_filter.console.print") as mock_print:
-            result = resolve_job_filter("name=myjob", verbose=True)
-
-            assert result == []
-            mock_print.assert_called_once()
+            with pytest.raises(click.ClickException) as failure:
+                resolve_job_filter("name=myjob", verbose=True)
+            assert "error" in str(failure.value)
+            mock_print.assert_not_called()
 
     @mock.patch("slurm_cli.utils.job_filter.subprocess.run")
     def test_nodes_filter_error_verbose(self, mock_run):
@@ -707,10 +706,10 @@ class TestResolveJobFilterErrors:
         )
 
         with mock.patch("slurm_cli.utils.job_filter.console.print") as mock_print:
-            result = resolve_job_filter("nodes=node001", verbose=True)
-
-            assert result == []
-            mock_print.assert_called_once()
+            with pytest.raises(click.ClickException) as failure:
+                resolve_job_filter("nodes=node001", verbose=True)
+            assert "error" in str(failure.value)
+            mock_print.assert_not_called()
 
     @mock.patch("slurm_cli.utils.job_filter.subprocess.run")
     def test_reservation_filter_error_verbose(self, mock_run):
@@ -720,7 +719,7 @@ class TestResolveJobFilterErrors:
         )
 
         with mock.patch("slurm_cli.utils.job_filter.console.print") as mock_print:
-            result = resolve_job_filter("reservation=maint", verbose=True)
-
-            assert result == []
-            mock_print.assert_called_once()
+            with pytest.raises(click.ClickException) as failure:
+                resolve_job_filter("reservation=maint", verbose=True)
+            assert "error" in str(failure.value)
+            mock_print.assert_not_called()

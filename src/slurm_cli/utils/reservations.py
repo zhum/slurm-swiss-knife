@@ -8,6 +8,7 @@ from typing import Any, Dict, Optional, Union
 from rich.markup import escape
 
 from .base_resource import BaseSlurmResource
+from .features import parameter_supported, require_write_options, run_slurm
 from .profiles import (
     format_rows,
     format_with_template,
@@ -25,6 +26,8 @@ class Reservation(BaseSlurmResource):
 
     # Aliases for argument names (short form -> canonical form)
     arg_aliases = {
+        "KV": "kv",
+        "KVPatch": "kvpatch",
         "start": "starttime",
         "end": "endtime",
     }
@@ -33,6 +36,7 @@ class Reservation(BaseSlurmResource):
     def get_profile_fields(cls) -> dict:
         """Return field names and descriptions for profile templates."""
         return {
+            "kv": "JSON metadata",
             "name": "Reservation name",
             "partition": "Partition name",
             "start_time": "Start time (formatted)",
@@ -49,6 +53,8 @@ class Reservation(BaseSlurmResource):
         }
 
     valid_args = {
+        "kv": {"type": "json", "help": "Replace JSON metadata; empty clears"},
+        "kvpatch": {"type": "json", "help": "Apply an RFC 6902 JSON Patch"},
         "accounts": {
             "type": "list",
             "help": "Comma-separated list of accounts"
@@ -142,14 +148,16 @@ class Reservation(BaseSlurmResource):
         return cls._WIDTH
 
     @classmethod
-    def create(cls, name: str, verbose: bool = False, **kwargs: Any) -> None:
+    def create(
+        cls, name: str, verbose: bool = False, dry_run: bool = False, **kwargs: Any
+    ) -> None:
         """Create a new reservation."""
         set = {}
         add = {}
         delete = {}
         if not cls._check_args(kwargs, set, add, delete):
             return
-        options = " ".join([f"{key}={value}" for key, value in set.items()])
+        options = [f"{key}={value}" for key, value in set.items()]
         if len(add) > 0:
             console.print(
                 "[yellow]Warning: Adding options is not supported"
@@ -160,20 +168,23 @@ class Reservation(BaseSlurmResource):
                 "[yellow]Warning: Deleting options is not supported"
                 " for reservations.[/yellow]"
             )
-        if len(set) > 0:
-            options += " "
-            options += " ".join([f"{key}-={value}" for key, value in delete.items()])
+        if add or delete:
+            return
         args = [
             "scontrol",
             "create",
             "reservation",
             f"name={name}",
-            options,
+            *options,
         ]
 
+        require_write_options("scontrol", args[1:])
+        if dry_run:
+            console.print(f"[yellow]DRY RUN:[/yellow] {' '.join(args)}")
+            return
         try:
-            result = subprocess.run(
-                ["echo", *args],
+            result = run_slurm(
+                args,
                 check=True,
                 capture_output=True,
                 text=True,
@@ -204,27 +215,26 @@ class Reservation(BaseSlurmResource):
         delete = {}
         if not cls._check_args(kwargs, set, add, delete):
             return
-        options = " ".join([f"{key}={value}" for key, value in set.items()])
+        options = [f"{key}={value}" for key, value in set.items()]
         if len(add) > 0:
-            options += " "
-            options += " ".join([f"{key}+={value}" for key, value in add.items()])
+            options.extend(f"{key}+={value}" for key, value in add.items())
         if len(delete) > 0:
-            options += " "
-            options += " ".join([f"{key}-={value}" for key, value in delete.items()])
+            options.extend(f"{key}-={value}" for key, value in delete.items())
         args = [
             "scontrol",
             "update",
             f"reservationname={name}",
-            options,
+            *options,
         ]
 
+        require_write_options("scontrol", args[1:])
         if dry_run:
             console.print(f"[yellow]DRY RUN:[/yellow] {' '.join(args)}")
             return
 
         try:
-            result = subprocess.run(
-                ["echo", *args],
+            result = run_slurm(
+                args,
                 check=True,
                 capture_output=True,
                 text=True,
@@ -246,10 +256,10 @@ class Reservation(BaseSlurmResource):
         args = [
             "scontrol",
             "delete",
-            "reservationname={name}",
+            f"reservationname={name}",
         ]
         try:
-            result = subprocess.run(
+            result = run_slurm(
                 args,
                 check=True,
                 capture_output=True,
@@ -536,11 +546,17 @@ class Reservation(BaseSlurmResource):
 
         # Get valid argument keys including aliases
         valid_keys = list(cls.valid_args.keys()) + list(cls.arg_aliases.keys())
+        if not parameter_supported("scontrol"):
+            valid_keys = [
+                key for key in valid_keys if key.lower() not in {"kv", "kvpatch"}
+            ]
         # Build types dict including aliases pointing to their canonical types
-        valid_types_list = [f'[{k}]="{v["type"]}"' for k, v in cls.valid_args.items()]
+        valid_types_list = [
+            f'[{k}]="{v["type"]}"' for k, v in cls.valid_args.items() if k in valid_keys
+        ]
         # Add alias types (point to same type as canonical)
         for alias, canonical in cls.arg_aliases.items():
-            if canonical in cls.valid_args:
+            if canonical in cls.valid_args and alias in valid_keys:
                 valid_types_list.append(
                     f'[{alias}]="{cls.valid_args[canonical]["type"]}"'
                 )
@@ -548,6 +564,9 @@ class Reservation(BaseSlurmResource):
         options = " ".join(f"{k}=" for k in valid_keys)
         # Add nodes+= and nodes-= for adding/removing nodes
         options += " nodes+= nodes-="
+        create_options = " ".join(
+            word for word in options.split() if word.lower() != "kvpatch="
+        )
         flags = (
             "ANY_NODES DAILY FLEX IGNORE_JOBS HOURLY LICENSE_ONLY MAINT "
             "MAGNETIC NO_HOLD_JOBS_AFTER OVERLAP PART_NODES PURGE_COMP "
@@ -566,6 +585,7 @@ _slurm_cli_reservations_autocomplete() {{
 
     local cached_reservations="$(_slurm_cache_reservations)"
     local options="{options}"
+    [[ $cmd == create ]] && options="{create_options}"
 
     # First argument after 'reservations'
     if [[ $name == reservations && $prev == reservations ]]; then

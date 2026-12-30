@@ -21,43 +21,53 @@ Note: This requires Click's completion support
 which is available in Click 8.0+.
 """
 
+import errno
 import json
 import os
 import re
-from importlib.resources import files
+import shlex
 import subprocess
 import sys
+from difflib import get_close_matches
+from importlib.resources import files
 from typing import Any, Dict, List, Optional, Tuple, Union
 
 import click  # pyright: ignore[reportMissingImports]
-from fast_autocomplete import AutoComplete  # pyright: ignore
 from rich.box import SIMPLE_HEAVY  # pyright: ignore[reportMissingImports]
 from rich.table import Table  # pyright: ignore[reportMissingImports]
 
 from . import __version__
+from .utils import features
 from .utils.accounts import Account
 from .utils.associations import Association
 from .utils.autocomplete_script import STYLE_OPTIONS, print_autocomplete_script
-from .utils.config import ROUTES, VERBS
+from .utils.config import ROUTES
 from .utils.coordinators import Coordinator
 from .utils.events import Event
+from .utils.features import (
+    UnsupportedFeature,
+    command_supported,
+    get_features,
+    require_resource,
+    run_slurm,
+)
 from .utils.job_filter import is_job_filter, resolve_job_filters, resolve_job_ids
 from .utils.jobs import Job
 from .utils.node_filter import is_node_filter, resolve_node_filters, resolve_nodes_value
 from .utils.nodes import Node
+from .utils.partition_stats import DEFAULT_COLUMNS as DEFAULT_PSTATS_COLUMNS
+from .utils.partition_stats import FIELDS
+from .utils.partition_stats import HEADERS as PSTATS_HEADERS
 from .utils.partition_stats import (
-    DEFAULT_COLUMNS as DEFAULT_PSTATS_COLUMNS,
-    FIELDS,
-    HEADERS as PSTATS_HEADERS,
     USER_HEADERS,
     compute_stats,
     csv_lines,
     flat_rows,
     print_stats,
     print_user_stats,
+    to_plain,
     user_columns,
     user_rows,
-    to_plain,
     user_stats,
 )
 from .utils.partitions import Partition
@@ -83,7 +93,11 @@ from .utils.profiles import (
 from .utils.qos import Qos
 from .utils.reservations import Reservation
 from .utils.resources import Resource
+from .utils.sacct import NEW_FIELDS as SACCT_FIELDS
+from .utils.sacct import select_fields as select_sacct_fields
+from .utils.sacct import supported_fields as supported_sacct_fields
 from .utils.slurm_config import Config
+from .utils.tres import update_args as tres_update_args
 from .utils.users import User
 from .utils.utils import console
 
@@ -245,7 +259,9 @@ def apply_header_option(
     header: Optional[str], header_flag: bool = False, no_header: bool = False
 ) -> None:
     """Set the command-line header mode (None leaves profiles/env in charge)."""
-    set_header_override("none" if no_header else header or ("full" if header_flag else None))
+    set_header_override(
+        "none" if no_header else header or ("full" if header_flag else None)
+    )
 
 
 def common_options(func):
@@ -526,31 +542,11 @@ def show_resource_help(action: str, resource: str) -> bool:
 
 
 def print_help(command: str, ctx: click.Context) -> None:
-    """Print help for a command (legacy function)."""
-    if command[:12] == "create coord":
-        click.echo(
-            "Create a coordinator(s).\n"
-            "Usage: slurm-cli create coordinator <account(s)> <user(s)>"
-        )
-    elif command[:12] == "update coord":
-        click.echo(
-            "Update a coordinator(s).\n"
-            "Usage: slurm-cli update coordinator <account(s)> <user(s)>"
-        )
-    elif command[:12] == "delete coord":
-        click.echo(
-            "Delete a coordinator(s).\n"
-            "Usage: slurm-cli delete coordinator <account(s)> <user(s)>"
-        )
-    else:
+    """Print action/resource help from the shared resource registry."""
+    words = command.split(maxsplit=1)
+    if len(words) != 2 or not show_resource_help(words[0], words[1]):
         click.echo(f"Unknown command: {command}")
     ctx.exit()
-
-
-def create_autocomplete() -> AutoComplete:
-    """Create and return an autocomplete instance."""
-    words: Dict[str, Dict[str, Any]] = {value: {} for value in VERBS.keys()}
-    return AutoComplete(words=words, synonyms=VERBS)
 
 
 def ensure_resource_name(
@@ -574,7 +570,7 @@ def ensure_resource_name(
         return "events", field, {}
     elif resource[:3] == "lic" or resource[:4] == "reso":
         return "`licens`es", field, {}
-    elif resource[:3] == "bad" or resource[:3] == "runa":
+    elif resource[:3] == "bad" or resource in ("runawayjobs", "runaway", "runa"):
         return "runawayjobs", field, {}
     elif resource[:3] == "tra":
         return "transactions", field, {}
@@ -968,20 +964,51 @@ class CustomGroup(click.Group):
     """Custom Click group that hides alias commands from help
     and supports prefix matching."""
 
+    def resolve_command(self, ctx, args):
+        name, command, remaining = super().resolve_command(ctx, args)
+        if command is show:
+            index = 0
+            while index < len(remaining) and remaining[index] in {"-v", "--verbose"}:
+                index += 1
+            if index < len(remaining) and remaining[index] in {
+                "drainedtres",
+                "topoconf",
+            }:
+                return super().resolve_command(
+                    ctx, [remaining[index], *remaining[:index], *remaining[index + 1 :]]
+                )
+        return name, command, remaining
+
     def get_command(self, ctx, cmd_name):
         """Override to support prefix matching for commands."""
         # First try exact match (including aliases)
         rv = super().get_command(ctx, cmd_name)
-        if rv is not None:
-            return rv
+        if rv is None:
+            command = resolve_command_alias(cmd_name)
+            rv = super().get_command(ctx, command)
+        if rv is not None and not command_supported(rv.name):
+            if ctx.resilient_parsing:
+                return None
+            raise click.UsageError(
+                f"Slurm command '{cmd_name}' is unsupported or unchecked. "
+                "Run slurm-cli recheck-features.",
+                ctx,
+            )
+        return rv
 
-        command = resolve_command_alias(cmd_name)
-        return super().get_command(ctx, command)
+    def list_commands(self, ctx):
+        return [
+            name
+            for name in super().list_commands(ctx)
+            if command_supported(self.commands[name].name)
+        ]
 
     def format_commands(self, ctx, formatter):
         """Custom command formatter that filters out aliases."""
         commands = []
         for name in sorted(COMMANDS.keys()):
+            if not command_supported(name):
+                continue
             if COMMANDS[name].get("aliases"):
                 aliases = f"({', '.join(COMMANDS[name]['aliases'])}) "
             else:
@@ -1024,6 +1051,16 @@ def register_commands() -> None:
     main.add_command(daemons, name="daemons")
     main.add_command(dwstat, name="dwstat")
     main.add_command(topology, name="topology")
+    main.add_command(drainedtres, name="drainedtres")
+    main.add_command(topoconf, name="topoconf")
+    main.add_command(getent, name="getent")
+    main.add_command(listjobs, name="listjobs")
+    main.add_command(liststeps, name="liststeps")
+    main.add_command(tasknode, name="tasknode")
+    main.add_command(sacct, name="sacct")
+    main.add_command(sbatch, name="sbatch")
+    main.add_command(swait, name="swait")
+    main.add_command(load, name="load")
     main.add_command(batch_script, name="batch-script")
     main.add_command(token, name="token")
     main.add_command(assoc_mgr, name="assoc_mgr")
@@ -1038,6 +1075,8 @@ def register_commands() -> None:
     main.add_command(suspend, name="suspend")
     main.add_command(pstats, name="pstats")
     main.add_command(skill, name="skill")
+    main.add_command(recheck_features, name="recheck-features")
+    main.add_command(completion_cache_directory, name="_cache-dir")
 
     # Modify help text to show aliases inline
     show.help = "Show information about Slurm resources (aliases: get, list, ls)"
@@ -1056,7 +1095,7 @@ def register_commands() -> None:
     undrain.help = "Undrain/resume nodes (aliases: undr, resume)"
     reboot.help = "Reboot nodes (aliases: reb)"
     cancel_reboot.help = "Cancel pending reboot (aliases: cancel-reb)"
-    hold.help = "Hold jobs (aliases: hol). Reason: -r, --reason, or reason="
+    hold.help = "Hold jobs (aliases: hol). Use --user for user holds."
     release.help = "Release held jobs (aliases: rel)"
     top.help = "Move jobs to top of queue"
     requeue.help = "Requeue jobs (aliases: req)"
@@ -1074,7 +1113,8 @@ def register_commands() -> None:
 # Show command
 @click.command(
     context_settings=CONTEXT_SETTINGS_NO_HELP,
-    epilog=get_resources_epilog("show"),
+    epilog=get_resources_epilog("show")
+    + "\nAlso: show drainedtres, show topoconf (use --help after the query name).",
 )
 @click.argument(
     "resource",
@@ -1144,6 +1184,8 @@ def show(
     if not resource:
         show_command_help(ctx, None, True)
         return
+
+    require_resource("show", resolve_resource_alias(resource))
 
     # Handle command-level style overrides
     if pretty:
@@ -1247,6 +1289,21 @@ def show(
             Event.show(field=",".join(resolved_nodes), **live)
         else:
             Event.show(field=first_field, **live)
+    elif kind == "runawayjobs":
+        # sacctmgr offers to repair the records after listing them.
+        try:
+            result = run_slurm(
+                ["sacctmgr", "--", "show", "runawayjobs", *field],
+                input="n\n",
+                capture_output=True,
+                text=True,
+                check=True,
+            )
+        except FileNotFoundError:
+            raise click.ClickException("sacctmgr not found")
+        except subprocess.CalledProcessError as exc:
+            raise click.ClickException(exc.stderr.strip() or str(exc))
+        click.echo(result.stdout, nl=False)
     elif kind[:3] == "job":
         job_field: Any = first_field
         # auser=/aaccount= are user=/account= with completion limited to active ones
@@ -1276,13 +1333,20 @@ def show(
 )
 @click.argument(
     "resource",
-    type=click.Choice(get_resource_choices(), case_sensitive=False),
+    type=click.Choice(
+        get_resource_choices() + ["tres", *RESOURCES["tres"]["aliases"]],
+        case_sensitive=False,
+    ),
     required=False,
     metavar="RESOURCE",
 )
 @click.argument("field", required=False)
 @click.argument("value", required=False)
 @click.argument("names", nargs=-1, required=False)
+@click.option(
+    "--accounting", is_flag=True, help="Edit completed-job KV metadata through sacctmgr"
+)
+@click.option("--cluster", help="Accounting cluster selector (requires --accounting)")
 @click.option("--verbose", "-v", is_flag=True, help="Enable verbose output")
 @click.option(
     "--yes",
@@ -1320,6 +1384,8 @@ def update(
     yes: bool,
     dry_run: bool,
     list_fields: bool = False,
+    accounting: bool = False,
+    cluster: Optional[str] = None,
     **kwargs,
 ) -> None:
     """Update Slurm resource fields (aliases: u, edit, mod, modify)."""
@@ -1347,6 +1413,40 @@ def update(
 
     # Resolve resource alias to canonical name
     canonical_resource = resolve_resource_alias(resource)
+    if accounting:
+        if canonical_resource != "jobs":
+            raise click.UsageError("--accounting is only supported for job metadata")
+        assignments = list(names) if value.lower() == "set" else [value, *names]
+        args = _accounting_job_metadata_args(field, assignments, cluster)
+        if not features.supports(args):
+            raise UnsupportedFeature(
+                "Accounting job updates are unsupported or unchecked. Run slurm-cli recheck-features."
+            )
+        if not dry_run and not get_skip_confirm(ctx, yes):
+            click.confirm(
+                "Replace or clear the completed-job accounting metadata?", abort=True
+            )
+        _scontrol_output(args, verbose, dry_run)
+        return
+    if cluster is not None:
+        raise click.UsageError("--cluster requires --accounting")
+    if canonical_resource == "config":
+        Config.update(field, verbose)
+        return
+    require_resource("update", canonical_resource)
+
+    if canonical_resource == "tres":
+        _scontrol_output(tres_update_args([field, value, *names]), verbose, dry_run)
+        return
+
+    features.require_write_options(
+        (
+            "sacctmgr"
+            if canonical_resource in {"accounts", "associations", "users", "qos"}
+            else "scontrol"
+        ),
+        [field, value, *names],
+    )
 
     # Coordinators do not support update operation
     if canonical_resource[:5] == "coord":
@@ -1478,8 +1578,6 @@ def update(
             Reservation.update(field, verbose, dry_run=dry_run, **update_options)
         elif canonical_resource[:5] == "coord":
             Coordinator.update(field, verbose, dry_run=dry_run, **update_options)
-        elif canonical_resource[:4] == "conf":
-            Config.update(field, verbose, dry_run=dry_run, **update_options)
         elif canonical_resource[:3] == "job":
             # Resolve job filter if field is a filter expression
             if is_job_filter(field):
@@ -1504,7 +1602,7 @@ def update(
     else:
         # Simple mode: modify accounts/associations NAME key=value
         extra_kwargs: Dict[str, Any] = (
-            {value.split("=")[0]: value.split("=")[1]} if "=" in value else {}
+            {value.split("=", 1)[0]: value.split("=", 1)[1]} if "=" in value else {}
         )
         if canonical_resource[:3] == "acc":
             Account.update(field, verbose, dry_run=dry_run, **extra_kwargs)
@@ -1641,6 +1739,7 @@ def create(
 
     # Resolve resource alias to canonical name
     canonical_resource = resolve_resource_alias(resource)
+    require_resource("create", canonical_resource)
 
     # Parse additional arguments into key-value pairs
     create_options = {}
@@ -1658,6 +1757,15 @@ def create(
     create_options = resolve_node_filters_in_options(create_options, verbose)
     if create_options is None:
         return  # Node filter matched nothing, abort
+
+    features.require_write_options(
+        (
+            "sacctmgr"
+            if canonical_resource in {"accounts", "associations", "users", "qos"}
+            else "scontrol"
+        ),
+        ["create", *[f"{key}={value}" for key, value in create_options.items()]],
+    )
 
     if names:
         additional_args = " ".join(f"'{arg}'" for arg in names)
@@ -1854,6 +1962,7 @@ def delete(
     skip_confirm = get_skip_confirm(ctx, yes, force)
 
     canonical_resource = resolve_resource_alias(resource)
+    require_resource("delete", canonical_resource)
 
     # Handle multiple names - prioritize positional names over --name option
     if names:
@@ -2129,6 +2238,13 @@ def list_resources(
         ]:
             table.add_row(field, "N/A", "get/set")
 
+        if features.supports_tres_update():
+            table.add_row(
+                "tres",
+                "TresName, NodeName, Action, Index, Uuid, Count, Reason",
+                "update",
+            )
+
     console.print(table)
 
 
@@ -2142,13 +2258,16 @@ def version(verbose: bool = False) -> None:
 
     # Get slurmctld version
     try:
-        result = subprocess.run(
+        result = run_slurm(
             ["scontrol", "version"],
             capture_output=True,
             text=True,
             check=True,
         )
         console.print(f"\n[dim]{result.stdout.strip()}[/dim]")
+    except UnsupportedFeature as e:
+        if verbose:
+            console.print(f"[yellow]{e}[/yellow]")
     except subprocess.CalledProcessError as e:
         if verbose:
             console.print(f"[red]Error getting Slurm version: {e}[/red]")
@@ -2183,7 +2302,7 @@ def reconfigure(
         console.print(f"[dim]Running: {' '.join(args)}[/dim]")
 
     try:
-        result = subprocess.run(
+        result = run_slurm(
             args,
             capture_output=True,
             text=True,
@@ -2222,7 +2341,7 @@ def ping(ctx: click.Context, verbose: bool = False, dry_run: bool = False) -> No
         console.print(f"[dim]Running: {' '.join(args)}[/dim]")
 
     try:
-        result = subprocess.run(
+        result = run_slurm(
             args,
             capture_output=True,
             text=True,
@@ -2261,7 +2380,7 @@ def takeover(ctx: click.Context, verbose: bool = False, dry_run: bool = False) -
         console.print(f"[dim]Running: {' '.join(args)}[/dim]")
 
     try:
-        result = subprocess.run(
+        result = run_slurm(
             args,
             capture_output=True,
             text=True,
@@ -2305,27 +2424,9 @@ def write_config(
     if filename:
         args.append(filename)
 
-    if verbose:
-        console.print(f"[dim]Running: {' '.join(args)}[/dim]")
-
-    if dry_run:
-        console.print(f"[yellow]DRY RUN:[/yellow] {' '.join(args)}")
-        return
-
-    try:
-        result = subprocess.run(
-            args,
-            capture_output=True,
-            text=True,
-            check=True,
-        )
-        if result.stdout:
-            console.print(result.stdout.strip())
+    _scontrol_output(args, verbose, dry_run)
+    if not dry_run:
         console.print("[green]Write config command sent successfully[/green]")
-    except subprocess.CalledProcessError as e:
-        console.print(f"[red]Error: {e.stderr.strip() or e}[/red]")
-    except FileNotFoundError:
-        console.print("[red]Error: scontrol not found[/red]")
 
 
 @click.command(context_settings=CONTEXT_SETTINGS)
@@ -2378,7 +2479,7 @@ def schedloglevel(
         console.print(f"[dim]Running: {' '.join(args)}[/dim]")
 
     try:
-        result = subprocess.run(
+        result = run_slurm(
             args,
             capture_output=True,
             text=True,
@@ -2488,7 +2589,7 @@ def setdebug(
         console.print(f"[dim]Running: {' '.join(args)}[/dim]")
 
     try:
-        result = subprocess.run(
+        result = run_slurm(
             args,
             capture_output=True,
             text=True,
@@ -2530,7 +2631,7 @@ def bbstat(ctx: click.Context, verbose: bool = False, dry_run: bool = False) -> 
         console.print(f"[dim]Running: {' '.join(args)}[/dim]")
 
     try:
-        result = subprocess.run(
+        result = run_slurm(
             args,
             capture_output=True,
             text=True,
@@ -2680,31 +2781,37 @@ def setdebugflags(
         console.print(f"[dim]Running: {' '.join(args)}[/dim]")
 
     try:
-        result = subprocess.run(args, capture_output=True, text=True, check=True)
+        result = run_slurm(args, capture_output=True, text=True, check=True)
         if result.stdout:
             console.print(result.stdout.strip())
     except subprocess.CalledProcessError as e:
         console.print(f"[red]Error: {e.stderr.strip() or e}[/red]")
     except FileNotFoundError:
         console.print("[red]Error: scontrol not found[/red]")
+
+
+def _scontrol_job_list(
+    args: List[str], job_ids: List[str], verbose: bool, dry_run: bool
+) -> None:
+    """Batch selected jobs, splitting only when the OS rejects the exec size."""
+    try:
+        _scontrol_output([*args, ",".join(job_ids)], verbose, dry_run)
+    except click.ClickException as exc:
+        cause = exc.__cause__
+        if not (
+            isinstance(cause, OSError)
+            and cause.errno == errno.E2BIG
+            and len(job_ids) > 1
+        ):
+            raise
+        middle = len(job_ids) // 2
+        _scontrol_job_list(args, job_ids[:middle], verbose, dry_run)
+        _scontrol_job_list(args, job_ids[middle:], verbose, dry_run)
 
 
 def _scontrol_simple(cmd_name: str, verbose: bool, dry_run: bool) -> None:
-    """Run a simple scontrol subcommand with no extra arguments."""
-    args = ["scontrol", cmd_name]
-    if dry_run:
-        console.print(f"[yellow]DRY RUN:[/yellow] {' '.join(args)}")
-        return
-    if verbose:
-        console.print(f"[dim]Running: {' '.join(args)}[/dim]")
-    try:
-        result = subprocess.run(args, capture_output=True, text=True, check=True)
-        if result.stdout:
-            console.print(result.stdout.strip())
-    except subprocess.CalledProcessError as e:
-        console.print(f"[red]Error: {e.stderr.strip() or e}[/red]")
-    except FileNotFoundError:
-        console.print("[red]Error: scontrol not found[/red]")
+    """Run a simple scontrol show query."""
+    _scontrol_output(["scontrol", "show", cmd_name], verbose, dry_run)
 
 
 @click.command(context_settings=CONTEXT_SETTINGS)
@@ -2773,9 +2880,7 @@ def pstats(
         # a "partition" field asks for one row per partition+user pair
         used = columns if isinstance(columns, list) else []
         used = used + (extract_fields_from_template(template) if template else [])
-        urows = sort_data(
-            user_rows(ustats, "partition" in used), sort_field, sort_asc
-        )
+        urows = sort_data(user_rows(ustats, "partition" in used), sort_field, sort_asc)
         ucols = user_columns(urows) if columns in (None, "*") else columns
         # partition names are fields too; their title is the name itself
         known = set(USER_HEADERS) | set(PSTATS_HEADERS) | set(FIELDS)
@@ -2848,6 +2953,438 @@ def topology(ctx: click.Context, verbose: bool = False, dry_run: bool = False) -
 
 
 @click.command(context_settings=CONTEXT_SETTINGS)
+@click.argument("selectors", nargs=-1)
+@click.option("--exact", is_flag=True, help="Report drained devices separately")
+@click.option("--verbose", "-v", is_flag=True, help="Show the native command")
+@click.option("--dry-run", is_flag=True, help="Show command without executing")
+@click.pass_context
+def drainedtres(
+    ctx: click.Context,
+    selectors: Tuple[str, ...],
+    exact: bool,
+    verbose: bool = False,
+    dry_run: bool = False,
+) -> None:
+    """Show drained TRES, optionally filtered by TresName= and NodeName=."""
+    for selector in selectors:
+        key, sep, value = selector.partition("=")
+        if key.lower() not in {"tresname", "nodename"} or not sep or not value:
+            raise click.BadParameter("Use TresName=VALUE or NodeName=VALUE")
+    args = [
+        "scontrol",
+        *(["--exact"] if exact else []),
+        "show",
+        "drainedtres",
+        *selectors,
+    ]
+    _scontrol_output(args, verbose, get_dry_run(ctx, dry_run))
+
+
+@click.command(context_settings=CONTEXT_SETTINGS)
+@click.option("--verbose", "-v", is_flag=True, help="Show the native command")
+@click.option("--dry-run", is_flag=True, help="Show command without executing")
+@click.pass_context
+def topoconf(ctx: click.Context, verbose: bool = False, dry_run: bool = False) -> None:
+    """Show running topology configuration in its native format."""
+    _scontrol_output(
+        ["scontrol", "show", "topoconf"], verbose, get_dry_run(ctx, dry_run)
+    )
+
+
+def _scontrol_local(
+    command: str, node_name: Optional[str], verbose: bool, dry_run: bool
+) -> None:
+    """Run a local step-inspection command, preserving its native output."""
+    args = ["scontrol", command]
+    if node_name is not None:
+        args.append(node_name)
+    _scontrol_output(args, verbose, dry_run)
+
+
+def _scontrol_output(args: List[str], verbose: bool, dry_run: bool) -> None:
+    """Preserve native query output, including configuration indentation."""
+    if not features.supports(args):
+        raise UnsupportedFeature(
+            "This Slurm query or option is unsupported or unchecked. "
+            "Run slurm-cli recheck-features."
+        )
+    quoted = args[0] == "sbatch" or args[:4] == ["sacctmgr", "-i", "modify", "job"]
+    command = shlex.join(args) if quoted else " ".join(args)
+    if dry_run:
+        if quoted:
+            click.echo(f"DRY RUN: {command}")
+        else:
+            console.print(f"[yellow]DRY RUN:[/yellow] {command}")
+        return
+    if verbose:
+        console.print(f"[dim]Running: {command}[/dim]")
+    try:
+        result = run_slurm(args, capture_output=True, text=True, check=True)
+    except subprocess.CalledProcessError as exc:
+        raise click.ClickException((exc.stderr or "").strip() or str(exc)) from exc
+    except FileNotFoundError as exc:
+        raise click.ClickException(f"{args[0]} not found") from exc
+    click.echo(result.stdout, nl=False)
+
+
+def _accounting_job_metadata_args(
+    job_ids: str, assignments: List[str], cluster: Optional[str]
+) -> List[str]:
+    """Scope accounting edits explicitly, without consulting live job records."""
+    if not re.fullmatch(r"[1-9][0-9]*(?:,[1-9][0-9]*)*", job_ids):
+        raise click.BadParameter("Accounting updates require explicit numeric job IDs")
+    if (
+        len(assignments) != 1
+        or assignments[0].partition("=")[0].lower() != "kv"
+        or "=" not in assignments[0]
+    ):
+        raise click.BadParameter(
+            "Accounting updates require exactly one KV=JSON assignment; use KV= to clear"
+        )
+    args = ["sacctmgr", "-i", "modify", "job", "where", f"JobID={job_ids}"]
+    if cluster is not None:
+        if not re.fullmatch(r"[A-Za-z0-9_.-]+(?:,[A-Za-z0-9_.-]+)*", cluster):
+            raise click.BadParameter("Specify a nonempty accounting cluster name")
+        args.append(f"Cluster={cluster}")
+    args.extend(["set", "KV=" + assignments[0].partition("=")[2]])
+    features.require_write_options("sacctmgr", args[1:])
+    return args
+
+
+@click.command(context_settings={**CONTEXT_SETTINGS, "allow_interspersed_args": False})
+@click.option(
+    "--kv", help="JSON metadata object attached at submission; empty gives no document"
+)
+@click.option("--dry-run", is_flag=True, help="Show command without submitting")
+@click.option("--verbose", "-v", is_flag=True, help="Show the native command")
+@click.argument("script", type=click.Path(exists=True, dir_okay=False, readable=True))
+@click.argument("script_args", nargs=-1, type=click.UNPROCESSED)
+@click.pass_context
+def sbatch(
+    ctx: click.Context,
+    kv: Optional[str],
+    dry_run: bool,
+    verbose: bool,
+    script: str,
+    script_args: tuple,
+) -> None:
+    """Submit SCRIPT, preserving native output (alias: submit).
+
+    Put wrapper options before SCRIPT; remaining words are script arguments.
+    Scheduling settings use native #SBATCH directives or Slurm environment
+    variables. This wrapper does not submit interactive srun/salloc allocations.
+    """
+    args = ["sbatch"]
+    if kv is not None:
+        args.append(f"--kv={kv}")
+    args.extend(["--", script, *script_args])
+    features.require_write_options("sbatch", args[1:])
+    _scontrol_output(args, verbose, get_dry_run(ctx, dry_run))
+
+
+@click.command(context_settings=CONTEXT_SETTINGS)
+@click.option(
+    "--format", "-o", "fields", help="Comma-separated native accounting fields"
+)
+@click.option("--jobs", "-j", help="Job or step IDs, separated by commas")
+@click.option("--starttime", "-S", help="Start of the accounting time window")
+@click.option("--endtime", "-E", help="End of the accounting time window")
+@click.option("--user", "-u", help="User names or IDs, separated by commas")
+@click.option("--parsable2", "-P", is_flag=True, help="Native pipe-delimited output")
+@click.option("--noheader", "-n", is_flag=True, help="Omit native column headers")
+@click.option(
+    "--kv", is_flag=True, help="Retrieve JSON metadata for explicitly selected jobs"
+)
+@click.option(
+    "--list-fields", is_flag=True, help="List fields from the saved client check"
+)
+@click.option("--verbose", "-v", is_flag=True, help="Show the native command")
+@click.option("--dry-run", is_flag=True, help="Show command without executing")
+@click.pass_context
+def sacct(
+    ctx: click.Context,
+    fields: Optional[str],
+    jobs: Optional[str],
+    starttime: Optional[str],
+    endtime: Optional[str],
+    user: Optional[str],
+    parsable2: bool,
+    noheader: bool,
+    kv: bool,
+    list_fields: bool,
+    verbose: bool,
+    dry_run: bool,
+) -> None:
+    """Report job and step accounting, preserving native sacct output.
+
+    Fields and options follow the saved client capability check. Without
+    --format, sacct uses its native default format and environment settings.
+    """
+    if kv and not (jobs and jobs.strip()):
+        raise click.UsageError("--kv requires --jobs with explicit job IDs")
+    if list_fields:
+        available = supported_sacct_fields()
+        if not available:
+            raise UnsupportedFeature(
+                "sacct fields are unchecked. Run slurm-cli recheck-features."
+            )
+        for field in available:
+            click.echo(f"{field}\t{SACCT_FIELDS.get(field, '')}".rstrip())
+        return
+    args = ["sacct"]
+    if fields is not None:
+        args.append(f"--format={select_sacct_fields(fields)}")
+    for key, value in (
+        ("jobs", jobs),
+        ("starttime", starttime),
+        ("endtime", endtime),
+        ("user", user),
+    ):
+        if value is not None:
+            args.append(f"--{key}={value}")
+    if parsable2:
+        args.append("--parsable2")
+    if noheader:
+        args.append("--noheader")
+    if kv:
+        args.append("--kv")
+    _scontrol_output(args, verbose, get_dry_run(ctx, dry_run))
+
+
+@click.command(context_settings=CONTEXT_SETTINGS)
+@click.argument(
+    "filename",
+    type=click.Path(exists=True, dir_okay=False, readable=True),
+    metavar="FILE",
+)
+@click.option(
+    "--declarative",
+    is_flag=True,
+    help="Match listed entities to the file, resetting omitted limits (Slurm 26.11+)",
+)
+@click.option("--yes", "-y", is_flag=True, help="Skip confirmation")
+@click.option("--dry-run", is_flag=True, help="Show command without importing")
+@click.option("--verbose", "-v", is_flag=True, help="Show the native command")
+@click.pass_context
+def load(
+    ctx: click.Context,
+    filename: str,
+    declarative: bool,
+    yes: bool,
+    dry_run: bool,
+    verbose: bool,
+) -> None:
+    """Import a native sacctmgr accounting configuration file.
+
+    Default loading retains native legacy behavior. --declarative reconciles
+    listed entities in place, resets omitted limits, and leaves unlisted
+    entities alone. Failures can leave partial changes already committed.
+    FILE syntax is validated by Slurm; --dry-run only previews the command.
+    """
+    args = ["sacctmgr", "-i", "load", f"file={filename}"]
+    if declarative:
+        args.append("declarative")
+    if not features.supports(args):
+        raise UnsupportedFeature(
+            "Accounting load is unsupported or unchecked; declarative mode "
+            "requires a detected Slurm 26.11+ client. "
+            "Run slurm-cli recheck-features."
+        )
+    command = shlex.join(args)
+    if get_dry_run(ctx, dry_run):
+        click.echo(f"DRY RUN: {command}")
+        return
+    if not get_skip_confirm(ctx, yes):
+        message = "Load accounting configuration?"
+        if declarative:
+            message = (
+                "Declarative import resets omitted limits for listed entities; "
+                "failures can leave partial changes committed. Apply this file?"
+            )
+        click.confirm(message, abort=True)
+    if verbose:
+        click.echo(f"Running: {command}", err=True)
+    try:
+        result = run_slurm(args, check=False)
+    except OSError as exc:
+        raise click.ClickException(
+            "sacctmgr not found" if isinstance(exc, FileNotFoundError) else str(exc)
+        ) from exc
+    ctx.exit(result.returncode if result.returncode >= 0 else 128 - result.returncode)
+
+
+@click.command(context_settings=CONTEXT_SETTINGS)
+@click.argument("job_step", required=False)
+@click.option(
+    "--follow", is_flag=True, help="Stream step completions until all steps drain"
+)
+@click.option(
+    "--timeout",
+    type=click.IntRange(min=0),
+    help="Native wait timeout in seconds; 0 waits indefinitely",
+)
+@click.option(
+    "--quiet",
+    "-Q",
+    is_flag=True,
+    help="Suppress native completion and informational output",
+)
+@click.option("--verbose", "-v", count=True, help="Increase native swait verbosity")
+@click.option("--dry-run", is_flag=True, help="Show command without executing")
+@click.pass_context
+def swait(
+    ctx: click.Context,
+    job_step: Optional[str],
+    follow: bool,
+    timeout: Optional[int],
+    quiet: bool,
+    verbose: int,
+    dry_run: bool,
+) -> None:
+    """Wait for a running job's steps through its step manager.
+
+    JOB_STEP is a job ID, single array task, or SLUID, optionally with .STEP_ID.
+    If omitted, native swait selects the job from the Slurm environment.
+    Step selection and --follow require Slurm 26.11+ on the job's stepmgr.
+    --follow and a step target are mutually exclusive.
+
+    Output streams unchanged. Exit status describes the wait, not step success;
+    inspect the completion record for the step's actual result.
+    """
+    if job_step is not None and not re.fullmatch(
+        r"(?:[0-9]+(?:_[0-9]+)?|s[A-Za-z0-9]+)(?:\.[0-9]+)?", job_step
+    ):
+        raise click.BadParameter(
+            "Use a job ID, single array task, or SLUID, optionally with .STEP_ID",
+            param_hint="JOB_STEP",
+        )
+    if follow and job_step and "." in job_step:
+        raise click.UsageError("--follow and a step target are mutually exclusive")
+    if quiet and verbose:
+        raise click.UsageError("--quiet and --verbose are mutually exclusive")
+    args = ["swait"]
+    if follow:
+        args.append("--follow")
+    if timeout is not None:
+        args.append(f"--timeout={timeout}")
+    if quiet:
+        args.append("--quiet")
+    args.extend(["--verbose"] * verbose)
+    if job_step is not None:
+        args.append(job_step)
+    if not features.supports(args):
+        raise UnsupportedFeature(
+            "This swait target or option is unsupported or unchecked. "
+            "Run slurm-cli recheck-features."
+        )
+    if get_dry_run(ctx, dry_run):
+        click.echo(f"DRY RUN: {' '.join(args)}")
+        return
+    try:
+        result = run_slurm(args, check=False)
+    except OSError as exc:
+        raise click.ClickException(
+            "swait not found" if isinstance(exc, FileNotFoundError) else str(exc)
+        ) from exc
+    ctx.exit(result.returncode if result.returncode >= 0 else 128 - result.returncode)
+
+
+@click.command(context_settings=CONTEXT_SETTINGS)
+@click.argument("node_name", required=False)
+@click.option("--verbose", "-v", is_flag=True, help="Show the native command")
+@click.option("--dry-run", is_flag=True, help="Show command without executing")
+@click.pass_context
+def getent(
+    ctx: click.Context,
+    node_name: Optional[str],
+    verbose: bool = False,
+    dry_run: bool = False,
+) -> None:
+    """Show local job-step users and groups.
+
+    NODE_NAME selects a local daemon when multiple slurmd instances run on this
+    host; it does not query a remote node.
+    """
+    _scontrol_local("getent", node_name, verbose, get_dry_run(ctx, dry_run))
+
+
+@click.command(context_settings=CONTEXT_SETTINGS)
+@click.argument("node_name", required=False)
+@click.option("--verbose", "-v", is_flag=True, help="Show the native command")
+@click.option("--dry-run", is_flag=True, help="Show command without executing")
+@click.pass_context
+def listjobs(
+    ctx: click.Context,
+    node_name: Optional[str],
+    verbose: bool = False,
+    dry_run: bool = False,
+) -> None:
+    """List jobs running on the local host.
+
+    NODE_NAME selects a local daemon in a multiple-slurmd setup.
+    """
+    _scontrol_local("listjobs", node_name, verbose, get_dry_run(ctx, dry_run))
+
+
+@click.command(context_settings=CONTEXT_SETTINGS)
+@click.argument("node_name", required=False)
+@click.option("--verbose", "-v", is_flag=True, help="Show the native command")
+@click.option("--dry-run", is_flag=True, help="Show command without executing")
+@click.pass_context
+def liststeps(
+    ctx: click.Context,
+    node_name: Optional[str],
+    verbose: bool = False,
+    dry_run: bool = False,
+) -> None:
+    """List job steps running on the local host.
+
+    NODE_NAME selects a local daemon in a multiple-slurmd setup.
+    """
+    _scontrol_local("liststeps", node_name, verbose, get_dry_run(ctx, dry_run))
+
+
+@click.command(context_settings=CONTEXT_SETTINGS)
+@click.argument("job_step", required=False)
+@click.argument("task_selector", required=False, metavar="[task=TASK_ID]")
+@click.option("--verbose", "-v", is_flag=True, help="Show the native command")
+@click.option("--dry-run", is_flag=True, help="Show command without executing")
+@click.pass_context
+def tasknode(
+    ctx: click.Context,
+    job_step: Optional[str],
+    task_selector: Optional[str],
+    verbose: bool = False,
+    dry_run: bool = False,
+) -> None:
+    """Show task-to-node placement from the local step daemon.
+
+    JOB_STEP is a job ID or SLUID, optionally followed by .STEP_ID. If omitted,
+    Slurm uses the job/step environment. task=TASK_ID selects a global task rank.
+    Run on a node of the step as its owner, root, or SlurmUser.
+    """
+    if job_step is not None and job_step.lower().startswith("task="):
+        if task_selector is not None:
+            raise click.BadParameter("Specify task=TASK_ID only once")
+        job_step, task_selector = None, job_step
+    if task_selector is not None:
+        key, sep, value = task_selector.partition("=")
+        if (
+            key.lower() != "task"
+            or not sep
+            or not value.isascii()
+            or not value.isdecimal()
+        ):
+            raise click.BadParameter("Use task=TASK_ID with a nonnegative integer")
+    args = ["scontrol", "tasknode"]
+    if job_step is not None:
+        args.append(job_step)
+    if task_selector is not None:
+        args.append(task_selector)
+    _scontrol_output(args, verbose, get_dry_run(ctx, dry_run))
+
+
+@click.command(context_settings=CONTEXT_SETTINGS)
 @click.option("--verbose", "-v", is_flag=True, help="Enable verbose output")
 @click.option(
     "--dry-run",
@@ -2874,7 +3411,7 @@ def batch_script(
     """
     dry_run = get_dry_run(ctx) or dry_run
 
-    ## Check that job_id is required
+    # Check that job_id is required
     # if job_id is None:
     #    console.print("[red]Error: Job ID is required.[/red]")
     #    console.print(
@@ -2891,27 +3428,9 @@ def batch_script(
     if filename:
         args.append(filename)
 
-    if dry_run:
-        console.print(f"[yellow]DRY RUN:[/yellow] {' '.join(args)}")
-        return
-
-    if verbose:
-        console.print(f"[dim]Running: {' '.join(args)}[/dim]")
-
-    try:
-        result = subprocess.run(
-            args,
-            capture_output=True,
-            text=True,
-            check=True,
-        )
-        if result.stdout:
-            console.print(result.stdout.strip())
+    _scontrol_output(args, verbose, dry_run)
+    if not dry_run:
         console.print("[green]Batch script command sent successfully[/green]")
-    except subprocess.CalledProcessError as e:
-        console.print(f"[red]Error: {e.stderr.strip() or e}[/red]")
-    except FileNotFoundError:
-        console.print("[red]Error: scontrol not found[/red]")
 
 
 def parse_time_to_seconds(time_str: str) -> Optional[int]:
@@ -3030,26 +3549,7 @@ def token(
             console.print(f"[yellow]Warning: Unknown option: {key}[/yellow]")
             args.append(f"{key}={value}")
 
-    if dry_run:
-        console.print(f"[yellow]DRY RUN:[/yellow] {' '.join(args)}")
-        return
-
-    if verbose:
-        console.print(f"[dim]Running: {' '.join(args)}[/dim]")
-
-    try:
-        result = subprocess.run(
-            args,
-            capture_output=True,
-            text=True,
-            check=True,
-        )
-        if result.stdout:
-            console.print(result.stdout.strip())
-    except subprocess.CalledProcessError as e:
-        console.print(f"[red]Error: {e.stderr.strip() or e}[/red]")
-    except FileNotFoundError:
-        console.print("[red]Error: scontrol not found[/red]")
+    _scontrol_output(args, verbose, dry_run)
 
 
 def _resolve_user_filter(value: str, verbose: bool = False) -> Optional[str]:
@@ -3077,7 +3577,7 @@ def _resolve_user_filter(value: str, verbose: bool = False) -> Optional[str]:
         if key == "account":
             # Get users in the account
             try:
-                result = subprocess.run(
+                result = run_slurm(
                     [
                         "sacctmgr",
                         "show",
@@ -3214,7 +3714,7 @@ def assoc_mgr(
         console.print(f"[dim]Running: {' '.join(args)}[/dim]")
 
     try:
-        result = subprocess.run(
+        result = run_slurm(
             args,
             capture_output=True,
             text=True,
@@ -3305,7 +3805,7 @@ def drain(
         console.print(f"[dim]Running: {' '.join(args)}[/dim]")
 
     try:
-        result = subprocess.run(
+        result = run_slurm(
             args,
             capture_output=True,
             text=True,
@@ -3380,7 +3880,7 @@ def undrain(
         console.print(f"[dim]Running: {' '.join(args)}[/dim]")
 
     try:
-        result = subprocess.run(
+        result = run_slurm(
             args,
             capture_output=True,
             text=True,
@@ -3492,7 +3992,7 @@ def reboot(
         console.print(f"[dim]Running: {' '.join(args)}[/dim]")
 
     try:
-        result = subprocess.run(
+        result = run_slurm(
             args,
             capture_output=True,
             text=True,
@@ -3559,7 +4059,7 @@ def cancel_reboot(
         return
 
     try:
-        result = subprocess.run(
+        result = run_slurm(
             args,
             capture_output=True,
             text=True,
@@ -3576,7 +4076,6 @@ def cancel_reboot(
 
 @click.command(context_settings=CONTEXT_SETTINGS)
 @click.argument("jobs", nargs=-1, required=True)
-@click.option("--reason", "-r", default=None, help="Reason for holding jobs")
 @click.option(
     "--user",
     "-u",
@@ -3593,7 +4092,6 @@ def cancel_reboot(
 def hold(
     ctx: click.Context,
     jobs: Tuple[str, ...],
-    reason: Optional[str] = None,
     user: bool = False,
     dry_run: bool = False,
     verbose: bool = False,
@@ -3615,66 +4113,24 @@ def hold(
       slurm-cli hold 12345
       slurm-cli hold 12345 12346 12347
       slurm-cli hold user=john
-      slurm-cli hold partition=gpu --reason="Maintenance"
-      slurm-cli hold 12345 -r "Waiting for data"
-      slurm-cli hold 12345 reason="Need review"
       slurm-cli hold partition=gpu not:user=admin
       slurm-cli hold -u 12345              # user hold
-      slurm-cli hold --user 12345 -r "Review needed"
     """
     dry_run = get_dry_run(ctx, dry_run)
-    args_list = list(jobs)
-    inline_reason = None
-    job_args = []
-
-    for arg in args_list:
-        if arg.lower().startswith("reason="):
-            inline_reason = arg.split("=", 1)[1]
-        else:
-            job_args.append(arg)
-
-    # Resolve job filters with exclusion support
-    job_ids_set, other_args = resolve_job_filters(job_args, verbose)
-    job_ids = list(job_ids_set)
+    if any(arg.lower().startswith("reason=") for arg in jobs):
+        raise click.UsageError(
+            "Custom hold reasons are not supported by scontrol hold."
+        )
+    job_ids_set, other_args = resolve_job_filters(list(jobs), verbose)
+    job_ids = sorted(job_ids_set)
 
     if not job_ids:
         console.print("[red]Error: No jobs specified or found[/red]")
         return
 
-    # Use --reason option if provided, otherwise use inline reason=
-    final_reason = reason if reason is not None else inline_reason
-
-    # Build scontrol hold/uhold command
     hold_cmd = "uhold" if user else "hold"
-    for job_id in job_ids:
-        args = ["scontrol", hold_cmd]
-        if final_reason:
-            args.append(f"reason={final_reason}")
-        args.append(job_id)
-
-        if dry_run:
-            console.print(f"[yellow]DRY RUN:[/yellow] {' '.join(args)}")
-            continue
-
-        if verbose:
-            console.print(f"[dim]Running: {' '.join(args)}[/dim]")
-
-        try:
-            result = subprocess.run(
-                args,
-                capture_output=True,
-                text=True,
-                check=True,
-            )
-            if result.stdout:
-                console.print(result.stdout.strip())
-        except subprocess.CalledProcessError as e:
-            console.print(
-                f"[red]Error holding job {job_id}: " f"{e.stderr.strip() or e}[/red]"
-            )
-        except FileNotFoundError:
-            console.print("[red]Error: scontrol not found[/red]")
-            return
+    args = ["scontrol", hold_cmd]
+    _scontrol_job_list(args, job_ids, verbose, dry_run)
 
     if job_ids and not dry_run:
         hold_type = "User held" if user else "Held"
@@ -3716,38 +4172,13 @@ def release(
     dry_run = get_dry_run(ctx, dry_run)
     # Resolve job filters with exclusion support
     job_ids_set, other_args = resolve_job_filters(list(jobs), verbose)
-    job_ids = list(job_ids_set)
+    job_ids = sorted(job_ids_set)
 
     if not job_ids:
         console.print("[red]Error: No jobs specified or found[/red]")
         return
 
-    for job_id in job_ids:
-        args = ["scontrol", "release", job_id]
-
-        if dry_run:
-            console.print(f"[yellow]DRY RUN:[/yellow] {' '.join(args)}")
-            continue
-
-        if verbose:
-            console.print(f"[dim]Running: {' '.join(args)}[/dim]")
-
-        try:
-            result = subprocess.run(
-                args,
-                capture_output=True,
-                text=True,
-                check=True,
-            )
-            if result.stdout:
-                console.print(result.stdout.strip())
-        except subprocess.CalledProcessError as e:
-            console.print(
-                f"[red]Error releasing job {job_id}: " f"{e.stderr.strip() or e}[/red]"
-            )
-        except FileNotFoundError:
-            console.print("[red]Error: scontrol not found[/red]")
-            return
+    _scontrol_job_list(["scontrol", "release"], job_ids, verbose, dry_run)
 
     if job_ids and not dry_run:
         console.print(f"[green]Released job(s): {', '.join(job_ids)}[/green]")
@@ -3787,7 +4218,7 @@ def top(
     dry_run = get_dry_run(ctx, dry_run)
     # Resolve job filters with exclusion support
     job_ids_set, other_args = resolve_job_filters(list(jobs), verbose)
-    job_ids = list(job_ids_set)
+    job_ids = sorted(job_ids_set)
 
     if not job_ids:
         console.print("[red]Error: No jobs specified or found[/red]")
@@ -3795,29 +4226,9 @@ def top(
 
     # scontrol top takes comma-separated job list
     job_list = ",".join(job_ids)
-    args = ["scontrol", "top", job_list]
-
-    if dry_run:
-        console.print(f"[yellow]DRY RUN:[/yellow] {' '.join(args)}")
-        return
-
-    if verbose:
-        console.print(f"[dim]Running: {' '.join(args)}[/dim]")
-
-    try:
-        result = subprocess.run(
-            args,
-            capture_output=True,
-            text=True,
-            check=True,
-        )
-        if result.stdout:
-            console.print(result.stdout.strip())
+    _scontrol_job_list(["scontrol", "top"], job_ids, verbose, dry_run)
+    if not dry_run:
         console.print(f"[green]Moved to top: {job_list}[/green]")
-    except subprocess.CalledProcessError as e:
-        console.print(f"[red]Error: {e.stderr.strip() or e}[/red]")
-    except FileNotFoundError:
-        console.print("[red]Error: scontrol not found[/red]")
 
 
 @click.command(context_settings=CONTEXT_SETTINGS)
@@ -3855,38 +4266,13 @@ def requeue(
     dry_run = get_dry_run(ctx, dry_run)
     # Resolve job filters with exclusion support
     job_ids_set, other_args = resolve_job_filters(list(jobs), verbose)
-    job_ids = list(job_ids_set)
+    job_ids = sorted(job_ids_set)
 
     if not job_ids:
         console.print("[red]Error: No jobs specified or found[/red]")
         return
 
-    for job_id in job_ids:
-        args = ["scontrol", "requeue", job_id]
-
-        if dry_run:
-            console.print(f"[yellow]DRY RUN:[/yellow] {' '.join(args)}")
-            continue
-
-        if verbose:
-            console.print(f"[dim]Running: {' '.join(args)}[/dim]")
-
-        try:
-            result = subprocess.run(
-                args,
-                capture_output=True,
-                text=True,
-                check=True,
-            )
-            if result.stdout:
-                console.print(result.stdout.strip())
-        except subprocess.CalledProcessError as e:
-            console.print(
-                f"[red]Error requeuing job {job_id}: " f"{e.stderr.strip() or e}[/red]"
-            )
-        except FileNotFoundError:
-            console.print("[red]Error: scontrol not found[/red]")
-            return
+    _scontrol_job_list(["scontrol", "requeue"], job_ids, verbose, dry_run)
 
     if job_ids and not dry_run:
         console.print(f"[green]Requeued job(s): {', '.join(job_ids)}[/green]")
@@ -3927,38 +4313,13 @@ def suspend(
     dry_run = get_dry_run(ctx, dry_run)
     # Resolve job filters with exclusion support
     job_ids_set, other_args = resolve_job_filters(list(jobs), verbose)
-    job_ids = list(job_ids_set)
+    job_ids = sorted(job_ids_set)
 
     if not job_ids:
         console.print("[red]Error: No jobs specified or found[/red]")
         return
 
-    for job_id in job_ids:
-        args = ["scontrol", "suspend", job_id]
-
-        if dry_run:
-            console.print(f"[yellow]DRY RUN:[/yellow] {' '.join(args)}")
-            continue
-
-        if verbose:
-            console.print(f"[dim]Running: {' '.join(args)}[/dim]")
-
-        try:
-            result = subprocess.run(
-                args,
-                capture_output=True,
-                text=True,
-                check=True,
-            )
-            if result.stdout:
-                console.print(result.stdout.strip())
-        except subprocess.CalledProcessError as e:
-            console.print(
-                f"[red]Error suspending job {job_id}: " f"{e.stderr.strip() or e}[/red]"
-            )
-        except FileNotFoundError:
-            console.print("[red]Error: scontrol not found[/red]")
-            return
+    _scontrol_job_list(["scontrol", "suspend"], job_ids, verbose, dry_run)
 
     if job_ids and not dry_run:
         console.print(f"[green]Suspended job(s): {', '.join(job_ids)}[/green]")
@@ -3987,19 +4348,26 @@ def help(
         print_help(f"{word} {subcommand}", ctx)
         return
     if word:
-        # Use autocomplete to find suggestions
-        autocomplete_instance = create_autocomplete()
-        results = autocomplete_instance.search(
-            word=word,
-            max_cost=3,
-            size=10,
+        word = word.lower()
+        selected = main.commands.get(word) or main.commands.get(
+            resolve_command_alias(word)
         )
-        suggestions: List[str] = sum(results, [])
+        if selected is not None and not selected.hidden:
+            with click.Context(
+                selected, info_name=word, parent=ctx.find_root()
+            ) as command_ctx:
+                click.echo(command_ctx.get_help())
+            return
+        suggestions = get_close_matches(
+            word,
+            [name for name, command in main.commands.items() if not command.hidden],
+            n=10,
+        )
 
         if suggestions:
             zebra_val = get_zebra(ctx, zebra)
             table = Table(
-                title=f"Autocomplete results for '{word}'",
+                title=f"Suggestions for '{word}'",
                 box=SIMPLE_HEAVY,
                 pad_edge=False,
                 padding=(0, 0),
@@ -4028,6 +4396,18 @@ def help(
         # Add resource list below with zebra option
         zebra_val = get_zebra(ctx, zebra)
         show_command_help_with_resources(zebra_override=zebra_val)
+
+
+@click.command(context_settings=CONTEXT_SETTINGS)
+def recheck_features() -> None:
+    """Refresh saved Slurm command/option checks and print the result as JSON."""
+    click.echo(json.dumps(get_features(refresh=True), indent=2, sort_keys=True))
+
+
+@click.command(hidden=True)
+def completion_cache_directory() -> None:
+    """Return the current private cache path without contacting Slurm."""
+    click.echo(Resource.cache_directory())
 
 
 # Register commands when module is imported

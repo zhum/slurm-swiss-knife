@@ -7,6 +7,7 @@ import sys
 from contextlib import redirect_stdout
 from unittest import mock
 
+import click
 import pytest
 
 # Add src to path for imports
@@ -170,7 +171,7 @@ class TestPartitionCreate:
         args = mock_run.call_args[0][0]
         assert "scontrol" in args
         assert "create" in args
-        assert "partition" in args
+        assert "partitionname=test-partition" in args
 
     @mock.patch("subprocess.run")
     @mock.patch("slurm_cli.utils.partitions.console.print")
@@ -216,10 +217,9 @@ class TestPartitionCreate:
             1, "scontrol", stderr="Permission denied"
         )
 
-        Partition.create("test-partition", state="UP")
-
-        call_args = [str(c) for c in mock_print.call_args_list]
-        assert any("Failed" in str(c) or "red" in str(c) for c in call_args)
+        with pytest.raises(click.ClickException) as failure:
+            Partition.create("test-partition", state="UP")
+        assert "Permission denied" in str(failure.value)
 
 
 class TestPartitionUpdate:
@@ -287,10 +287,9 @@ class TestPartitionUpdate:
             1, "scontrol", stderr="Error"
         )
 
-        Partition.update("test-partition", state="UP")
-
-        call_args = [str(c) for c in mock_print.call_args_list]
-        assert any("Failed" in str(c) or "red" in str(c) for c in call_args)
+        with pytest.raises(click.ClickException) as failure:
+            Partition.update("test-partition", state="UP")
+        assert "Error" in str(failure.value)
 
 
 class TestPartitionDelete:
@@ -326,10 +325,9 @@ class TestPartitionDelete:
             1, "scontrol", stderr="Partition not found"
         )
 
-        Partition.delete("nonexistent")
-
-        call_args = [str(c) for c in mock_print.call_args_list]
-        assert any("Failed" in str(c) or "red" in str(c) for c in call_args)
+        with pytest.raises(click.ClickException) as failure:
+            Partition.delete("nonexistent")
+        assert "Partition not found" in str(failure.value)
 
 
 class TestPartitionShow:

@@ -1,6 +1,13 @@
 # Temporary plan: Slurm 24.05 → 26.11.1 coverage
 
-Status: planning only; implementation has not started.
+Status: in progress; `getent`, `listjobs`, and `liststeps` are implemented.
+The `drainedtres`, `topoconf`, and `tasknode` query wrappers are also implemented,
+along with association shares compatibility and partition `Exclusive` support.
+Unchecked items below remain pending.
+The [release intake workflow](slurm-release-intake.md) now covers offline
+inventories, private representative samples, and per-release implementation
+gates. A partial live 26.11.1 capture is retained under `slurm-captures/`;
+controller recovery is needed before collecting representative workload records.
 Repository: `/home/szhumatiy/Work/slurm-swiss-knife`.
 Evidence: `slurm-24.05.5.json`, `slurm-26.11.1.json`, and
 `changes-24.05.json`. The saved diff matches a recomputed comparison.
@@ -28,7 +35,7 @@ Evidence: `slurm-24.05.5.json`, `slurm-26.11.1.json`, and
   `listjobs`, `liststeps`, `tasknode`, `show drainedtres`, and `show topoconf`.
   In particular, determine whether `exact` is a command modifier rather than an
   independent operation; choose its CLI placement from that evidence.
-- [ ] Extend the collector with explicit read-only help probes for relevant
+- [x] Extend the collector with explicit read-only help probes for relevant
   client options and subcommand forms. Preserve probe status and snapshot schema
   compatibility; existing snapshots without option inventories must report
   unknown coverage rather than an empty inventory.
@@ -45,12 +52,14 @@ remain visibly incomplete rather than proving absence or removal.
 
 ## 2. Fix compatibility and partition metadata first
 
-- [ ] Normalize association `shares_raw` for both the 24.05 integer and 26.11
+- [x] Normalize association `shares_raw` display for both the 24.05 integer and 26.11
   object forms. Cover numeric zero, unset, infinite, and parent forms according
   to verified semantics. Keep raw JSON intact.
-- [ ] Add partition `Exclusive` display metadata, profile discovery, and completion.
-  After step 1 verifies writable syntax, add create/update validation and values.
-- [ ] Preserve old partition fields for 24.05; do not delete `ExclusiveUser`,
+- [x] Add partition `Exclusive` display metadata, profile discovery, and completion.
+  Verified upstream create/update syntax: `no|none|node|user|topo`; validation and
+  dry-run tests cover all modes. Partition create/update now execute `scontrol`
+  with separate option arguments, capability guards, and non-executing previews.
+- [x] Preserve old partition fields for 24.05; do not delete `ExclusiveUser`,
   `ExclusiveTopo`, `NodeSets`, or `TRESBillingWeights` solely because they were
   absent from the newer observed output.
 
@@ -62,10 +71,46 @@ and dry-run tests confirm the intended upstream arguments without changing a clu
 
 ## 3. Add the verified new command coverage
 
-- [ ] Implement `show drainedtres` and `show topoconf` using the existing show
-  wrapper/resource pattern; expose verified arguments and output behavior.
-- [ ] Implement `getent`, `listjobs`, `liststeps`, and `tasknode` with the smallest
-  wrappers that support their documented required arguments and relevant options.
+- [x] Add `update tres TRES NodeName=... Action=Drain|Resume|SetDrain ...` for
+  per-device GRES/CPU and count-based resource/memory draining. Validate required
+  reasons, duplicate/unknown selectors, ranges, UUID/count combinations, and
+  unsupported clients before execution. Saved support uses advertised update
+  and show drainedtres commands without a write probe. Add help/completion and
+  offline mutation/dry-run/failure tests. Live hardware validation remains pending.
+
+- [x] Wrap `show drainedtres` and `show topoconf` as the standalone `drainedtres`
+  and `topoconf` commands, with verified selectors and native output preservation.
+- [x] Implement `getent [NODE_NAME]` with capability gating, completion, tests,
+  and usage documentation.
+- [x] Implement `listjobs [NODE_NAME]` and `liststeps [NODE_NAME]` with capability
+  gating, completion, tests, and usage documentation.
+- [x] Implement `tasknode [JOB_STEP] [task=TASK_ID]` with local step-daemon
+  semantics, environment defaults, saved capability gating, completion, error
+  reporting, and dry-run tests. Live workload validation remains pending.
+- [x] Add `swait [JOB_STEP]` step selection and `--follow` with streaming native
+  output/exit status, timeout, quiet/verbose, dry-run, saved-help compatibility
+  guards, completion, and offline help/version collection. Older clients retain
+  whole-job waits; step/follow require a 26.11+ running job stepmgr. Mocked tests
+  and an executable offline demo cover behavior; live stepmgr validation is pending.
+- [x] Add `load FILE --declarative` using native sacctmgr flat files, saved
+  load/version checks, confirmation/--yes, command-only previews, completion,
+  and preserved native output/exit codes. Normal `load FILE` retains legacy
+  behavior; `clean` is not exposed. Tests and an executable offline demo cover
+  forwarding, guards, and failure handling; live reconciliation remains pending.
+- [x] Add KV/KVPatch updates for jobs/nodes/partitions/reservations, KV creation
+  on native create paths, shared JSON/patch validation and saved-version guards,
+  optional kv display fields, and sacct --kv with explicit job selection.
+  Job writes use separate arguments; reservation create/update now execute rather
+  than echo. Metadata errors propagate without fallback. Offline tests/demo
+  cover forwarding, guards, profiles, and failures; live metadata/plugin and
+  accounting-persistence validation remains pending.
+- [x] Add batch submission metadata through `sbatch --kv` (alias submit) and
+  completed-job replacement/clearing through `update jobs ID KV=... --accounting`.
+  Scope historical edits by explicit IDs/optional cluster, preserve live updates,
+  validate before previews, and gate native capabilities. Reuse shared JSON
+  validation; discovery/collection never submits jobs. Native failure, legacy,
+  cache, script-argument, confirmation, and preview tests plus an offline demo
+  are included. Live submission/accounting-permission validation remains pending.
 - [ ] Expose `exact` in the appropriate place after its semantics are verified.
 - [ ] Wire every addition through registration, prefix matching, resource/help
   metadata, shell completion, and the audit wrapper mapping as applicable.
@@ -82,15 +127,27 @@ coverage, and no command-prefix or alias regressions.
 
 ## 4. Expose new fields consistently
 
-- [ ] Nodes: register `cert_flags`, `drained_tres`, `gres_chunks`, `hres`, `kv`,
+- [x] Add native `TresDecayHalfLife` create/update support for account/user
+  associations and QoS, and partition `DefSegmentSize` (0–65534). Preserve native
+  seconds/time syntax, zero and -1 semantics, and inner assignment delimiters.
+  Validate before execution/CLI previews and API update previews. Completion and
+  writes require saved client version 26.11+ because generic help omits these
+  setter specifications. Live interoperability remains pending.
+
+- [x] Nodes: register `cert_flags`, `drained_tres`, `gres_chunks`, `hres`, `kv`,
   `max_drained_tres`, `parameters`, `suspend_time`, `tls_cert_last_renewal`,
   and `topology` in profile discovery/completion. Reuse generic rendering;
   format structured timestamps/containers where existing rendering is insufficient.
-- [ ] Associations: expose `tres.decay.half_life` through a documented profile field.
-- [ ] QoS: expose `limits.max.jobs.count`, `limits.max.tres.minutes.total`,
+  Numeric flags preserve zero/infinite/unset values; TLS time remains Unix seconds.
+  Tests cover old/new records, non-mutating display, native JSON, and CSV quoting.
+- [x] Associations: expose `tres.decay.half_life` as `tres_decay_half_life`.
+- [x] QoS: expose `limits.max.jobs.count`, `limits.max.tres.minutes.total`,
   and `limits.tres.decay.half_life` through consistent profile fields.
-- [ ] Users: expose `default.qos` through a named profile field. Add write-option
-  completion only if exact-version help confirms the corresponding writable option.
+  Profile names: `max_jobs_count`, `max_tres_minutes_total`, `tres_decay_half_life`.
+- [x] Users: expose numeric `default.qos` as `default_qos` without lookup queries.
+  Discovery, completion, tables, CSV, and templates cover all five fields with
+  zero/infinite/empty/legacy tests. Raw JSON remains unchanged. No write options
+  are inferred from JSON paths.
 - [ ] Cross-check the new `sinfo` partition/resource/reason paths against actual
   project consumers. Update consumers if affected; avoid adding a separate `sinfo`
   wrapper just to mirror its schema.
@@ -104,18 +161,22 @@ default output unnecessarily or losing raw JSON data.
 
 ## 5. Close the accounting-report gap
 
-- [ ] Verify how to expose a minimal read-only `sacct` report within existing CLI
+- [x] Verify how to expose a minimal read-only `sacct` report within existing CLI
   conventions. Use one report command/resource and forward its selected format
   fields; do not create individual options for every output field.
-- [ ] Include the 15 added fields in report metadata/completion:
+- [x] Include the 15 added fields in report metadata/completion:
   `AvePids`, `Billing`, `BillingRaw`, `Exclusive`, `MaxPids`, `MaxPidsNode`,
   `MaxPidsTask`, `OriginalSLUID`, `OverSubscribe`, `QOSREQ`, `ReqReservation`,
   `Restarts`, `SLUID`, `SegmentSize`, `SlurmRC`.
-- [ ] Reuse existing report/output handling where applicable. Test field selection,
+- [x] Reuse existing report/output handling where applicable. Test field selection,
   empty results, upstream failures, and representative 24.05/26.11 output.
+  Implemented `slurm-cli sacct` using the native-output helper, saved help-format
+  inventories, per-option guards, field widths, and native default fallback.
+  Mocked legacy/new-client tests cover all 15 added fields and cache persistence;
+  live populated accounting-history validation remains pending.
 
-This is a new reporting surface, so implement it after compatibility fixes and
-direct wrapper gaps. Exact command naming and output handling depend on step 1.
+This report follows compatibility fixes and direct wrapper additions. It exposes
+one native report command; it does not create a separate option per output field.
 Done when: one documented report exposes the new fields and retains a usable
 field selection for 24.05.
 

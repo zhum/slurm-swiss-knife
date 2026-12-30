@@ -1,17 +1,26 @@
 """Utilities for managing Slurm jobs."""
 
+import csv
 import json
 import subprocess
+import sys
 from datetime import datetime
 from typing import Any, Dict, List, Optional, Union
 
 from rich.box import SIMPLE_HEAVY
+from rich.markup import escape
 from rich.table import Table
 
 from .base_resource import BaseSlurmResource
-from .profiles import format_rows, get_profile_config, header_kwargs, sort_data
+from .features import parameter_supported, require_write_options, run_slurm, supports
+from .profiles import (
+    format_rows,
+    format_with_template,
+    get_profile_config,
+    header_kwargs,
+    sort_data,
+)
 from .utils import console
-
 
 # squeue's short state codes
 _STATE_CODES = {
@@ -292,6 +301,7 @@ class Job(BaseSlurmResource):
     def get_profile_fields(cls) -> dict:
         """Return field names and descriptions for profile templates."""
         return {
+            "kv": "JSON metadata",
             "job_id": "Job ID",
             "name": "Job name",
             "user_name": "Username",
@@ -416,14 +426,17 @@ class Job(BaseSlurmResource):
             ),
             "end_time": end_time_str,
             "endlimit": endlimit_str,
-            "priority": str(job.get("priority", {}).get("number", ""))
-            if isinstance(job.get("priority"), dict)
-            else str(job.get("priority", "")),
+            "priority": (
+                str(job.get("priority", {}).get("number", ""))
+                if isinstance(job.get("priority"), dict)
+                else str(job.get("priority", ""))
+            ),
             "reason": get_value(job, "state_reason", ""),
             "command": get_value(job, "command", ""),
             "working_directory": get_value(job, "current_working_directory", ""),
             "standard_output": get_value(job, "standard_output", ""),
             "standard_error": get_value(job, "standard_error", ""),
+            **({"kv": job["kv"]} if "kv" in job else {}),
         }
 
     @classmethod
@@ -529,7 +542,9 @@ class Job(BaseSlurmResource):
                     filters[key] = value
                 else:
                     # Treat as job_id filter; several ids are comma-joined
-                    filters["job_id"] = ",".join(filter(None, [filters.get("job_id"), part]))
+                    filters["job_id"] = ",".join(
+                        filter(None, [filters.get("job_id"), part])
+                    )
 
         try:
             # Fetch jobs
@@ -554,15 +569,24 @@ class Job(BaseSlurmResource):
             if sort_field:
                 jobs = sort_data(jobs, sort_field, sort_asc)
 
+            if style != "json":
+                for job in jobs:
+                    if "kv" in job:
+                        metadata = format_with_template("{kv}", job)
+                        job["kv"] = (
+                            metadata if style == "csv" or template else escape(metadata)
+                        )
+
             # Output based on style
             if style == "json":
                 console.print_json(json.dumps(jobs, indent=2))
             elif style == "csv":
-                # CSV header
-                print(delimiter.join(columns))
+                writer = csv.writer(
+                    sys.stdout, delimiter=delimiter, lineterminator="\n"
+                )
+                writer.writerow(columns)
                 for job in jobs:
-                    row = [str(job.get(col, "")) for col in columns]
-                    print(delimiter.join(row))
+                    writer.writerow([str(job.get(col, "")) for col in columns])
             elif template:
                 # Template-based output
                 for output in format_rows(
@@ -619,17 +643,17 @@ class Job(BaseSlurmResource):
             console.print("[red]Job ID is required.[/red]")
             return
 
-        options = " ".join(f"{k}={v}" for k, v in kwargs.items())
+        options = [f"{k}={v}" for k, v in kwargs.items()]
         cmd = ["scontrol", "update", f"jobid={job_id}"]
-        if options:
-            cmd.append(options)
+        cmd.extend(options)
+        require_write_options("scontrol", cmd[1:])
 
         if dry_run:
             console.print(f"[yellow]DRY RUN:[/yellow] {' '.join(cmd)}")
             return
 
         try:
-            result = subprocess.run(
+            result = run_slurm(
                 cmd,
                 check=True,
                 capture_output=True,
@@ -691,7 +715,7 @@ class Job(BaseSlurmResource):
         if not job_ids:
             return
         try:
-            result = subprocess.run(
+            result = run_slurm(
                 ["scancel"] + job_ids,
                 check=True,
                 capture_output=True,
@@ -709,7 +733,7 @@ class Job(BaseSlurmResource):
     def _cancel_by_user(cls, user: str, verbose: bool = False) -> None:
         """Cancel all jobs for a user (scancel -u USER)."""
         try:
-            result = subprocess.run(
+            result = run_slurm(
                 ["scancel", "-u", user],
                 check=True,
                 capture_output=True,
@@ -740,6 +764,14 @@ class Job(BaseSlurmResource):
             else:
                 update_opts.extend(f"{o}=" for o in opts)
         update_opts_str = " ".join(update_opts)
+        if parameter_supported("scontrol"):
+            update_opts_str += " kv= kvpatch="
+        accounting_options = ""
+        if supports(["sacctmgr", "modify", "job"]) and parameter_supported("sacctmgr"):
+            accounting_options = (
+                "kv= --accounting --cluster --yes -y --dry-run --verbose -v"
+            )
+            update_opts_str += " --accounting --cluster"
 
         mail_types = " ".join(cls.MAIL_TYPES)
         dep_types = " ".join(cls.DEPENDENCY_TYPES)
@@ -754,6 +786,10 @@ _slurm_cli_jobs_autocomplete() {{
 
     local filter_options="{filter_opts}"
     local update_options="{update_opts_str}"
+    if [[ " ${{COMP_WORDS[*]}} " == *" --accounting "* ]]; then
+        update_options="{accounting_options}"
+        [[ $prev == --cluster ]] && return
+    fi
 
     # Check if 'set' keyword has been typed (for update command)
     local found_set=0

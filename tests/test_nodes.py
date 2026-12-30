@@ -7,6 +7,7 @@ import sys
 from contextlib import redirect_stdout
 from unittest.mock import MagicMock, patch
 
+import click
 import pytest  # noqa: F401
 
 # Add src to path for imports
@@ -196,10 +197,9 @@ class TestNodeCreate:
         with patch.object(subprocess, "run", side_effect=error):
             output = io.StringIO()
             with redirect_stdout(output):
-                Node.create("existingnode", state="future")
-
-            result = output.getvalue()
-            assert "Failed to create node" in result
+                with pytest.raises(click.ClickException) as failure:
+                    Node.create("existingnode", state="future")
+                assert "Node already exists" in str(failure.value)
 
     def test_create_node_failure_without_stderr(self):
         """Test node creation failure without stderr."""
@@ -207,10 +207,9 @@ class TestNodeCreate:
         with patch.object(subprocess, "run", side_effect=error):
             output = io.StringIO()
             with redirect_stdout(output):
-                Node.create("badnode", state="cloud")
-
-            result = output.getvalue()
-            assert "Failed to create node" in result
+                with pytest.raises(click.ClickException) as failure:
+                    Node.create("badnode", state="cloud")
+                assert "returned non-zero exit status 1" in str(failure.value)
 
 
 class TestNodeUpdate:

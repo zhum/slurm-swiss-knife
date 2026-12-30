@@ -107,38 +107,47 @@ Then just ask Claude things like "show running jobs for user john" or "drain the
 ### Running Tests
 
 ```bash
-poetry run pytest
+make test
 # or with coverage
-poetry run pytest --cov=slurm_cli
+make test-cov
+# or select tests and pytest options
+make test PYTEST_ARGS="-q tests/test_users.py"
 ```
 
 ### Code Formatting
 
 ```bash
-poetry run black src tests
-poetry run isort src tests
+make format        # isort, then Black
+make format-check  # check without modifying files
 ```
 
 ### Type Checking
 
 ```bash
-poetry run mypy src/
+make mypy
 ```
 
 ### All Checks
 
 ```bash
 make check
-# or
-poetry run tox
+make tox-list
+make tox TOX_ARGS="-e py312"
 ```
+
+Run `make install-dev` to install the required tools, and `make help` for
+individual Black, isort, Flake8, mypy and strict docs targets.
+
+To test against real Slurm releases using the sibling Docker cluster repo, run
+`make integration`. See the [release matrix guide](docs/development/docker-integration.md)
+for release selection, image reuse, dry runs and saved test artifacts.
 
 ### Building Documentation
 
 ```bash
 make docs
 # or
-poetry run mkdocs build
+poetry run mkdocs build --strict
 
 # Serve locally
 make docs-serve
@@ -172,7 +181,6 @@ slurm-cli/
 - Required Python packages (automatically installed):
   - click>=8.1.0
   - rich>=13.0.0
-  - fast-autocomplete[levenshtein]>=0.9.0
 
 ## License
 

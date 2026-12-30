@@ -32,7 +32,7 @@ def test_burstbuffer_basic(runner):
         assert result.exit_code == 0
         assert "lustreFS1" in result.output
         mock_run.assert_called_once()
-        assert mock_run.call_args[0][0] == ["scontrol", "burstbuffer"]
+        assert mock_run.call_args[0][0] == ["scontrol", "show", "burstbuffer"]
 
 
 def test_burstbuffer_verbose(runner):
@@ -41,14 +41,14 @@ def test_burstbuffer_verbose(runner):
         mock_run.return_value.returncode = 0
         result = runner.invoke(main, ["burstbuffer", "-v"])
         assert result.exit_code == 0
-        assert "Running: scontrol burstbuffer" in result.output
+        assert "Running: scontrol show burstbuffer" in result.output
 
 
 def test_burstbuffer_dry_run(runner):
     result = runner.invoke(main, ["burstbuffer", "--dry-run"])
     assert result.exit_code == 0
     assert "DRY RUN" in result.output
-    assert "scontrol burstbuffer" in result.output
+    assert "scontrol show burstbuffer" in result.output
 
 
 def test_burstbuffer_error(runner):
@@ -57,7 +57,7 @@ def test_burstbuffer_error(runner):
     with patch("subprocess.run") as mock_run:
         mock_run.side_effect = sp.CalledProcessError(1, "scontrol", stderr="Error")
         result = runner.invoke(main, ["burstbuffer"])
-        assert result.exit_code == 0
+        assert result.exit_code == 1
         assert "Error" in result.output
 
 
@@ -65,7 +65,7 @@ def test_burstbuffer_not_found(runner):
     with patch("subprocess.run") as mock_run:
         mock_run.side_effect = FileNotFoundError()
         result = runner.invoke(main, ["burstbuffer"])
-        assert result.exit_code == 0
+        assert result.exit_code == 1
         assert "scontrol not found" in result.output
 
 
@@ -79,7 +79,7 @@ def test_daemons_basic(runner):
         result = runner.invoke(main, ["daemons"])
         assert result.exit_code == 0
         assert "slurmctld slurmd" in result.output
-        assert mock_run.call_args[0][0] == ["scontrol", "daemons"]
+        assert mock_run.call_args[0][0] == ["scontrol", "show", "daemons"]
 
 
 def test_daemons_verbose(runner):
@@ -88,14 +88,14 @@ def test_daemons_verbose(runner):
         mock_run.return_value.returncode = 0
         result = runner.invoke(main, ["daemons", "-v"])
         assert result.exit_code == 0
-        assert "Running: scontrol daemons" in result.output
+        assert "Running: scontrol show daemons" in result.output
 
 
 def test_daemons_dry_run(runner):
     result = runner.invoke(main, ["daemons", "--dry-run"])
     assert result.exit_code == 0
     assert "DRY RUN" in result.output
-    assert "scontrol daemons" in result.output
+    assert "scontrol show daemons" in result.output
 
 
 def test_daemons_error(runner):
@@ -104,7 +104,7 @@ def test_daemons_error(runner):
     with patch("subprocess.run") as mock_run:
         mock_run.side_effect = sp.CalledProcessError(1, "scontrol", stderr="Error")
         result = runner.invoke(main, ["daemons"])
-        assert result.exit_code == 0
+        assert result.exit_code == 1
         assert "Error" in result.output
 
 
@@ -112,7 +112,7 @@ def test_daemons_not_found(runner):
     with patch("subprocess.run") as mock_run:
         mock_run.side_effect = FileNotFoundError()
         result = runner.invoke(main, ["daemons"])
-        assert result.exit_code == 0
+        assert result.exit_code == 1
         assert "scontrol not found" in result.output
 
 
@@ -126,7 +126,7 @@ def test_dwstat_basic(runner):
         result = runner.invoke(main, ["dwstat"])
         assert result.exit_code == 0
         assert "pool" in result.output
-        assert mock_run.call_args[0][0] == ["scontrol", "dwstat"]
+        assert mock_run.call_args[0][0] == ["scontrol", "show", "dwstat"]
 
 
 def test_dwstat_verbose(runner):
@@ -135,14 +135,14 @@ def test_dwstat_verbose(runner):
         mock_run.return_value.returncode = 0
         result = runner.invoke(main, ["dwstat", "-v"])
         assert result.exit_code == 0
-        assert "Running: scontrol dwstat" in result.output
+        assert "Running: scontrol show dwstat" in result.output
 
 
 def test_dwstat_dry_run(runner):
     result = runner.invoke(main, ["dwstat", "--dry-run"])
     assert result.exit_code == 0
     assert "DRY RUN" in result.output
-    assert "scontrol dwstat" in result.output
+    assert "scontrol show dwstat" in result.output
 
 
 def test_dwstat_error(runner):
@@ -151,7 +151,7 @@ def test_dwstat_error(runner):
     with patch("subprocess.run") as mock_run:
         mock_run.side_effect = sp.CalledProcessError(1, "scontrol", stderr="Error")
         result = runner.invoke(main, ["dwstat"])
-        assert result.exit_code == 0
+        assert result.exit_code == 1
         assert "Error" in result.output
 
 
@@ -159,7 +159,7 @@ def test_dwstat_not_found(runner):
     with patch("subprocess.run") as mock_run:
         mock_run.side_effect = FileNotFoundError()
         result = runner.invoke(main, ["dwstat"])
-        assert result.exit_code == 0
+        assert result.exit_code == 1
         assert "scontrol not found" in result.output
 
 
@@ -173,7 +173,7 @@ def test_topology_basic(runner):
         result = runner.invoke(main, ["topology"])
         assert result.exit_code == 0
         assert "SwitchName=s0" in result.output
-        assert mock_run.call_args[0][0] == ["scontrol", "topology"]
+        assert mock_run.call_args[0][0] == ["scontrol", "show", "topology"]
 
 
 def test_topology_verbose(runner):
@@ -182,14 +182,14 @@ def test_topology_verbose(runner):
         mock_run.return_value.returncode = 0
         result = runner.invoke(main, ["topology", "-v"])
         assert result.exit_code == 0
-        assert "Running: scontrol topology" in result.output
+        assert "Running: scontrol show topology" in result.output
 
 
 def test_topology_dry_run(runner):
     result = runner.invoke(main, ["topology", "--dry-run"])
     assert result.exit_code == 0
     assert "DRY RUN" in result.output
-    assert "scontrol topology" in result.output
+    assert "scontrol show topology" in result.output
 
 
 def test_topology_error(runner):
@@ -198,7 +198,7 @@ def test_topology_error(runner):
     with patch("subprocess.run") as mock_run:
         mock_run.side_effect = sp.CalledProcessError(1, "scontrol", stderr="Error")
         result = runner.invoke(main, ["topology"])
-        assert result.exit_code == 0
+        assert result.exit_code == 1
         assert "Error" in result.output
 
 
@@ -206,5 +206,5 @@ def test_topology_not_found(runner):
     with patch("subprocess.run") as mock_run:
         mock_run.side_effect = FileNotFoundError()
         result = runner.invoke(main, ["topology"])
-        assert result.exit_code == 0
+        assert result.exit_code == 1
         assert "scontrol not found" in result.output

@@ -1,7 +1,5 @@
 """Tests for prefix_utils module."""
 
-import pytest
-
 from slurm_cli.utils.prefix_utils import (
     COMMANDS,
     RESOURCES,

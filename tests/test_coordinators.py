@@ -6,6 +6,7 @@ import sys
 from contextlib import redirect_stdout
 from unittest.mock import MagicMock, patch
 
+import click
 import pytest  # noqa: F401
 
 # Add src to path for imports
@@ -118,10 +119,9 @@ class TestCoordinatorCreate:
         with patch.object(subprocess, "run", side_effect=error):
             output = io.StringIO()
             with redirect_stdout(output):
-                Coordinator.create(user_name="myuser", account="myaccount")
-
-            result = output.getvalue()
-            assert "Failed to create coordinator" in result
+                with pytest.raises(click.ClickException) as failure:
+                    Coordinator.create(user_name="myuser", account="myaccount")
+                assert "Permission denied" in str(failure.value)
 
     def test_create_coordinator_failure_without_stderr(self):
         """Test coordinator creation failure without stderr."""
@@ -129,10 +129,9 @@ class TestCoordinatorCreate:
         with patch.object(subprocess, "run", side_effect=error):
             output = io.StringIO()
             with redirect_stdout(output):
-                Coordinator.create(user_name="myuser", account="myaccount")
-
-            result = output.getvalue()
-            assert "Failed to create coordinator" in result
+                with pytest.raises(click.ClickException) as failure:
+                    Coordinator.create(user_name="myuser", account="myaccount")
+                assert "returned non-zero exit status 1" in str(failure.value)
 
 
 class TestCoordinatorUpdate:

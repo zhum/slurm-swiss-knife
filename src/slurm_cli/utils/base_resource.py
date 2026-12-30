@@ -3,9 +3,10 @@
 import re
 from typing import Any, Dict
 
+import click
 from rich.markup import escape
 
-from .resources import Resource
+from .hostlist import expand_hostlist
 from .utils import console
 
 
@@ -13,6 +14,33 @@ class BaseSlurmResource:
     """Base class for all Slurm resources."""
 
     _WIDTH = None
+
+    @staticmethod
+    def _format_nested_value(record: Dict[str, Any], path: str) -> str:
+        """Render an optional nested scalar, numeric flag object, or TRES list."""
+        value: Any = record
+        for key in path.split("."):
+            if not isinstance(value, dict):
+                return "-"
+            value = value.get(key)
+        if isinstance(value, dict):
+            if value.get("infinite"):
+                return "INFINITE"
+            value = value.get("number") if value.get("set") else None
+        if isinstance(value, list):
+            parts = []
+            for tres in value:
+                if not isinstance(tres, dict):
+                    continue
+                name = "/".join(
+                    str(tres[k]) for k in ("type", "name") if tres.get(k)
+                ) or str(tres.get("id", ""))
+                count = tres.get("count")
+                if name and count is not None:
+                    parts.append(f"{name}={count}")
+            return ",".join(parts) or "-"
+        return str(value) if value is not None and value != "" else "-"
+
     _TIME_PATTERNS = [
         # YYYY-MM-DD[THH:MM[:SS]]
         re.compile(
@@ -69,18 +97,18 @@ class BaseSlurmResource:
             if key in cls.arg_aliases:
                 key = cls.arg_aliases[key]
 
-            # Try to match key as a prefix of exactly one valid_args key
+            # Exact names take precedence over abbreviations.
             matches = [k for k in cls.valid_args.keys() if k.startswith(key)]
-            if len(matches) == 1:
+            if key in cls.valid_args:
+                full_key = key
+            elif len(matches) == 1:
                 full_key = matches[0]
-            elif key not in cls.valid_args.keys():
-                console.print(f"Invalid argument: {key}!")
-                return False
+            elif not matches:
+                raise click.BadParameter(f"Invalid argument: {key}!")
             elif len(matches) > 1:
-                console.print(
+                raise click.BadParameter(
                     f"Ambiguous argument: {key}. Matches: {', '.join(matches)}"
                 )
-                return False
             else:
                 full_key = key
             key_type = cls.valid_args[full_key]["type"]
@@ -88,8 +116,11 @@ class BaseSlurmResource:
                 try:
                     set[full_key] = int(value)
                 except ValueError:
-                    console.print(f"Invalid integer argument: {full_key}={value}")
-                    return False
+                    raise click.BadParameter(
+                        f"Invalid integer argument: {full_key}={value}"
+                    )
+            elif key_type == "json":
+                set[full_key] = value
             elif key_type == "list":
                 set[full_key] = value.split(",")
             elif key_type == "memory":
@@ -99,26 +130,28 @@ class BaseSlurmResource:
                     elif value.endswith("G"):
                         set[full_key] = int(value.rstrip("G")) * 1024 * 1024
                     else:
-                        console.print(f"Invalid memory argument: {full_key}={value}")
-                        return False
+                        raise click.BadParameter(
+                            f"Invalid memory argument: {full_key}={value}"
+                        )
                 except ValueError:
-                    console.print(f"Invalid memory argument: {full_key}={value}")
-                    return False
+                    raise click.BadParameter(
+                        f"Invalid memory argument: {full_key}={value}"
+                    )
             elif key_type == "time":
                 try:
                     set[full_key] = cls._parse_time_value(value)
                 except Exception:
-                    console.print(f"Invalid time argument: {full_key}={value}")
-                    return False
+                    raise click.BadParameter(
+                        f"Invalid time argument: {full_key}={value}"
+                    )
             elif key_type[0] == "[" and key_type[-1] == "]":
                 valid_values = [v.strip() for v in key_type[1:-1].split(",")]
                 if value.lower() not in valid_values:
-                    console.print(
+                    raise click.BadParameter(
                         f"Invalid list argument: {full_key}={value}."
                         " Valid values are: "
                         f"{', '.join(valid_values)}"
                     )
-                    return False
                 set[full_key] = value.lower()
             # qos, partition, account, group, qos
             elif key_type in ["qos", "partition", "account", "group"]:
@@ -131,10 +164,9 @@ class BaseSlurmResource:
                 # Slurm will report errors if nodes don't exist.
                 set[full_key] = value
             else:
-                console.print(
+                raise click.BadParameter(
                     f"Invalid argument: {full_key}={value}. " f"{key_type} not found"
                 )
-                return False
             if arg_type:
                 # Remove from set dict if it was added during validation
                 set.pop(full_key, None)
@@ -293,35 +325,5 @@ class BaseSlurmResource:
 
     @classmethod
     def expand_nodenames(cls, pattern: str) -> list:
-        """
-        Expand a Slurm-style node name pattern like "node[01,03,10-12]"
-        into a list of node names.
-
-        Example:
-            "node[01,03,10-12]" ->
-            ["node01","node03","node10","node11","node12"]
-        """
-
-        # Match prefix and bracketed part
-        m = re.match(r"^(.*)\[(.+)\]$", pattern)
-        if not m:
-            # No brackets, return as single node
-            return [pattern]
-
-        prefix = m.group(1)
-        inside = m.group(2)
-        result = []
-
-        # Split by comma, handle ranges and single values
-        for part in inside.split(","):
-            if "-" in part:
-                start, end = part.split("-", 1)
-                # Preserve leading zeros
-                width = max(len(start), len(end))
-                for i in range(int(start), int(end) + 1):
-                    node = f"{prefix}{str(i).zfill(width)}"
-                    result.append(node)
-            else:
-                node = f"{prefix}{part}"
-                result.append(node)
-        return result
+        """Expand a Slurm hostlist, preserving its specified order."""
+        return expand_hostlist(pattern)

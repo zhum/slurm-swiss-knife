@@ -5,6 +5,7 @@ import subprocess
 import sys
 from unittest.mock import MagicMock, patch
 
+import click
 import pytest
 
 # Add src to path for imports
@@ -196,8 +197,9 @@ class TestGetNodesByPartition:
         error = subprocess.CalledProcessError(1, "scontrol", stderr="error")
 
         with patch.object(subprocess, "run", side_effect=error):
-            result = _get_nodes_by_partition("gpu")
-            assert result == ""
+            with pytest.raises(click.ClickException) as failure:
+                _get_nodes_by_partition("gpu")
+            assert "error" in str(failure.value)
 
 
 class TestGetNodesByState:
@@ -277,8 +279,9 @@ class TestGetNodesByState:
         error = subprocess.CalledProcessError(1, "scontrol", stderr="error")
 
         with patch.object(subprocess, "run", side_effect=error):
-            result = _get_nodes_by_state("idle")
-            assert result == ""
+            with pytest.raises(click.ClickException) as failure:
+                _get_nodes_by_state("idle")
+            assert "error" in str(failure.value)
 
 
 class TestGetNodesByUser:
@@ -346,8 +349,9 @@ class TestGetNodesByUser:
         error = subprocess.CalledProcessError(1, "squeue", stderr="error")
 
         with patch.object(subprocess, "run", side_effect=error):
-            result = _get_nodes_by_user("john")
-            assert result == ""
+            with pytest.raises(click.ClickException) as failure:
+                _get_nodes_by_user("john")
+            assert "error" in str(failure.value)
 
 
 class TestGetNodesByReservation:
@@ -378,8 +382,9 @@ class TestGetNodesByReservation:
         error = subprocess.CalledProcessError(1, "scontrol", stderr="error")
 
         with patch.object(subprocess, "run", side_effect=error):
-            result = _get_nodes_by_reservation("maint")
-            assert result == ""
+            with pytest.raises(click.ClickException) as failure:
+                _get_nodes_by_reservation("maint")
+            assert "error" in str(failure.value)
 
 
 class TestResolveNodeFilterIntegration:
@@ -549,8 +554,9 @@ class TestGetNodesByStateText:
         error = subprocess.CalledProcessError(1, "sinfo", stderr="error")
 
         with patch.object(subprocess, "run", side_effect=error):
-            result = _get_nodes_by_state_text("idle")
-            assert result == ""
+            with pytest.raises(click.ClickException) as failure:
+                _get_nodes_by_state_text("idle")
+            assert "error" in str(failure.value)
 
     def test_state_text_verbose(self):
         """Test _get_nodes_by_state_text with verbose output."""
@@ -766,16 +772,18 @@ class TestGetNodesByReason:
         mock_result = create_mock_subprocess_result(stdout=json_response)
 
         with patch.object(subprocess, "run", return_value=mock_result):
-            result = _get_nodes_by_reason("[invalid")
-            assert result == ""
+            with pytest.raises(click.BadParameter) as failure:
+                _get_nodes_by_reason("[invalid")
+            assert "regular expression" in str(failure.value)
 
     def test_reason_subprocess_error(self):
         """Test _get_nodes_by_reason with subprocess error."""
         error = subprocess.CalledProcessError(1, "scontrol", stderr="error")
 
         with patch.object(subprocess, "run", side_effect=error):
-            result = _get_nodes_by_reason("pattern")
-            assert result == ""
+            with pytest.raises(click.ClickException) as failure:
+                _get_nodes_by_reason("pattern")
+            assert "error" in str(failure.value)
 
     def test_reason_verbose(self):
         """Test _get_nodes_by_reason with verbose output."""

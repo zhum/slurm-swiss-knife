@@ -29,6 +29,10 @@ import re
 import subprocess
 from typing import List
 
+import click
+
+from . import features
+from .features import run_slurm
 from .utils import console
 
 # Filter prefixes that indicate a job filter expression
@@ -119,7 +123,7 @@ def resolve_job_filter(filter_expr: str, verbose: bool = False) -> List[str]:
 def _fetch_all_jobs(verbose: bool = False) -> List[dict]:
     """Fetch all jobs from scontrol."""
     try:
-        result = subprocess.run(
+        result = run_slurm(
             ["scontrol", "show", "job", "--json"],
             capture_output=True,
             text=True,
@@ -128,17 +132,22 @@ def _fetch_all_jobs(verbose: bool = False) -> List[dict]:
         )
         data = json.loads(result.stdout)
         return data.get("jobs", [])
-    except (subprocess.CalledProcessError, json.JSONDecodeError) as e:
-        if verbose:
-            console.print(f"[red]Failed to fetch jobs: {e}[/red]")
-        return []
+    except (
+        subprocess.CalledProcessError,
+        json.JSONDecodeError,
+        OSError,
+        subprocess.TimeoutExpired,
+    ) as exc:
+        raise click.ClickException(
+            f"Cannot resolve job filter: {getattr(exc, 'stderr', None) or str(exc)}"
+        ) from exc
 
 
 def _get_jobs_by_user(user: str, verbose: bool = False) -> List[str]:
     """Get job IDs for jobs by a specific user."""
     try:
         # Use squeue for efficiency
-        result = subprocess.run(
+        result = run_slurm(
             ["squeue", "-u", user, "-h", "-o", "%i"],
             capture_output=True,
             text=True,
@@ -151,16 +160,16 @@ def _get_jobs_by_user(user: str, verbose: bool = False) -> List[str]:
         if verbose:
             console.print(f"[dim]Jobs for user '{user}': {len(job_ids)} found[/dim]")
         return job_ids
-    except subprocess.CalledProcessError as e:
-        if verbose:
-            console.print(f"[red]Failed to get jobs by user: {e.stderr}[/red]")
-        return []
+    except (subprocess.CalledProcessError, OSError, subprocess.TimeoutExpired) as exc:
+        raise click.ClickException(
+            f"Cannot resolve job filter: {getattr(exc, 'stderr', None) or str(exc)}"
+        ) from exc
 
 
 def _get_jobs_by_account(account: str, verbose: bool = False) -> List[str]:
     """Get job IDs for jobs charged to a specific account."""
     try:
-        result = subprocess.run(
+        result = run_slurm(
             ["squeue", "-A", account, "-h", "-o", "%i"],
             capture_output=True,
             text=True,
@@ -175,16 +184,16 @@ def _get_jobs_by_account(account: str, verbose: bool = False) -> List[str]:
                 f"[dim]Jobs for account '{account}': " f"{len(job_ids)} found[/dim]"
             )
         return job_ids
-    except subprocess.CalledProcessError as e:
-        if verbose:
-            console.print(f"[red]Failed to get jobs by account: {e.stderr}[/red]")
-        return []
+    except (subprocess.CalledProcessError, OSError, subprocess.TimeoutExpired) as exc:
+        raise click.ClickException(
+            f"Cannot resolve job filter: {getattr(exc, 'stderr', None) or str(exc)}"
+        ) from exc
 
 
 def _get_jobs_by_partition(partition: str, verbose: bool = False) -> List[str]:
     """Get job IDs for jobs in a specific partition."""
     try:
-        result = subprocess.run(
+        result = run_slurm(
             ["squeue", "-p", partition, "-h", "-o", "%i"],
             capture_output=True,
             text=True,
@@ -199,17 +208,22 @@ def _get_jobs_by_partition(partition: str, verbose: bool = False) -> List[str]:
                 f"[dim]Jobs in partition '{partition}': " f"{len(job_ids)} found[/dim]"
             )
         return job_ids
-    except subprocess.CalledProcessError as e:
-        if verbose:
-            console.print(f"[red]Failed to get jobs by partition: {e.stderr}[/red]")
-        return []
+    except (subprocess.CalledProcessError, OSError, subprocess.TimeoutExpired) as exc:
+        raise click.ClickException(
+            f"Cannot resolve job filter: {getattr(exc, 'stderr', None) or str(exc)}"
+        ) from exc
 
 
 def _get_jobs_by_state(state: str, verbose: bool = False) -> List[str]:
     """Get job IDs for jobs with a specific state."""
     try:
-        result = subprocess.run(
-            ["squeue", "-t", state, "-h", "-o", "%i"],
+        fast = (
+            ["--only-job-state"]
+            if features.supports(["squeue", "--only-job-state"])
+            else []
+        )
+        result = run_slurm(
+            ["squeue", "-t", state, "-h", "-o", "%i", *fast],
             capture_output=True,
             text=True,
             check=True,
@@ -221,16 +235,16 @@ def _get_jobs_by_state(state: str, verbose: bool = False) -> List[str]:
         if verbose:
             console.print(f"[dim]Jobs with state '{state}': {len(job_ids)} found[/dim]")
         return job_ids
-    except subprocess.CalledProcessError as e:
-        if verbose:
-            console.print(f"[red]Failed to get jobs by state: {e.stderr}[/red]")
-        return []
+    except (subprocess.CalledProcessError, OSError, subprocess.TimeoutExpired) as exc:
+        raise click.ClickException(
+            f"Cannot resolve job filter: {getattr(exc, 'stderr', None) or str(exc)}"
+        ) from exc
 
 
 def _get_jobs_by_name(name: str, verbose: bool = False) -> List[str]:
     """Get job IDs for jobs matching a name pattern."""
     try:
-        result = subprocess.run(
+        result = run_slurm(
             ["squeue", "-n", name, "-h", "-o", "%i"],
             capture_output=True,
             text=True,
@@ -243,10 +257,10 @@ def _get_jobs_by_name(name: str, verbose: bool = False) -> List[str]:
         if verbose:
             console.print(f"[dim]Jobs with name '{name}': {len(job_ids)} found[/dim]")
         return job_ids
-    except subprocess.CalledProcessError as e:
-        if verbose:
-            console.print(f"[red]Failed to get jobs by name: {e.stderr}[/red]")
-        return []
+    except (subprocess.CalledProcessError, OSError, subprocess.TimeoutExpired) as exc:
+        raise click.ClickException(
+            f"Cannot resolve job filter: {getattr(exc, 'stderr', None) or str(exc)}"
+        ) from exc
 
 
 def _get_jobs_by_name_regex(pattern: str, verbose: bool = False) -> List[str]:
@@ -263,13 +277,13 @@ def _get_jobs_by_name_regex(pattern: str, verbose: bool = False) -> List[str]:
         # Compile regex pattern (case-insensitive)
         try:
             regex = re.compile(pattern, re.IGNORECASE)
-        except re.error as e:
-            if verbose:
-                console.print(f"[red]Invalid regex pattern '{pattern}': {e}[/red]")
-            return []
+        except re.error as exc:
+            raise click.BadParameter(
+                f"Invalid job filter regular expression: {exc}"
+            ) from exc
 
         # Get all jobs with their names
-        result = subprocess.run(
+        result = run_slurm(
             ["squeue", "-h", "-o", "%i %j"],
             capture_output=True,
             text=True,
@@ -293,16 +307,16 @@ def _get_jobs_by_name_regex(pattern: str, verbose: bool = False) -> List[str]:
                 f"{len(job_ids)} found[/dim]"
             )
         return job_ids
-    except subprocess.CalledProcessError as e:
-        if verbose:
-            console.print(f"[red]Failed to get jobs by name regex: {e.stderr}[/red]")
-        return []
+    except (subprocess.CalledProcessError, OSError, subprocess.TimeoutExpired) as exc:
+        raise click.ClickException(
+            f"Cannot resolve job filter: {getattr(exc, 'stderr', None) or str(exc)}"
+        ) from exc
 
 
 def _get_jobs_by_nodes(nodes: str, verbose: bool = False) -> List[str]:
     """Get job IDs for jobs running on specific nodes."""
     try:
-        result = subprocess.run(
+        result = run_slurm(
             ["squeue", "-w", nodes, "-h", "-o", "%i"],
             capture_output=True,
             text=True,
@@ -315,16 +329,16 @@ def _get_jobs_by_nodes(nodes: str, verbose: bool = False) -> List[str]:
         if verbose:
             console.print(f"[dim]Jobs on nodes '{nodes}': {len(job_ids)} found[/dim]")
         return job_ids
-    except subprocess.CalledProcessError as e:
-        if verbose:
-            console.print(f"[red]Failed to get jobs by nodes: {e.stderr}[/red]")
-        return []
+    except (subprocess.CalledProcessError, OSError, subprocess.TimeoutExpired) as exc:
+        raise click.ClickException(
+            f"Cannot resolve job filter: {getattr(exc, 'stderr', None) or str(exc)}"
+        ) from exc
 
 
 def _get_jobs_by_reservation(reservation: str, verbose: bool = False) -> List[str]:
     """Get job IDs for jobs using a specific reservation."""
     try:
-        result = subprocess.run(
+        result = run_slurm(
             ["squeue", "-R", reservation, "-h", "-o", "%i"],
             capture_output=True,
             text=True,
@@ -340,17 +354,22 @@ def _get_jobs_by_reservation(reservation: str, verbose: bool = False) -> List[st
                 f"{len(job_ids)} found[/dim]"
             )
         return job_ids
-    except subprocess.CalledProcessError as e:
-        if verbose:
-            console.print(f"[red]Failed to get jobs by reservation: {e.stderr}[/red]")
-        return []
+    except (subprocess.CalledProcessError, OSError, subprocess.TimeoutExpired) as exc:
+        raise click.ClickException(
+            f"Cannot resolve job filter: {getattr(exc, 'stderr', None) or str(exc)}"
+        ) from exc
 
 
 def _get_all_jobs(verbose: bool = False) -> List[str]:
     """Get all job IDs from the queue."""
     try:
-        result = subprocess.run(
-            ["squeue", "-h", "-o", "%i"],
+        fast = (
+            ["--only-job-state"]
+            if features.supports(["squeue", "--only-job-state"])
+            else []
+        )
+        result = run_slurm(
+            ["squeue", "-h", "-o", "%i", *fast],
             capture_output=True,
             text=True,
             check=True,
@@ -362,10 +381,10 @@ def _get_all_jobs(verbose: bool = False) -> List[str]:
         if verbose:
             console.print(f"[dim]All jobs: {len(job_ids)} found[/dim]")
         return job_ids
-    except subprocess.CalledProcessError as e:
-        if verbose:
-            console.print(f"[red]Failed to get all jobs: {e.stderr}[/red]")
-        return []
+    except (subprocess.CalledProcessError, OSError, subprocess.TimeoutExpired) as exc:
+        raise click.ClickException(
+            f"Cannot resolve job filter: {getattr(exc, 'stderr', None) or str(exc)}"
+        ) from exc
 
 
 def resolve_job_filters(
@@ -390,6 +409,7 @@ def resolve_job_filters(
     excluded_jobs: set = set()
     other_args: List[str] = []
     has_positive_filter = False
+    has_exclusion = False
 
     for arg in args:
         if not arg:
@@ -400,16 +420,20 @@ def resolve_job_filters(
         # Check for not: prefix (exclusion)
         if arg_lower.startswith("not:"):
             filter_part = arg[4:]  # Remove "not:" prefix
-            if is_job_filter(filter_part):
-                resolved = resolve_job_filter(filter_part, verbose)
-                excluded_jobs.update(resolved)
-                if verbose:
-                    console.print(
-                        f"[dim]Excluding {len(resolved)} jobs "
-                        f"from filter: {filter_part}[/dim]"
-                    )
-            else:
-                other_args.append(arg)
+            if (
+                not is_job_filter(filter_part)
+                or filter_part.lower().startswith("not:")
+                or not filter_part.partition("=")[2]
+            ):
+                raise click.BadParameter(f"Invalid job exclusion: {arg}")
+            resolved = resolve_job_filter(filter_part, verbose)
+            has_exclusion = True
+            excluded_jobs.update(resolved)
+            if verbose:
+                console.print(
+                    f"[dim]Excluding {len(resolved)} jobs "
+                    f"from filter: {filter_part}[/dim]"
+                )
         elif is_job_filter(arg):
             # Positive filter
             has_positive_filter = True
@@ -427,7 +451,7 @@ def resolve_job_filters(
             other_args.append(arg)
 
     # If only exclusions specified, start with all jobs
-    if not has_positive_filter and excluded_jobs:
+    if not has_positive_filter and has_exclusion:
         all_jobs = _get_all_jobs(verbose)
         included_jobs = set(all_jobs)
         if verbose:
@@ -460,6 +484,10 @@ def resolve_job_ids(
         - job_ids: List of resolved job IDs
         - user_filters: List of user= filters (for scancel -u optimization)
     """
+    if any(arg and arg.lower().startswith("not:") for arg in args):
+        job_ids, _ = resolve_job_filters(args, verbose)
+        return sorted(job_ids), []
+
     job_ids = []
     user_filters = []
 

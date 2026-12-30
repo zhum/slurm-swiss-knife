@@ -8,6 +8,45 @@
 # Get the directory where this script is located (same as mocks directory)
 MOCKS_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 
+case "${1:-}" in
+    --help|-h)
+        cat <<'HELP'
+Usage: sacctmgr [<OPTION>] [<COMMAND>]
+ Valid <OPTION> values are:
+  -h, --help          Show help
+  -V, --version       Show version
+  -i, --immediate     Apply without confirmation
+  --json              JSON output for supported reads
+  -n, --noheader      No header
+  -p, --parsable      Pipe separated output
+  -P, --parsable2     Pipe separated output without trailing separator
+ Valid <COMMAND> values are:
+  show <ENTITY>      display mock data
+  list <ENTITY>      display mock data
+  add <ENTITY>       print create request
+  modify <ENTITY>    print update request
+  delete <ENTITY>    print delete request
+
+ <ENTITY> may be "account", "association", "user", "qos", "event"
+  add account - print create request
+  add user - print create request
+  add qos - print create request
+  modify account - print update request
+  modify user - print update request
+  modify qos - print update request
+  modify job - print update request
+  delete account - print delete request
+  delete user - print delete request
+  delete qos - print delete request
+HELP
+        exit 0
+        ;;
+    --version|-V)
+        echo "slurm 23.11.4"
+        exit 0
+        ;;
+esac
+
 # Find command and resource by skipping flags
 CMD=""
 RESOURCE=""

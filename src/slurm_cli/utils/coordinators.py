@@ -8,6 +8,7 @@ from rich.box import SIMPLE_HEAVY
 from rich.table import Table
 
 from .base_resource import BaseSlurmResource
+from .features import run_slurm
 from .profiles import get_profile_config, sort_data
 from .utils import console
 
@@ -162,7 +163,7 @@ _slurm_cli_coordinators_autocomplete() {
             console.print(f"[dim]Running: {' '.join(args)}[/dim]")
 
         try:
-            result = subprocess.run(
+            result = run_slurm(
                 args,
                 check=True,
                 capture_output=True,
@@ -231,7 +232,7 @@ _slurm_cli_coordinators_autocomplete() {
                 console.print(f"[dim]Running: {' '.join(args)}[/dim]")
 
             try:
-                result = subprocess.run(
+                result = run_slurm(
                     args,
                     check=True,
                     capture_output=True,
@@ -319,7 +320,7 @@ _slurm_cli_coordinators_autocomplete() {
             merged_styles.update(styles)
 
         try:
-            result = subprocess.run(
+            result = run_slurm(
                 [
                     "sacctmgr",
                     "show",

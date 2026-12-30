@@ -14,6 +14,7 @@ from .associations import Association
 from .autocomplete_helpers import get_common_autocomplete_functions
 from .coordinators import Coordinator
 from .events import Event
+from .features import command_supported, supports, supports_tres_update
 from .jobs import Job
 from .nodes import Node
 from .partition_stats import FIELDS as PSTATS_FIELDS
@@ -23,9 +24,10 @@ from .prefix_utils import (
     generate_bash_resource_case,
     get_all_command_names,
 )
-from .profiles import HEADER_MODES
+from .profiles import DEFAULT_PROFILES, HEADER_MODES
 from .qos import Qos
 from .reservations import Reservation
+from .sacct import supported_fields as supported_sacct_fields
 from .users import User
 
 STYLE_OPTIONS = ["pretty", "json", "csv"]
@@ -105,12 +107,53 @@ def print_autocomplete_script(main_cmd: Any) -> None:
         f"""
 # Reservation autocomplete function
 _slurm_cli_initialize_autocomplete() {{
+    _slurm_cache_context || _SLURM_CACHE_DIR=""
 
     # Check for optional CLI options and print their values for debugging
     local -A opts=()
     local i=1
     local cur="${{COMP_WORDS[COMP_CWORD]}}"
     local prev="${{COMP_WORDS[COMP_CWORD-1]}}"
+
+    local profile_opt="$prev" profile_prefix="" profile_value="$cur"
+    case "$cur" in
+        --profile=*|-P=*)
+            profile_prefix="${{cur%%=*}}="
+            profile_opt="${{cur%%=*}}"
+            profile_value="${{cur#*=}}"
+            ;;
+        =) profile_value="" ;;
+        *)
+            if [[ "$prev" == "=" && $COMP_CWORD -ge 2 ]]; then
+                profile_opt="${{COMP_WORDS[COMP_CWORD-2]}}"
+            fi
+            ;;
+    esac
+    if [[ "$profile_opt" == "--profile" || "$profile_opt" == "-P" ]]; then
+        local profile
+        COMPREPLY=()
+        while IFS= read -r profile; do
+            if [[ -n "$profile" && "$profile" == "$profile_value"* ]]; then
+                COMPREPLY+=("$profile_prefix$profile")
+            fi
+        done < <(
+            {{
+                printf '%s\\n' {' '.join(DEFAULT_PROFILES)}
+                local profile_file
+                for profile_file in /etc/slurm/cli.profiles "$HOME/.config/slurm-cli.profiles"; do
+                    if [[ -r "$profile_file" && -f "$profile_file" ]]; then
+                        sed -nE 's/^[[:space:]]*[[]profile:[[:space:]]*(.+)[]][[:space:]]*$/\\1/; t profile
+                            b
+                            :profile
+                            s/[[:space:]]+$//
+                            p' "$profile_file"
+                    fi
+                done
+            }} | sort -u
+        )
+        compopt +o default +o bashdefault 2>/dev/null
+        return 0
+    fi
 
     while [[ $i -lt ${{COMP_CWORD}} ]]; do
         arg="${{COMP_WORDS[$i]}}"
@@ -171,7 +214,67 @@ _slurm_cli_initialize_autocomplete() {{
     fi
 
     # Handle standalone commands that don't take resource arguments
+    if [[ "$cmd" == "show" && $j -lt $COMP_CWORD ]]; then
+        case "$resource" in
+            drainedtres|topoconf) cmd="$resource" ;;
+        esac
+    fi
     case "$cmd" in
+        sbatch)
+            [[ $prev == --kv ]] && return
+            if [[ $cur == -* ]]; then
+                COMPREPLY=($(compgen -W "{'--kv' if supports(['sbatch', '--kv']) else ''} --dry-run -v --verbose -h --help" -- "$cur"))
+            else
+                mapfile -t COMPREPLY < <(compgen -f -- "$cur")
+            fi
+            return
+            ;;
+        sacct)
+            local sacct_cur="$cur" sacct_prefix="" sacct_partial="" sacct_fields=""
+            if [[ $cur == --format=* ]]; then
+                sacct_prefix="--format="
+                sacct_cur="${{cur#--format=}}"
+            elif [[ $prev != --format && $prev != -o ]]; then
+                case "$prev" in
+                    --jobs|-j|--starttime|-S|--endtime|-E|--user|-u) return ;;
+                esac
+                COMPREPLY=($(compgen -W "--format -o --jobs -j --starttime -S --endtime -E --user -u --parsable2 -P --noheader -n {'--kv' if supports(['sacct', '--kv']) else ''} --list-fields --dry-run -v --verbose -h --help" -- "$cur"))
+                return
+            fi
+            local sacct_selected=","
+            if [[ $sacct_cur == *,* ]]; then
+                sacct_selected=",${{sacct_cur%,*}},"
+                sacct_prefix+="${{sacct_cur%,*}},"
+            fi
+            sacct_partial="${{sacct_cur##*,}}"
+            for field in {' '.join(supported_sacct_fields())}; do
+                [[ "${{sacct_selected,,}}" != *",${{field,,}},"* ]] && sacct_fields+=" $field"
+            done
+            COMPREPLY=($(compgen -W "$sacct_fields" -- "$sacct_partial"))
+            COMPREPLY=("${{COMPREPLY[@]/#/$sacct_prefix}}")
+            return
+            ;;
+        load)
+            if [[ $cur == -* ]]; then
+                COMPREPLY=($(compgen -W "{'--declarative' if supports(['sacctmgr', 'load', 'declarative']) else ''} --yes -y --dry-run -v --verbose -h --help" -- "$cur"))
+            else
+                mapfile -t COMPREPLY < <(compgen -f -- "$cur")
+            fi
+            return
+            ;;
+        swait)
+            [[ $prev == --timeout ]] && return
+            COMPREPLY=($(compgen -W "{' '.join(flag for flag in ('--follow', '--timeout', '--quiet', '--verbose') if supports(['swait', flag]))} --dry-run -h --help" -- "$cur"))
+            return
+            ;;
+        tasknode)
+            COMPREPLY=($(compgen -W "task= --dry-run -v --verbose -h --help" -- "$cur"))
+            return
+            ;;
+        getent|listjobs|liststeps)
+            COMPREPLY=($(compgen -W "$(_slurm_cache_nodes) --dry-run -v --verbose -h --help" -- "$cur"))
+            return
+            ;;
         version|ping|reconfigure|takeover)
             # These commands take -v/--verbose and -h/--help options
             COMPREPLY=($(compgen -W "-v --verbose -h --help" -- "$cur"))
@@ -513,17 +616,14 @@ _slurm_cli_initialize_autocomplete() {{
             return
             ;;
         hold)
-            # Hold command takes job IDs and job filters, with optional reason
+            # Hold command takes job IDs and job filters
             local job_filters="user= account= partition= state= name="
             local neg_job_filters="not:user= not:account= not:partition= not:state= not:name="
             local job_states="pending running suspended"
             if [[ "$cur" == --* ]]; then
-                COMPREPLY=($(compgen -W "--user --reason --verbose --help" -- "$cur"))
+                COMPREPLY=($(compgen -W "--user --verbose --help" -- "$cur"))
             elif [[ "$cur" == -* && "${{#cur}}" -eq 2 ]]; then
-                COMPREPLY=($(compgen -W "-u -r -v -h" -- "$cur"))
-            elif [[ "$cur" == reason=* ]] || [[ "$prev" == "reason" && "${{COMP_WORDS[COMP_CWORD-1]}}" == "=" ]]; then
-                # reason= value - no completion
-                return
+                COMPREPLY=($(compgen -W "-u -v -h" -- "$cur"))
             # Exclusion filters with not: prefix
             elif [[ "$cur" == not:user=* ]] || [[ "$prev" == "=" && "${{COMP_WORDS[COMP_CWORD-2]}}" == "not:user" ]]; then
                 local val="${{cur#not:user=}}"
@@ -574,7 +674,7 @@ _slurm_cli_initialize_autocomplete() {{
                 [[ ${{#COMPREPLY[@]}} -gt 0 && "$cur" == *=* ]] && COMPREPLY=("${{COMPREPLY[@]/#/state=}}")
             else
                 local cached_jobs="$(_slurm_cache_jobs)"
-                COMPREPLY=($(compgen -W "$job_filters $neg_job_filters reason= -r --reason -v --verbose -h --help $cached_jobs" -- "$cur"))
+                COMPREPLY=($(compgen -W "$job_filters $neg_job_filters -v --verbose -h --help $cached_jobs" -- "$cur"))
             fi
             return
             ;;
@@ -698,7 +798,11 @@ _slurm_cli_initialize_autocomplete() {{
             fi
             return
             ;;
-        bbstat|burstbuffer|daemons|dwstat|topology)
+        drainedtres)
+            COMPREPLY=($(compgen -W "TresName= NodeName= --exact --dry-run -v --verbose -h --help" -- "$cur"))
+            return
+            ;;
+        bbstat|burstbuffer|daemons|dwstat|topology|topoconf)
             COMPREPLY=($(compgen -W "--dry-run -v --verbose -h --help" -- "$cur"))
             return
             ;;
@@ -717,7 +821,7 @@ _slurm_cli_initialize_autocomplete() {{
                 --style)
                     COMPREPLY=($(compgen -W "{' '.join(STYLE_OPTIONS)}" -- "$val"))
                     return ;;
-                --profile|-P|--delimiter|-d)
+                --delimiter|-d)
                     return ;;
                 --profile-str|--format|-o)
                     # comma-separated field names (sort marks and templates are not completed)
@@ -756,6 +860,25 @@ _slurm_cli_initialize_autocomplete() {{
 {resource_case_patterns}
     esac
 
+    if [[ "$cmd" == "update" && "$guessed" == "tres" ]]; then
+        {'true' if supports_tres_update() else 'false'} || return
+        local _op="="
+        if [[ $j -ge $COMP_CWORD ]]; then
+            COMPREPLY=($(compgen -W "tres" -- "$cur"))
+            return
+        fi
+        if _slurm_parse_keyval "$cur" "$prev"; then
+            case "$_key" in
+                action) _slurm_complete_value "Drain Resume SetDrain" "$_key" "$_val" "$cur" ;;
+                index|uuid|count) _slurm_complete_value "ALL" "$_key" "$_val" "$cur" ;;
+                tresname) _slurm_complete_value "gres/gpu cpu mem" "$_key" "$_val" "$cur" ;;
+            esac
+            return
+        fi
+        COMPREPLY=($(compgen -W "TresName= NodeName= Action= Index= Uuid= Count= Reason= --dry-run -v --verbose -h --help" -- "$cur"))
+        return
+    fi
+
     # echo "i=$i j=$j COMP_CWORD=$COMP_CWORD \\
     # guessed=$guessed resource=$resource"
 
@@ -774,9 +897,12 @@ _slurm_cli_initialize_autocomplete() {{
             local all_resources="reservations nodes partitions accounts \\
                 qos users coordinators problems stats associations dumps \\
                 licenses bad runawayjobs tres archives transactions jobs"
+            if [[ "$cmd" == "update" ]] && ! {'true' if supports_tres_update() else 'false'}; then
+                all_resources="${{all_resources/ tres / }}"
+            fi
             # Events are read-only, only available for show command
             if [[ "$cmd" == "show" ]]; then
-                all_resources="$all_resources events"
+                all_resources="$all_resources events {' '.join(name for name in ('drainedtres', 'topoconf') if command_supported(name))}"
             fi
             COMPREPLY=($(compgen -W "$all_resources" -- "$cur"))
             return
@@ -790,39 +916,12 @@ _slurm_cli_initialize_autocomplete() {{
             COMPREPLY=($(compgen -W "{' '.join(STYLE_OPTIONS)}" -- "$cur"))
             return
             ;;
-        --profile|-P)
-            # Profile names - built-in plus any from config files
-            local profiles="default compact minimal oneline detailed"
-            if [ -f "$HOME/.config/slurm-cli.profiles" ]; then
-                local user_profiles=$(grep -oE '^[a-z_]+:' "$HOME/.config/slurm-cli.profiles" 2>/dev/null | tr -d ':' | tr '\\n' ' ')
-                profiles="$profiles $user_profiles"
-            fi
-            if [ -f "/etc/slurm/cli.profiles" ]; then
-                local sys_profiles=$(grep -oE '^[a-z_]+:' "/etc/slurm/cli.profiles" 2>/dev/null | tr -d ':' | tr '\\n' ' ')
-                profiles="$profiles $sys_profiles"
-            fi
-            COMPREPLY=($(compgen -W "$profiles" -- "$cur"))
-            return
-            ;;
         =)
-            # Handle --profile=value format (when = is a separate word)
+            # Handle --header=value format (when = is a separate word)
             if [[ ${{COMP_CWORD}} -ge 2 ]]; then
                 local opt="${{COMP_WORDS[COMP_CWORD-2]}}"
                 if [[ "$opt" == "--header" ]]; then
                     COMPREPLY=($(compgen -W "{header_modes}" -- "$cur"))
-                    return
-                fi
-                if [[ "$opt" == "--profile" || "$opt" == "-P" ]]; then
-                    local profiles="default compact minimal oneline detailed"
-                    if [ -f "$HOME/.config/slurm-cli.profiles" ]; then
-                        local user_profiles=$(grep -oE '^[a-z_]+:' "$HOME/.config/slurm-cli.profiles" 2>/dev/null | tr -d ':' | tr '\\n' ' ')
-                        profiles="$profiles $user_profiles"
-                    fi
-                    if [ -f "/etc/slurm/cli.profiles" ]; then
-                        local sys_profiles=$(grep -oE '^[a-z_]+:' "/etc/slurm/cli.profiles" 2>/dev/null | tr -d ':' | tr '\\n' ' ')
-                        profiles="$profiles $sys_profiles"
-                    fi
-                    COMPREPLY=($(compgen -W "$profiles" -- "$cur"))
                     return
                 fi
             fi
@@ -840,14 +939,14 @@ _slurm_cli_initialize_autocomplete() {{
             # Complete with available fields for the resource
             local fields=""
             case "$guessed" in
-                jobs) fields="job_id name user_name account partition job_state time_limit endlimit node_count nodes cpus gres submit_time start_time end_time priority reason command working_directory" ;;
-                nodes) fields="name state cpus real_memory gres partitions features reason alloc_cpus alloc_memory" ;;
-                partitions) fields="partitionname state nodes totalnodes totalcpus maxtime default defaulttime defmempercpu defmempernode allowgroups allowaccounts allowqos denyaccounts denyqos maxnodes minnodes maxcpuspernode maxcpuspersocket maxmempercpu maxmempernode prioritytier priorityjobfactor preemptmode gracetime oversubscribe overtimelimit qos alternate allocnodes cpubind disablerootjobs exclusiveuser hidden jobdefaults lln powerdownonidle reqresv rootonly shared tresbillingweights" ;;
+                jobs) fields="kv job_id name user_name account partition job_state time_limit endlimit node_count nodes cpus gres submit_time start_time end_time priority reason command working_directory" ;;
+                nodes) fields="name state cpus real_memory gres partitions features reason alloc_cpus alloc_memory cert_flags drained_tres gres_chunks hres kv max_drained_tres parameters suspend_time tls_cert_last_renewal topology" ;;
+                partitions) fields="kv partitionname defsegmentsize state nodes totalnodes totalcpus maxtime default defaulttime defmempercpu defmempernode allowgroups allowaccounts allowqos denyaccounts denyqos maxnodes minnodes maxcpuspernode maxcpuspersocket maxmempercpu maxmempernode prioritytier priorityjobfactor preemptmode gracetime oversubscribe overtimelimit qos alternate allocnodes cpubind disablerootjobs exclusive exclusiveuser hidden jobdefaults lln powerdownonidle reqresv rootonly shared tresbillingweights" ;;
                 accounts) fields="name description organization coordinators flags" ;;
-                users) fields="name default_account admin_level coordinators" ;;
-                qos) fields="name id priority max_wall max_jobs max_submit flags preempt preempt_mode grace_time" ;;
-                reservations) fields="name start_time end_time nodes users accounts partition state flags" ;;
-                associations) fields="account user cluster partition parent_account qos default_qos shares grp_jobs grp_submit" ;;
+                users) fields="name default_account admin_level coordinators default_qos" ;;
+                qos) fields="name id priority max_wall max_jobs max_submit flags preempt preempt_mode grace_time max_jobs_count max_tres_minutes_total tres_decay_half_life" ;;
+                reservations) fields="kv name start_time end_time nodes users accounts partition state flags" ;;
+                associations) fields="account user cluster partition parent_account qos default_qos shares grp_jobs grp_submit tres_decay_half_life" ;;
                 coordinators) fields="account name" ;;
                 events) fields="time cluster node state reason user" ;;
             esac
@@ -894,8 +993,8 @@ _slurm_cli_initialize_autocomplete() {{
 
     # echo "${{COMP_REPLY[@]}}"
 }}
-"""  # noqa: E501
-    )  # noqa: E501
+"""
+    )  # noqa: E501  # noqa: E501
     # Print common helper functions first
     print(get_common_autocomplete_functions())
     # Print resource-specific autocomplete functions
@@ -914,5 +1013,5 @@ _slurm_cli_initialize_autocomplete() {{
 # Register the completion function for various invocation methods
 complete -o default -o bashdefault -o nosort -F _slurm_cli_initialize_autocomplete slurm-cli
 complete -o default -o bashdefault -o nosort -F _slurm_cli_initialize_autocomplete ./slurm-cli
-    """  # noqa: E501
-    )
+    """
+    )  # noqa: E501

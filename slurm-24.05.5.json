@@ -1,0 +1,4871 @@
+{
+  "commands": {
+    "paths": [
+      "!!",
+      "abort",
+      "all",
+      "cancel_reboot",
+      "cluster",
+      "completing",
+      "create",
+      "delete",
+      "details",
+      "errnumstr",
+      "exit",
+      "fsdampeningfactor",
+      "help",
+      "hide",
+      "hold",
+      "holdu",
+      "listpids",
+      "notify",
+      "oneliner",
+      "pidinfo",
+      "ping",
+      "power down",
+      "power up",
+      "quiet",
+      "quit",
+      "reboot",
+      "reconfigure",
+      "release",
+      "requeue",
+      "requeuehold",
+      "resume",
+      "schedloglevel",
+      "setdebug",
+      "setdebugflags",
+      "show aliases",
+      "show assoc_mgr",
+      "show bbstat",
+      "show burstbuffer",
+      "show config",
+      "show daemons",
+      "show dwstat",
+      "show federation",
+      "show frontend",
+      "show hostlist",
+      "show hostlistsorted",
+      "show hostnames",
+      "show job",
+      "show licenses",
+      "show node",
+      "show partition",
+      "show reservation",
+      "show slurmd",
+      "show step",
+      "show topology",
+      "shutdown",
+      "suspend",
+      "takeover",
+      "token",
+      "top",
+      "uhold",
+      "update",
+      "verbose",
+      "version",
+      "wait_job",
+      "write batch_script",
+      "write config"
+    ],
+    "status": "ok"
+  },
+  "probes": {
+    "sacct --helpformat": {
+      "fields": {
+        "$/Account": [
+          "format"
+        ],
+        "$/AdminComment": [
+          "format"
+        ],
+        "$/AllocCPUS": [
+          "format"
+        ],
+        "$/AllocNodes": [
+          "format"
+        ],
+        "$/AllocTRES": [
+          "format"
+        ],
+        "$/AssocID": [
+          "format"
+        ],
+        "$/AveCPU": [
+          "format"
+        ],
+        "$/AveCPUFreq": [
+          "format"
+        ],
+        "$/AveDiskRead": [
+          "format"
+        ],
+        "$/AveDiskWrite": [
+          "format"
+        ],
+        "$/AvePages": [
+          "format"
+        ],
+        "$/AveRSS": [
+          "format"
+        ],
+        "$/AveVMSize": [
+          "format"
+        ],
+        "$/BlockID": [
+          "format"
+        ],
+        "$/CPUTime": [
+          "format"
+        ],
+        "$/CPUTimeRAW": [
+          "format"
+        ],
+        "$/Cluster": [
+          "format"
+        ],
+        "$/Comment": [
+          "format"
+        ],
+        "$/Constraints": [
+          "format"
+        ],
+        "$/ConsumedEnergy": [
+          "format"
+        ],
+        "$/ConsumedEnergyRaw": [
+          "format"
+        ],
+        "$/Container": [
+          "format"
+        ],
+        "$/DBIndex": [
+          "format"
+        ],
+        "$/DerivedExitCode": [
+          "format"
+        ],
+        "$/Elapsed": [
+          "format"
+        ],
+        "$/ElapsedRaw": [
+          "format"
+        ],
+        "$/Eligible": [
+          "format"
+        ],
+        "$/End": [
+          "format"
+        ],
+        "$/ExitCode": [
+          "format"
+        ],
+        "$/Extra": [
+          "format"
+        ],
+        "$/FailedNode": [
+          "format"
+        ],
+        "$/Flags": [
+          "format"
+        ],
+        "$/GID": [
+          "format"
+        ],
+        "$/Group": [
+          "format"
+        ],
+        "$/JobID": [
+          "format"
+        ],
+        "$/JobIDRaw": [
+          "format"
+        ],
+        "$/JobName": [
+          "format"
+        ],
+        "$/Layout": [
+          "format"
+        ],
+        "$/Licenses": [
+          "format"
+        ],
+        "$/MaxDiskRead": [
+          "format"
+        ],
+        "$/MaxDiskReadNode": [
+          "format"
+        ],
+        "$/MaxDiskReadTask": [
+          "format"
+        ],
+        "$/MaxDiskWrite": [
+          "format"
+        ],
+        "$/MaxDiskWriteNode": [
+          "format"
+        ],
+        "$/MaxDiskWriteTask": [
+          "format"
+        ],
+        "$/MaxPages": [
+          "format"
+        ],
+        "$/MaxPagesNode": [
+          "format"
+        ],
+        "$/MaxPagesTask": [
+          "format"
+        ],
+        "$/MaxRSS": [
+          "format"
+        ],
+        "$/MaxRSSNode": [
+          "format"
+        ],
+        "$/MaxRSSTask": [
+          "format"
+        ],
+        "$/MaxVMSize": [
+          "format"
+        ],
+        "$/MaxVMSizeNode": [
+          "format"
+        ],
+        "$/MaxVMSizeTask": [
+          "format"
+        ],
+        "$/McsLabel": [
+          "format"
+        ],
+        "$/MinCPU": [
+          "format"
+        ],
+        "$/MinCPUNode": [
+          "format"
+        ],
+        "$/MinCPUTask": [
+          "format"
+        ],
+        "$/NCPUS": [
+          "format"
+        ],
+        "$/NNodes": [
+          "format"
+        ],
+        "$/NTasks": [
+          "format"
+        ],
+        "$/NodeList": [
+          "format"
+        ],
+        "$/Partition": [
+          "format"
+        ],
+        "$/Planned": [
+          "format"
+        ],
+        "$/PlannedCPU": [
+          "format"
+        ],
+        "$/PlannedCPURAW": [
+          "format"
+        ],
+        "$/Priority": [
+          "format"
+        ],
+        "$/QOS": [
+          "format"
+        ],
+        "$/QOSRAW": [
+          "format"
+        ],
+        "$/Reason": [
+          "format"
+        ],
+        "$/ReqCPUFreq": [
+          "format"
+        ],
+        "$/ReqCPUFreqGov": [
+          "format"
+        ],
+        "$/ReqCPUFreqMax": [
+          "format"
+        ],
+        "$/ReqCPUFreqMin": [
+          "format"
+        ],
+        "$/ReqCPUS": [
+          "format"
+        ],
+        "$/ReqMem": [
+          "format"
+        ],
+        "$/ReqNodes": [
+          "format"
+        ],
+        "$/ReqTRES": [
+          "format"
+        ],
+        "$/Reservation": [
+          "format"
+        ],
+        "$/ReservationId": [
+          "format"
+        ],
+        "$/Start": [
+          "format"
+        ],
+        "$/State": [
+          "format"
+        ],
+        "$/StdErr": [
+          "format"
+        ],
+        "$/StdIn": [
+          "format"
+        ],
+        "$/StdOut": [
+          "format"
+        ],
+        "$/Submit": [
+          "format"
+        ],
+        "$/SubmitLine": [
+          "format"
+        ],
+        "$/Suspended": [
+          "format"
+        ],
+        "$/SystemCPU": [
+          "format"
+        ],
+        "$/SystemComment": [
+          "format"
+        ],
+        "$/TRESUsageInAve": [
+          "format"
+        ],
+        "$/TRESUsageInMax": [
+          "format"
+        ],
+        "$/TRESUsageInMaxNode": [
+          "format"
+        ],
+        "$/TRESUsageInMaxTask": [
+          "format"
+        ],
+        "$/TRESUsageInMin": [
+          "format"
+        ],
+        "$/TRESUsageInMinNode": [
+          "format"
+        ],
+        "$/TRESUsageInMinTask": [
+          "format"
+        ],
+        "$/TRESUsageInTot": [
+          "format"
+        ],
+        "$/TRESUsageOutAve": [
+          "format"
+        ],
+        "$/TRESUsageOutMax": [
+          "format"
+        ],
+        "$/TRESUsageOutMaxNode": [
+          "format"
+        ],
+        "$/TRESUsageOutMaxTask": [
+          "format"
+        ],
+        "$/TRESUsageOutMin": [
+          "format"
+        ],
+        "$/TRESUsageOutMinNode": [
+          "format"
+        ],
+        "$/TRESUsageOutMinTask": [
+          "format"
+        ],
+        "$/TRESUsageOutTot": [
+          "format"
+        ],
+        "$/Timelimit": [
+          "format"
+        ],
+        "$/TimelimitRaw": [
+          "format"
+        ],
+        "$/TotalCPU": [
+          "format"
+        ],
+        "$/UID": [
+          "format"
+        ],
+        "$/User": [
+          "format"
+        ],
+        "$/UserCPU": [
+          "format"
+        ],
+        "$/WCKey": [
+          "format"
+        ],
+        "$/WCKeyID": [
+          "format"
+        ],
+        "$/WorkDir": [
+          "format"
+        ]
+      },
+      "status": "ok"
+    },
+    "sacctmgr list event --json": {
+      "status": "invalid_json"
+    },
+    "sacctmgr show accounts --json": {
+      "fields": {
+        "$": [
+          "object"
+        ],
+        "$/accounts": [
+          "array"
+        ],
+        "$/accounts/[]": [
+          "object"
+        ],
+        "$/accounts/[]/associations": [
+          "array"
+        ],
+        "$/accounts/[]/coordinators": [
+          "array"
+        ],
+        "$/accounts/[]/description": [
+          "string"
+        ],
+        "$/accounts/[]/flags": [
+          "array"
+        ],
+        "$/accounts/[]/name": [
+          "string"
+        ],
+        "$/accounts/[]/organization": [
+          "string"
+        ]
+      },
+      "parser": "data_parser/v0.0.41",
+      "status": "ok"
+    },
+    "sacctmgr show associations --json": {
+      "fields": {
+        "$": [
+          "object"
+        ],
+        "$/associations": [
+          "array"
+        ],
+        "$/associations/[]": [
+          "object"
+        ],
+        "$/associations/[]/account": [
+          "string"
+        ],
+        "$/associations/[]/accounting": [
+          "array"
+        ],
+        "$/associations/[]/cluster": [
+          "string"
+        ],
+        "$/associations/[]/comment": [
+          "string"
+        ],
+        "$/associations/[]/default": [
+          "object"
+        ],
+        "$/associations/[]/default/qos": [
+          "string"
+        ],
+        "$/associations/[]/flags": [
+          "array"
+        ],
+        "$/associations/[]/id": [
+          "integer"
+        ],
+        "$/associations/[]/is_default": [
+          "boolean"
+        ],
+        "$/associations/[]/lineage": [
+          "string"
+        ],
+        "$/associations/[]/max": [
+          "object"
+        ],
+        "$/associations/[]/max/jobs": [
+          "object"
+        ],
+        "$/associations/[]/max/jobs/accruing": [
+          "object"
+        ],
+        "$/associations/[]/max/jobs/accruing/infinite": [
+          "boolean"
+        ],
+        "$/associations/[]/max/jobs/accruing/number": [
+          "integer"
+        ],
+        "$/associations/[]/max/jobs/accruing/set": [
+          "boolean"
+        ],
+        "$/associations/[]/max/jobs/active": [
+          "object"
+        ],
+        "$/associations/[]/max/jobs/active/infinite": [
+          "boolean"
+        ],
+        "$/associations/[]/max/jobs/active/number": [
+          "integer"
+        ],
+        "$/associations/[]/max/jobs/active/set": [
+          "boolean"
+        ],
+        "$/associations/[]/max/jobs/per": [
+          "object"
+        ],
+        "$/associations/[]/max/jobs/per/accruing": [
+          "object"
+        ],
+        "$/associations/[]/max/jobs/per/accruing/infinite": [
+          "boolean"
+        ],
+        "$/associations/[]/max/jobs/per/accruing/number": [
+          "integer"
+        ],
+        "$/associations/[]/max/jobs/per/accruing/set": [
+          "boolean"
+        ],
+        "$/associations/[]/max/jobs/per/count": [
+          "object"
+        ],
+        "$/associations/[]/max/jobs/per/count/infinite": [
+          "boolean"
+        ],
+        "$/associations/[]/max/jobs/per/count/number": [
+          "integer"
+        ],
+        "$/associations/[]/max/jobs/per/count/set": [
+          "boolean"
+        ],
+        "$/associations/[]/max/jobs/per/submitted": [
+          "object"
+        ],
+        "$/associations/[]/max/jobs/per/submitted/infinite": [
+          "boolean"
+        ],
+        "$/associations/[]/max/jobs/per/submitted/number": [
+          "integer"
+        ],
+        "$/associations/[]/max/jobs/per/submitted/set": [
+          "boolean"
+        ],
+        "$/associations/[]/max/jobs/per/wall_clock": [
+          "object"
+        ],
+        "$/associations/[]/max/jobs/per/wall_clock/infinite": [
+          "boolean"
+        ],
+        "$/associations/[]/max/jobs/per/wall_clock/number": [
+          "integer"
+        ],
+        "$/associations/[]/max/jobs/per/wall_clock/set": [
+          "boolean"
+        ],
+        "$/associations/[]/max/jobs/total": [
+          "object"
+        ],
+        "$/associations/[]/max/jobs/total/infinite": [
+          "boolean"
+        ],
+        "$/associations/[]/max/jobs/total/number": [
+          "integer"
+        ],
+        "$/associations/[]/max/jobs/total/set": [
+          "boolean"
+        ],
+        "$/associations/[]/max/per": [
+          "object"
+        ],
+        "$/associations/[]/max/per/account": [
+          "object"
+        ],
+        "$/associations/[]/max/per/account/wall_clock": [
+          "object"
+        ],
+        "$/associations/[]/max/per/account/wall_clock/infinite": [
+          "boolean"
+        ],
+        "$/associations/[]/max/per/account/wall_clock/number": [
+          "integer"
+        ],
+        "$/associations/[]/max/per/account/wall_clock/set": [
+          "boolean"
+        ],
+        "$/associations/[]/max/tres": [
+          "object"
+        ],
+        "$/associations/[]/max/tres/group": [
+          "object"
+        ],
+        "$/associations/[]/max/tres/group/active": [
+          "array"
+        ],
+        "$/associations/[]/max/tres/group/minutes": [
+          "array"
+        ],
+        "$/associations/[]/max/tres/minutes": [
+          "object"
+        ],
+        "$/associations/[]/max/tres/minutes/per": [
+          "object"
+        ],
+        "$/associations/[]/max/tres/minutes/per/job": [
+          "array"
+        ],
+        "$/associations/[]/max/tres/minutes/total": [
+          "array"
+        ],
+        "$/associations/[]/max/tres/per": [
+          "object"
+        ],
+        "$/associations/[]/max/tres/per/job": [
+          "array"
+        ],
+        "$/associations/[]/max/tres/per/node": [
+          "array"
+        ],
+        "$/associations/[]/max/tres/total": [
+          "array"
+        ],
+        "$/associations/[]/min": [
+          "object"
+        ],
+        "$/associations/[]/min/priority_threshold": [
+          "object"
+        ],
+        "$/associations/[]/min/priority_threshold/infinite": [
+          "boolean"
+        ],
+        "$/associations/[]/min/priority_threshold/number": [
+          "integer"
+        ],
+        "$/associations/[]/min/priority_threshold/set": [
+          "boolean"
+        ],
+        "$/associations/[]/parent_account": [
+          "string"
+        ],
+        "$/associations/[]/partition": [
+          "string"
+        ],
+        "$/associations/[]/priority": [
+          "object"
+        ],
+        "$/associations/[]/priority/infinite": [
+          "boolean"
+        ],
+        "$/associations/[]/priority/number": [
+          "integer"
+        ],
+        "$/associations/[]/priority/set": [
+          "boolean"
+        ],
+        "$/associations/[]/qos": [
+          "array"
+        ],
+        "$/associations/[]/qos/[]": [
+          "string"
+        ],
+        "$/associations/[]/shares_raw": [
+          "integer"
+        ],
+        "$/associations/[]/user": [
+          "string"
+        ]
+      },
+      "parser": "data_parser/v0.0.41",
+      "status": "ok"
+    },
+    "sacctmgr show coordinators --json": {
+      "exit_code": 1,
+      "status": "command_failed"
+    },
+    "sacctmgr show qos --json": {
+      "fields": {
+        "$": [
+          "object"
+        ],
+        "$/qos": [
+          "array"
+        ],
+        "$/qos/[]": [
+          "object"
+        ],
+        "$/qos/[]/description": [
+          "string"
+        ],
+        "$/qos/[]/flags": [
+          "array"
+        ],
+        "$/qos/[]/flags/[]": [
+          "string"
+        ],
+        "$/qos/[]/id": [
+          "integer"
+        ],
+        "$/qos/[]/limits": [
+          "object"
+        ],
+        "$/qos/[]/limits/factor": [
+          "object"
+        ],
+        "$/qos/[]/limits/factor/infinite": [
+          "boolean"
+        ],
+        "$/qos/[]/limits/factor/number": [
+          "number"
+        ],
+        "$/qos/[]/limits/factor/set": [
+          "boolean"
+        ],
+        "$/qos/[]/limits/grace_time": [
+          "integer"
+        ],
+        "$/qos/[]/limits/max": [
+          "object"
+        ],
+        "$/qos/[]/limits/max/accruing": [
+          "object"
+        ],
+        "$/qos/[]/limits/max/accruing/per": [
+          "object"
+        ],
+        "$/qos/[]/limits/max/accruing/per/account": [
+          "object"
+        ],
+        "$/qos/[]/limits/max/accruing/per/account/infinite": [
+          "boolean"
+        ],
+        "$/qos/[]/limits/max/accruing/per/account/number": [
+          "integer"
+        ],
+        "$/qos/[]/limits/max/accruing/per/account/set": [
+          "boolean"
+        ],
+        "$/qos/[]/limits/max/accruing/per/user": [
+          "object"
+        ],
+        "$/qos/[]/limits/max/accruing/per/user/infinite": [
+          "boolean"
+        ],
+        "$/qos/[]/limits/max/accruing/per/user/number": [
+          "integer"
+        ],
+        "$/qos/[]/limits/max/accruing/per/user/set": [
+          "boolean"
+        ],
+        "$/qos/[]/limits/max/active_jobs": [
+          "object"
+        ],
+        "$/qos/[]/limits/max/active_jobs/accruing": [
+          "object"
+        ],
+        "$/qos/[]/limits/max/active_jobs/accruing/infinite": [
+          "boolean"
+        ],
+        "$/qos/[]/limits/max/active_jobs/accruing/number": [
+          "integer"
+        ],
+        "$/qos/[]/limits/max/active_jobs/accruing/set": [
+          "boolean"
+        ],
+        "$/qos/[]/limits/max/active_jobs/count": [
+          "object"
+        ],
+        "$/qos/[]/limits/max/active_jobs/count/infinite": [
+          "boolean"
+        ],
+        "$/qos/[]/limits/max/active_jobs/count/number": [
+          "integer"
+        ],
+        "$/qos/[]/limits/max/active_jobs/count/set": [
+          "boolean"
+        ],
+        "$/qos/[]/limits/max/jobs": [
+          "object"
+        ],
+        "$/qos/[]/limits/max/jobs/active_jobs": [
+          "object"
+        ],
+        "$/qos/[]/limits/max/jobs/active_jobs/per": [
+          "object"
+        ],
+        "$/qos/[]/limits/max/jobs/active_jobs/per/account": [
+          "object"
+        ],
+        "$/qos/[]/limits/max/jobs/active_jobs/per/account/infinite": [
+          "boolean"
+        ],
+        "$/qos/[]/limits/max/jobs/active_jobs/per/account/number": [
+          "integer"
+        ],
+        "$/qos/[]/limits/max/jobs/active_jobs/per/account/set": [
+          "boolean"
+        ],
+        "$/qos/[]/limits/max/jobs/active_jobs/per/user": [
+          "object"
+        ],
+        "$/qos/[]/limits/max/jobs/active_jobs/per/user/infinite": [
+          "boolean"
+        ],
+        "$/qos/[]/limits/max/jobs/active_jobs/per/user/number": [
+          "integer"
+        ],
+        "$/qos/[]/limits/max/jobs/active_jobs/per/user/set": [
+          "boolean"
+        ],
+        "$/qos/[]/limits/max/jobs/per": [
+          "object"
+        ],
+        "$/qos/[]/limits/max/jobs/per/account": [
+          "object"
+        ],
+        "$/qos/[]/limits/max/jobs/per/account/infinite": [
+          "boolean"
+        ],
+        "$/qos/[]/limits/max/jobs/per/account/number": [
+          "integer"
+        ],
+        "$/qos/[]/limits/max/jobs/per/account/set": [
+          "boolean"
+        ],
+        "$/qos/[]/limits/max/jobs/per/user": [
+          "object"
+        ],
+        "$/qos/[]/limits/max/jobs/per/user/infinite": [
+          "boolean"
+        ],
+        "$/qos/[]/limits/max/jobs/per/user/number": [
+          "integer"
+        ],
+        "$/qos/[]/limits/max/jobs/per/user/set": [
+          "boolean"
+        ],
+        "$/qos/[]/limits/max/tres": [
+          "object"
+        ],
+        "$/qos/[]/limits/max/tres/minutes": [
+          "object"
+        ],
+        "$/qos/[]/limits/max/tres/minutes/per": [
+          "object"
+        ],
+        "$/qos/[]/limits/max/tres/minutes/per/account": [
+          "array"
+        ],
+        "$/qos/[]/limits/max/tres/minutes/per/job": [
+          "array"
+        ],
+        "$/qos/[]/limits/max/tres/minutes/per/qos": [
+          "array"
+        ],
+        "$/qos/[]/limits/max/tres/minutes/per/user": [
+          "array"
+        ],
+        "$/qos/[]/limits/max/tres/per": [
+          "object"
+        ],
+        "$/qos/[]/limits/max/tres/per/account": [
+          "array"
+        ],
+        "$/qos/[]/limits/max/tres/per/job": [
+          "array"
+        ],
+        "$/qos/[]/limits/max/tres/per/job/[]": [
+          "object"
+        ],
+        "$/qos/[]/limits/max/tres/per/job/[]/count": [
+          "integer"
+        ],
+        "$/qos/[]/limits/max/tres/per/job/[]/id": [
+          "integer"
+        ],
+        "$/qos/[]/limits/max/tres/per/job/[]/name": [
+          "string"
+        ],
+        "$/qos/[]/limits/max/tres/per/job/[]/type": [
+          "string"
+        ],
+        "$/qos/[]/limits/max/tres/per/node": [
+          "array"
+        ],
+        "$/qos/[]/limits/max/tres/per/user": [
+          "array"
+        ],
+        "$/qos/[]/limits/max/tres/per/user/[]": [
+          "object"
+        ],
+        "$/qos/[]/limits/max/tres/per/user/[]/count": [
+          "integer"
+        ],
+        "$/qos/[]/limits/max/tres/per/user/[]/id": [
+          "integer"
+        ],
+        "$/qos/[]/limits/max/tres/per/user/[]/name": [
+          "string"
+        ],
+        "$/qos/[]/limits/max/tres/per/user/[]/type": [
+          "string"
+        ],
+        "$/qos/[]/limits/max/tres/total": [
+          "array"
+        ],
+        "$/qos/[]/limits/max/tres/total/[]": [
+          "object"
+        ],
+        "$/qos/[]/limits/max/tres/total/[]/count": [
+          "integer"
+        ],
+        "$/qos/[]/limits/max/tres/total/[]/id": [
+          "integer"
+        ],
+        "$/qos/[]/limits/max/tres/total/[]/name": [
+          "string"
+        ],
+        "$/qos/[]/limits/max/tres/total/[]/type": [
+          "string"
+        ],
+        "$/qos/[]/limits/max/wall_clock": [
+          "object"
+        ],
+        "$/qos/[]/limits/max/wall_clock/per": [
+          "object"
+        ],
+        "$/qos/[]/limits/max/wall_clock/per/job": [
+          "object"
+        ],
+        "$/qos/[]/limits/max/wall_clock/per/job/infinite": [
+          "boolean"
+        ],
+        "$/qos/[]/limits/max/wall_clock/per/job/number": [
+          "integer"
+        ],
+        "$/qos/[]/limits/max/wall_clock/per/job/set": [
+          "boolean"
+        ],
+        "$/qos/[]/limits/max/wall_clock/per/qos": [
+          "object"
+        ],
+        "$/qos/[]/limits/max/wall_clock/per/qos/infinite": [
+          "boolean"
+        ],
+        "$/qos/[]/limits/max/wall_clock/per/qos/number": [
+          "integer"
+        ],
+        "$/qos/[]/limits/max/wall_clock/per/qos/set": [
+          "boolean"
+        ],
+        "$/qos/[]/limits/min": [
+          "object"
+        ],
+        "$/qos/[]/limits/min/priority_threshold": [
+          "object"
+        ],
+        "$/qos/[]/limits/min/priority_threshold/infinite": [
+          "boolean"
+        ],
+        "$/qos/[]/limits/min/priority_threshold/number": [
+          "integer"
+        ],
+        "$/qos/[]/limits/min/priority_threshold/set": [
+          "boolean"
+        ],
+        "$/qos/[]/limits/min/tres": [
+          "object"
+        ],
+        "$/qos/[]/limits/min/tres/per": [
+          "object"
+        ],
+        "$/qos/[]/limits/min/tres/per/job": [
+          "array"
+        ],
+        "$/qos/[]/name": [
+          "string"
+        ],
+        "$/qos/[]/preempt": [
+          "object"
+        ],
+        "$/qos/[]/preempt/exempt_time": [
+          "object"
+        ],
+        "$/qos/[]/preempt/exempt_time/infinite": [
+          "boolean"
+        ],
+        "$/qos/[]/preempt/exempt_time/number": [
+          "integer"
+        ],
+        "$/qos/[]/preempt/exempt_time/set": [
+          "boolean"
+        ],
+        "$/qos/[]/preempt/list": [
+          "array"
+        ],
+        "$/qos/[]/preempt/mode": [
+          "array"
+        ],
+        "$/qos/[]/preempt/mode/[]": [
+          "string"
+        ],
+        "$/qos/[]/priority": [
+          "object"
+        ],
+        "$/qos/[]/priority/infinite": [
+          "boolean"
+        ],
+        "$/qos/[]/priority/number": [
+          "integer"
+        ],
+        "$/qos/[]/priority/set": [
+          "boolean"
+        ],
+        "$/qos/[]/usage_factor": [
+          "object"
+        ],
+        "$/qos/[]/usage_factor/infinite": [
+          "boolean"
+        ],
+        "$/qos/[]/usage_factor/number": [
+          "number"
+        ],
+        "$/qos/[]/usage_factor/set": [
+          "boolean"
+        ],
+        "$/qos/[]/usage_threshold": [
+          "object"
+        ],
+        "$/qos/[]/usage_threshold/infinite": [
+          "boolean"
+        ],
+        "$/qos/[]/usage_threshold/number": [
+          "number"
+        ],
+        "$/qos/[]/usage_threshold/set": [
+          "boolean"
+        ]
+      },
+      "parser": "data_parser/v0.0.41",
+      "status": "ok"
+    },
+    "sacctmgr show users --json": {
+      "fields": {
+        "$": [
+          "object"
+        ],
+        "$/users": [
+          "array"
+        ],
+        "$/users/[]": [
+          "object"
+        ],
+        "$/users/[]/administrator_level": [
+          "array"
+        ],
+        "$/users/[]/administrator_level/[]": [
+          "string"
+        ],
+        "$/users/[]/associations": [
+          "array"
+        ],
+        "$/users/[]/coordinators": [
+          "array"
+        ],
+        "$/users/[]/default": [
+          "object"
+        ],
+        "$/users/[]/default/account": [
+          "string"
+        ],
+        "$/users/[]/default/wckey": [
+          "string"
+        ],
+        "$/users/[]/flags": [
+          "array"
+        ],
+        "$/users/[]/flags/[]": [
+          "string"
+        ],
+        "$/users/[]/name": [
+          "string"
+        ],
+        "$/users/[]/old_name": [
+          "string"
+        ],
+        "$/users/[]/wckeys": [
+          "array"
+        ]
+      },
+      "parser": "data_parser/v0.0.41",
+      "status": "ok"
+    },
+    "scontrol show config": {
+      "fields": {
+        "$/AccountingStorageBackupHost": [
+          "string"
+        ],
+        "$/AccountingStorageEnforce": [
+          "string"
+        ],
+        "$/AccountingStorageExternalHost": [
+          "string"
+        ],
+        "$/AccountingStorageHost": [
+          "string"
+        ],
+        "$/AccountingStorageParameters": [
+          "string"
+        ],
+        "$/AccountingStoragePort": [
+          "string"
+        ],
+        "$/AccountingStorageTRES": [
+          "string"
+        ],
+        "$/AccountingStorageType": [
+          "string"
+        ],
+        "$/AccountingStorageUser": [
+          "string"
+        ],
+        "$/AccountingStoreFlags": [
+          "string"
+        ],
+        "$/AcctGatherEnergyType": [
+          "string"
+        ],
+        "$/AcctGatherFilesystemType": [
+          "string"
+        ],
+        "$/AcctGatherInterconnectType": [
+          "string"
+        ],
+        "$/AcctGatherNodeFreq": [
+          "string"
+        ],
+        "$/AcctGatherProfileType": [
+          "string"
+        ],
+        "$/AllowSpecResourcesUsage": [
+          "string"
+        ],
+        "$/AllowedRAMSpace": [
+          "string"
+        ],
+        "$/AllowedSwapSpace": [
+          "string"
+        ],
+        "$/AuthAltParameters": [
+          "string"
+        ],
+        "$/AuthAltTypes": [
+          "string"
+        ],
+        "$/AuthInfo": [
+          "string"
+        ],
+        "$/AuthType": [
+          "string"
+        ],
+        "$/BOOT_TIME": [
+          "string"
+        ],
+        "$/BatchStartTimeout": [
+          "string"
+        ],
+        "$/BcastExclude": [
+          "string"
+        ],
+        "$/BcastParameters": [
+          "string"
+        ],
+        "$/BurstBufferType": [
+          "string"
+        ],
+        "$/CgroupMountpoint": [
+          "string"
+        ],
+        "$/CgroupPlugin": [
+          "string"
+        ],
+        "$/CliFilterPlugins": [
+          "string"
+        ],
+        "$/ClusterName": [
+          "string"
+        ],
+        "$/CommunicationParameters": [
+          "string"
+        ],
+        "$/CompleteWait": [
+          "string"
+        ],
+        "$/ConstrainCores": [
+          "string"
+        ],
+        "$/ConstrainDevices": [
+          "string"
+        ],
+        "$/ConstrainRAMSpace": [
+          "string"
+        ],
+        "$/ConstrainSwapSpace": [
+          "string"
+        ],
+        "$/CpuFreqDef": [
+          "string"
+        ],
+        "$/CpuFreqGovernors": [
+          "string"
+        ],
+        "$/CredType": [
+          "string"
+        ],
+        "$/DebugFlags": [
+          "string"
+        ],
+        "$/DefMemPerNode": [
+          "string"
+        ],
+        "$/DependencyParameters": [
+          "string"
+        ],
+        "$/DisableRootJobs": [
+          "string"
+        ],
+        "$/EioTimeout": [
+          "string"
+        ],
+        "$/EnableControllers": [
+          "string"
+        ],
+        "$/EnforcePartLimits": [
+          "string"
+        ],
+        "$/EpilogMsgTime": [
+          "string"
+        ],
+        "$/FairShareDampeningFactor": [
+          "string"
+        ],
+        "$/FederationParameters": [
+          "string"
+        ],
+        "$/FirstJobId": [
+          "string"
+        ],
+        "$/GetEnvTimeout": [
+          "string"
+        ],
+        "$/GpuFreqDef": [
+          "string"
+        ],
+        "$/GresTypes": [
+          "string"
+        ],
+        "$/GroupUpdateForce": [
+          "string"
+        ],
+        "$/GroupUpdateTime": [
+          "string"
+        ],
+        "$/HASH_VAL": [
+          "string"
+        ],
+        "$/HashPlugin": [
+          "string"
+        ],
+        "$/HealthCheckInterval": [
+          "string"
+        ],
+        "$/HealthCheckNodeState": [
+          "string"
+        ],
+        "$/HealthCheckProgram": [
+          "string"
+        ],
+        "$/IgnoreSystemd": [
+          "string"
+        ],
+        "$/IgnoreSystemdOnFailure": [
+          "string"
+        ],
+        "$/InactiveLimit": [
+          "string"
+        ],
+        "$/InteractiveStepOptions": [
+          "string"
+        ],
+        "$/JobAcctGatherFrequency": [
+          "string"
+        ],
+        "$/JobAcctGatherParams": [
+          "string"
+        ],
+        "$/JobAcctGatherType": [
+          "string"
+        ],
+        "$/JobCompHost": [
+          "string"
+        ],
+        "$/JobCompLoc": [
+          "string"
+        ],
+        "$/JobCompParams": [
+          "string"
+        ],
+        "$/JobCompPort": [
+          "string"
+        ],
+        "$/JobCompType": [
+          "string"
+        ],
+        "$/JobCompUser": [
+          "string"
+        ],
+        "$/JobContainerType": [
+          "string"
+        ],
+        "$/JobDefaults": [
+          "string"
+        ],
+        "$/JobFileAppend": [
+          "string"
+        ],
+        "$/JobRequeue": [
+          "string"
+        ],
+        "$/JobSubmitPlugins": [
+          "string"
+        ],
+        "$/KillOnBadExit": [
+          "string"
+        ],
+        "$/KillWait": [
+          "string"
+        ],
+        "$/LaunchParameters": [
+          "string"
+        ],
+        "$/Licenses": [
+          "string"
+        ],
+        "$/LogTimeFormat": [
+          "string"
+        ],
+        "$/MCSParameters": [
+          "string"
+        ],
+        "$/MCSPlugin": [
+          "string"
+        ],
+        "$/MailDomain": [
+          "string"
+        ],
+        "$/MailProg": [
+          "string"
+        ],
+        "$/MaxArraySize": [
+          "string"
+        ],
+        "$/MaxBatchRequeue": [
+          "string"
+        ],
+        "$/MaxDBDMsgs": [
+          "string"
+        ],
+        "$/MaxJobCount": [
+          "string"
+        ],
+        "$/MaxJobId": [
+          "string"
+        ],
+        "$/MaxMemPerNode": [
+          "string"
+        ],
+        "$/MaxNodeCount": [
+          "string"
+        ],
+        "$/MaxRAMPercent": [
+          "string"
+        ],
+        "$/MaxStepCount": [
+          "string"
+        ],
+        "$/MaxSwapPercent": [
+          "string"
+        ],
+        "$/MaxTasksPerNode": [
+          "string"
+        ],
+        "$/MemorySwappiness": [
+          "string"
+        ],
+        "$/MessageTimeout": [
+          "string"
+        ],
+        "$/MinJobAge": [
+          "string"
+        ],
+        "$/MinRAMSpace": [
+          "string"
+        ],
+        "$/MpiDefault": [
+          "string"
+        ],
+        "$/MpiParams": [
+          "string"
+        ],
+        "$/NEXT_JOB_ID": [
+          "string"
+        ],
+        "$/NodeFeaturesPlugins": [
+          "string"
+        ],
+        "$/OverTimeLimit": [
+          "string"
+        ],
+        "$/PMIxCliTmpDirBase": [
+          "string"
+        ],
+        "$/PMIxCollFence": [
+          "string"
+        ],
+        "$/PMIxDebug": [
+          "string"
+        ],
+        "$/PMIxDirectConn": [
+          "string"
+        ],
+        "$/PMIxDirectConnEarly": [
+          "string"
+        ],
+        "$/PMIxDirectConnUCX": [
+          "string"
+        ],
+        "$/PMIxDirectSameArch": [
+          "string"
+        ],
+        "$/PMIxEnv": [
+          "string"
+        ],
+        "$/PMIxFenceBarrier": [
+          "string"
+        ],
+        "$/PMIxNetDevicesUCX": [
+          "string"
+        ],
+        "$/PMIxTimeout": [
+          "string"
+        ],
+        "$/PMIxTlsUCX": [
+          "string"
+        ],
+        "$/PlugStackConfig": [
+          "string"
+        ],
+        "$/PluginDir": [
+          "string"
+        ],
+        "$/PrEpParameters": [
+          "string"
+        ],
+        "$/PrEpPlugins": [
+          "string"
+        ],
+        "$/PreemptExemptTime": [
+          "string"
+        ],
+        "$/PreemptMode": [
+          "string"
+        ],
+        "$/PreemptParameters": [
+          "string"
+        ],
+        "$/PreemptType": [
+          "string"
+        ],
+        "$/PriorityCalcPeriod": [
+          "string"
+        ],
+        "$/PriorityDecayHalfLife": [
+          "string"
+        ],
+        "$/PriorityFavorSmall": [
+          "string"
+        ],
+        "$/PriorityFlags": [
+          "string"
+        ],
+        "$/PriorityMaxAge": [
+          "string"
+        ],
+        "$/PriorityParameters": [
+          "string"
+        ],
+        "$/PrioritySiteFactorParameters": [
+          "string"
+        ],
+        "$/PrioritySiteFactorPlugin": [
+          "string"
+        ],
+        "$/PriorityType": [
+          "string"
+        ],
+        "$/PriorityUsageResetPeriod": [
+          "string"
+        ],
+        "$/PriorityWeightAge": [
+          "string"
+        ],
+        "$/PriorityWeightAssoc": [
+          "string"
+        ],
+        "$/PriorityWeightFairShare": [
+          "string"
+        ],
+        "$/PriorityWeightJobSize": [
+          "string"
+        ],
+        "$/PriorityWeightPartition": [
+          "string"
+        ],
+        "$/PriorityWeightQOS": [
+          "string"
+        ],
+        "$/PriorityWeightTRES": [
+          "string"
+        ],
+        "$/PrivateData": [
+          "string"
+        ],
+        "$/ProctrackType": [
+          "string"
+        ],
+        "$/PrologEpilogTimeout": [
+          "string"
+        ],
+        "$/PrologFlags": [
+          "string"
+        ],
+        "$/PropagatePrioProcess": [
+          "string"
+        ],
+        "$/PropagateResourceLimits": [
+          "string"
+        ],
+        "$/PropagateResourceLimitsExcept": [
+          "string"
+        ],
+        "$/RebootProgram": [
+          "string"
+        ],
+        "$/ReconfigFlags": [
+          "string"
+        ],
+        "$/RequeueExit": [
+          "string"
+        ],
+        "$/RequeueExitHold": [
+          "string"
+        ],
+        "$/ResumeFailProgram": [
+          "string"
+        ],
+        "$/ResumeProgram": [
+          "string"
+        ],
+        "$/ResumeRate": [
+          "string"
+        ],
+        "$/ResumeTimeout": [
+          "string"
+        ],
+        "$/ResvEpilog": [
+          "string"
+        ],
+        "$/ResvOverRun": [
+          "string"
+        ],
+        "$/ResvProlog": [
+          "string"
+        ],
+        "$/ReturnToService": [
+          "string"
+        ],
+        "$/SLURM_CONF": [
+          "string"
+        ],
+        "$/SLURM_VERSION": [
+          "string"
+        ],
+        "$/SchedulerParameters": [
+          "string"
+        ],
+        "$/SchedulerTimeSlice": [
+          "string"
+        ],
+        "$/SchedulerType": [
+          "string"
+        ],
+        "$/ScronParameters": [
+          "string"
+        ],
+        "$/SelectType": [
+          "string"
+        ],
+        "$/SelectTypeParameters": [
+          "string"
+        ],
+        "$/SlurmSchedLogFile": [
+          "string"
+        ],
+        "$/SlurmSchedLogLevel": [
+          "string"
+        ],
+        "$/SlurmUser": [
+          "string"
+        ],
+        "$/SlurmctldAddr": [
+          "string"
+        ],
+        "$/SlurmctldDebug": [
+          "string"
+        ],
+        "$/SlurmctldLogFile": [
+          "string"
+        ],
+        "$/SlurmctldParameters": [
+          "string"
+        ],
+        "$/SlurmctldPidFile": [
+          "string"
+        ],
+        "$/SlurmctldPort": [
+          "string"
+        ],
+        "$/SlurmctldPrimaryOffProg": [
+          "string"
+        ],
+        "$/SlurmctldPrimaryOnProg": [
+          "string"
+        ],
+        "$/SlurmctldSyslogDebug": [
+          "string"
+        ],
+        "$/SlurmctldTimeout": [
+          "string"
+        ],
+        "$/SlurmdDebug": [
+          "string"
+        ],
+        "$/SlurmdLogFile": [
+          "string"
+        ],
+        "$/SlurmdParameters": [
+          "string"
+        ],
+        "$/SlurmdPidFile": [
+          "string"
+        ],
+        "$/SlurmdPort": [
+          "string"
+        ],
+        "$/SlurmdSpoolDir": [
+          "string"
+        ],
+        "$/SlurmdSyslogDebug": [
+          "string"
+        ],
+        "$/SlurmdTimeout": [
+          "string"
+        ],
+        "$/SlurmdUser": [
+          "string"
+        ],
+        "$/SrunEpilog": [
+          "string"
+        ],
+        "$/SrunPortRange": [
+          "string"
+        ],
+        "$/SrunProlog": [
+          "string"
+        ],
+        "$/StateSaveLocation": [
+          "string"
+        ],
+        "$/SuspendExcNodes": [
+          "string"
+        ],
+        "$/SuspendExcParts": [
+          "string"
+        ],
+        "$/SuspendExcStates": [
+          "string"
+        ],
+        "$/SuspendProgram": [
+          "string"
+        ],
+        "$/SuspendRate": [
+          "string"
+        ],
+        "$/SuspendTime": [
+          "string"
+        ],
+        "$/SuspendTimeout": [
+          "string"
+        ],
+        "$/SwitchParameters": [
+          "string"
+        ],
+        "$/SwitchType": [
+          "string"
+        ],
+        "$/SystemdTimeout": [
+          "string"
+        ],
+        "$/TCPTimeout": [
+          "string"
+        ],
+        "$/TLSParameters": [
+          "string"
+        ],
+        "$/TLSType": [
+          "string"
+        ],
+        "$/TaskEpilog": [
+          "string"
+        ],
+        "$/TaskPlugin": [
+          "string"
+        ],
+        "$/TaskPluginParam": [
+          "string"
+        ],
+        "$/TaskProlog": [
+          "string"
+        ],
+        "$/TmpFS": [
+          "string"
+        ],
+        "$/TopologyParam": [
+          "string"
+        ],
+        "$/TopologyPlugin": [
+          "string"
+        ],
+        "$/TrackWCKey": [
+          "string"
+        ],
+        "$/TreeWidth": [
+          "string"
+        ],
+        "$/UnkillableStepProgram": [
+          "string"
+        ],
+        "$/UnkillableStepTimeout": [
+          "string"
+        ],
+        "$/UsePam": [
+          "string"
+        ],
+        "$/VSizeFactor": [
+          "string"
+        ],
+        "$/WaitTime": [
+          "string"
+        ],
+        "$/X11Parameters": [
+          "string"
+        ]
+      },
+      "status": "ok"
+    },
+    "scontrol show config --json": {
+      "status": "invalid_json"
+    },
+    "scontrol show job --json": {
+      "fields": {
+        "$": [
+          "object"
+        ],
+        "$/jobs": [
+          "array"
+        ],
+        "$/jobs/[]": [
+          "object"
+        ],
+        "$/jobs/[]/account": [
+          "string"
+        ],
+        "$/jobs/[]/accrue_time": [
+          "object"
+        ],
+        "$/jobs/[]/accrue_time/infinite": [
+          "boolean"
+        ],
+        "$/jobs/[]/accrue_time/number": [
+          "integer"
+        ],
+        "$/jobs/[]/accrue_time/set": [
+          "boolean"
+        ],
+        "$/jobs/[]/admin_comment": [
+          "string"
+        ],
+        "$/jobs/[]/allocating_node": [
+          "string"
+        ],
+        "$/jobs/[]/array_job_id": [
+          "object"
+        ],
+        "$/jobs/[]/array_job_id/infinite": [
+          "boolean"
+        ],
+        "$/jobs/[]/array_job_id/number": [
+          "integer"
+        ],
+        "$/jobs/[]/array_job_id/set": [
+          "boolean"
+        ],
+        "$/jobs/[]/array_max_tasks": [
+          "object"
+        ],
+        "$/jobs/[]/array_max_tasks/infinite": [
+          "boolean"
+        ],
+        "$/jobs/[]/array_max_tasks/number": [
+          "integer"
+        ],
+        "$/jobs/[]/array_max_tasks/set": [
+          "boolean"
+        ],
+        "$/jobs/[]/array_task_id": [
+          "object"
+        ],
+        "$/jobs/[]/array_task_id/infinite": [
+          "boolean"
+        ],
+        "$/jobs/[]/array_task_id/number": [
+          "integer"
+        ],
+        "$/jobs/[]/array_task_id/set": [
+          "boolean"
+        ],
+        "$/jobs/[]/array_task_string": [
+          "string"
+        ],
+        "$/jobs/[]/association_id": [
+          "integer"
+        ],
+        "$/jobs/[]/batch_features": [
+          "string"
+        ],
+        "$/jobs/[]/batch_flag": [
+          "boolean"
+        ],
+        "$/jobs/[]/batch_host": [
+          "string"
+        ],
+        "$/jobs/[]/billable_tres": [
+          "object"
+        ],
+        "$/jobs/[]/billable_tres/infinite": [
+          "boolean"
+        ],
+        "$/jobs/[]/billable_tres/number": [
+          "number"
+        ],
+        "$/jobs/[]/billable_tres/set": [
+          "boolean"
+        ],
+        "$/jobs/[]/burst_buffer": [
+          "string"
+        ],
+        "$/jobs/[]/burst_buffer_state": [
+          "string"
+        ],
+        "$/jobs/[]/cluster": [
+          "string"
+        ],
+        "$/jobs/[]/cluster_features": [
+          "string"
+        ],
+        "$/jobs/[]/command": [
+          "string"
+        ],
+        "$/jobs/[]/comment": [
+          "string"
+        ],
+        "$/jobs/[]/container": [
+          "string"
+        ],
+        "$/jobs/[]/container_id": [
+          "string"
+        ],
+        "$/jobs/[]/contiguous": [
+          "boolean"
+        ],
+        "$/jobs/[]/core_spec": [
+          "integer"
+        ],
+        "$/jobs/[]/cores_per_socket": [
+          "object"
+        ],
+        "$/jobs/[]/cores_per_socket/infinite": [
+          "boolean"
+        ],
+        "$/jobs/[]/cores_per_socket/number": [
+          "integer"
+        ],
+        "$/jobs/[]/cores_per_socket/set": [
+          "boolean"
+        ],
+        "$/jobs/[]/cpu_frequency_governor": [
+          "object"
+        ],
+        "$/jobs/[]/cpu_frequency_governor/infinite": [
+          "boolean"
+        ],
+        "$/jobs/[]/cpu_frequency_governor/number": [
+          "integer"
+        ],
+        "$/jobs/[]/cpu_frequency_governor/set": [
+          "boolean"
+        ],
+        "$/jobs/[]/cpu_frequency_maximum": [
+          "object"
+        ],
+        "$/jobs/[]/cpu_frequency_maximum/infinite": [
+          "boolean"
+        ],
+        "$/jobs/[]/cpu_frequency_maximum/number": [
+          "integer"
+        ],
+        "$/jobs/[]/cpu_frequency_maximum/set": [
+          "boolean"
+        ],
+        "$/jobs/[]/cpu_frequency_minimum": [
+          "object"
+        ],
+        "$/jobs/[]/cpu_frequency_minimum/infinite": [
+          "boolean"
+        ],
+        "$/jobs/[]/cpu_frequency_minimum/number": [
+          "integer"
+        ],
+        "$/jobs/[]/cpu_frequency_minimum/set": [
+          "boolean"
+        ],
+        "$/jobs/[]/cpus": [
+          "object"
+        ],
+        "$/jobs/[]/cpus/infinite": [
+          "boolean"
+        ],
+        "$/jobs/[]/cpus/number": [
+          "integer"
+        ],
+        "$/jobs/[]/cpus/set": [
+          "boolean"
+        ],
+        "$/jobs/[]/cpus_per_task": [
+          "object"
+        ],
+        "$/jobs/[]/cpus_per_task/infinite": [
+          "boolean"
+        ],
+        "$/jobs/[]/cpus_per_task/number": [
+          "integer"
+        ],
+        "$/jobs/[]/cpus_per_task/set": [
+          "boolean"
+        ],
+        "$/jobs/[]/cpus_per_tres": [
+          "string"
+        ],
+        "$/jobs/[]/cron": [
+          "string"
+        ],
+        "$/jobs/[]/current_working_directory": [
+          "string"
+        ],
+        "$/jobs/[]/deadline": [
+          "object"
+        ],
+        "$/jobs/[]/deadline/infinite": [
+          "boolean"
+        ],
+        "$/jobs/[]/deadline/number": [
+          "integer"
+        ],
+        "$/jobs/[]/deadline/set": [
+          "boolean"
+        ],
+        "$/jobs/[]/delay_boot": [
+          "object"
+        ],
+        "$/jobs/[]/delay_boot/infinite": [
+          "boolean"
+        ],
+        "$/jobs/[]/delay_boot/number": [
+          "integer"
+        ],
+        "$/jobs/[]/delay_boot/set": [
+          "boolean"
+        ],
+        "$/jobs/[]/dependency": [
+          "string"
+        ],
+        "$/jobs/[]/derived_exit_code": [
+          "object"
+        ],
+        "$/jobs/[]/derived_exit_code/return_code": [
+          "object"
+        ],
+        "$/jobs/[]/derived_exit_code/return_code/infinite": [
+          "boolean"
+        ],
+        "$/jobs/[]/derived_exit_code/return_code/number": [
+          "integer"
+        ],
+        "$/jobs/[]/derived_exit_code/return_code/set": [
+          "boolean"
+        ],
+        "$/jobs/[]/derived_exit_code/signal": [
+          "object"
+        ],
+        "$/jobs/[]/derived_exit_code/signal/id": [
+          "object"
+        ],
+        "$/jobs/[]/derived_exit_code/signal/id/infinite": [
+          "boolean"
+        ],
+        "$/jobs/[]/derived_exit_code/signal/id/number": [
+          "integer"
+        ],
+        "$/jobs/[]/derived_exit_code/signal/id/set": [
+          "boolean"
+        ],
+        "$/jobs/[]/derived_exit_code/signal/name": [
+          "string"
+        ],
+        "$/jobs/[]/derived_exit_code/status": [
+          "array"
+        ],
+        "$/jobs/[]/derived_exit_code/status/[]": [
+          "string"
+        ],
+        "$/jobs/[]/eligible_time": [
+          "object"
+        ],
+        "$/jobs/[]/eligible_time/infinite": [
+          "boolean"
+        ],
+        "$/jobs/[]/eligible_time/number": [
+          "integer"
+        ],
+        "$/jobs/[]/eligible_time/set": [
+          "boolean"
+        ],
+        "$/jobs/[]/end_time": [
+          "object"
+        ],
+        "$/jobs/[]/end_time/infinite": [
+          "boolean"
+        ],
+        "$/jobs/[]/end_time/number": [
+          "integer"
+        ],
+        "$/jobs/[]/end_time/set": [
+          "boolean"
+        ],
+        "$/jobs/[]/excluded_nodes": [
+          "string"
+        ],
+        "$/jobs/[]/exclusive": [
+          "array"
+        ],
+        "$/jobs/[]/exclusive/[]": [
+          "string"
+        ],
+        "$/jobs/[]/exit_code": [
+          "object"
+        ],
+        "$/jobs/[]/exit_code/return_code": [
+          "object"
+        ],
+        "$/jobs/[]/exit_code/return_code/infinite": [
+          "boolean"
+        ],
+        "$/jobs/[]/exit_code/return_code/number": [
+          "integer"
+        ],
+        "$/jobs/[]/exit_code/return_code/set": [
+          "boolean"
+        ],
+        "$/jobs/[]/exit_code/signal": [
+          "object"
+        ],
+        "$/jobs/[]/exit_code/signal/id": [
+          "object"
+        ],
+        "$/jobs/[]/exit_code/signal/id/infinite": [
+          "boolean"
+        ],
+        "$/jobs/[]/exit_code/signal/id/number": [
+          "integer"
+        ],
+        "$/jobs/[]/exit_code/signal/id/set": [
+          "boolean"
+        ],
+        "$/jobs/[]/exit_code/signal/name": [
+          "string"
+        ],
+        "$/jobs/[]/exit_code/status": [
+          "array"
+        ],
+        "$/jobs/[]/exit_code/status/[]": [
+          "string"
+        ],
+        "$/jobs/[]/extra": [
+          "string"
+        ],
+        "$/jobs/[]/failed_node": [
+          "string"
+        ],
+        "$/jobs/[]/features": [
+          "string"
+        ],
+        "$/jobs/[]/federation_origin": [
+          "string"
+        ],
+        "$/jobs/[]/federation_siblings_active": [
+          "string"
+        ],
+        "$/jobs/[]/federation_siblings_viable": [
+          "string"
+        ],
+        "$/jobs/[]/flags": [
+          "array"
+        ],
+        "$/jobs/[]/flags/[]": [
+          "string"
+        ],
+        "$/jobs/[]/gres_detail": [
+          "array"
+        ],
+        "$/jobs/[]/gres_detail/[]": [
+          "string"
+        ],
+        "$/jobs/[]/group_id": [
+          "integer"
+        ],
+        "$/jobs/[]/group_name": [
+          "string"
+        ],
+        "$/jobs/[]/het_job_id": [
+          "object"
+        ],
+        "$/jobs/[]/het_job_id/infinite": [
+          "boolean"
+        ],
+        "$/jobs/[]/het_job_id/number": [
+          "integer"
+        ],
+        "$/jobs/[]/het_job_id/set": [
+          "boolean"
+        ],
+        "$/jobs/[]/het_job_id_set": [
+          "string"
+        ],
+        "$/jobs/[]/het_job_offset": [
+          "object"
+        ],
+        "$/jobs/[]/het_job_offset/infinite": [
+          "boolean"
+        ],
+        "$/jobs/[]/het_job_offset/number": [
+          "integer"
+        ],
+        "$/jobs/[]/het_job_offset/set": [
+          "boolean"
+        ],
+        "$/jobs/[]/hold": [
+          "boolean"
+        ],
+        "$/jobs/[]/job_id": [
+          "integer"
+        ],
+        "$/jobs/[]/job_resources": [
+          "null",
+          "object"
+        ],
+        "$/jobs/[]/job_resources/cpus": [
+          "integer"
+        ],
+        "$/jobs/[]/job_resources/nodes": [
+          "object"
+        ],
+        "$/jobs/[]/job_resources/nodes/allocation": [
+          "array"
+        ],
+        "$/jobs/[]/job_resources/nodes/allocation/[]": [
+          "object"
+        ],
+        "$/jobs/[]/job_resources/nodes/allocation/[]/cpus": [
+          "object"
+        ],
+        "$/jobs/[]/job_resources/nodes/allocation/[]/cpus/count": [
+          "integer"
+        ],
+        "$/jobs/[]/job_resources/nodes/allocation/[]/cpus/used": [
+          "integer"
+        ],
+        "$/jobs/[]/job_resources/nodes/allocation/[]/index": [
+          "integer"
+        ],
+        "$/jobs/[]/job_resources/nodes/allocation/[]/memory": [
+          "object"
+        ],
+        "$/jobs/[]/job_resources/nodes/allocation/[]/memory/allocated": [
+          "integer"
+        ],
+        "$/jobs/[]/job_resources/nodes/allocation/[]/memory/used": [
+          "integer"
+        ],
+        "$/jobs/[]/job_resources/nodes/allocation/[]/name": [
+          "string"
+        ],
+        "$/jobs/[]/job_resources/nodes/allocation/[]/sockets": [
+          "array"
+        ],
+        "$/jobs/[]/job_resources/nodes/allocation/[]/sockets/[]": [
+          "object"
+        ],
+        "$/jobs/[]/job_resources/nodes/allocation/[]/sockets/[]/cores": [
+          "array"
+        ],
+        "$/jobs/[]/job_resources/nodes/allocation/[]/sockets/[]/cores/[]": [
+          "object"
+        ],
+        "$/jobs/[]/job_resources/nodes/allocation/[]/sockets/[]/cores/[]/index": [
+          "integer"
+        ],
+        "$/jobs/[]/job_resources/nodes/allocation/[]/sockets/[]/cores/[]/status": [
+          "array"
+        ],
+        "$/jobs/[]/job_resources/nodes/allocation/[]/sockets/[]/cores/[]/status/[]": [
+          "string"
+        ],
+        "$/jobs/[]/job_resources/nodes/allocation/[]/sockets/[]/index": [
+          "integer"
+        ],
+        "$/jobs/[]/job_resources/nodes/count": [
+          "integer"
+        ],
+        "$/jobs/[]/job_resources/nodes/list": [
+          "string"
+        ],
+        "$/jobs/[]/job_resources/nodes/select_type": [
+          "array"
+        ],
+        "$/jobs/[]/job_resources/nodes/select_type/[]": [
+          "string"
+        ],
+        "$/jobs/[]/job_resources/nodes/whole": [
+          "boolean"
+        ],
+        "$/jobs/[]/job_resources/select_type": [
+          "array"
+        ],
+        "$/jobs/[]/job_resources/select_type/[]": [
+          "string"
+        ],
+        "$/jobs/[]/job_resources/threads_per_core": [
+          "object"
+        ],
+        "$/jobs/[]/job_resources/threads_per_core/infinite": [
+          "boolean"
+        ],
+        "$/jobs/[]/job_resources/threads_per_core/number": [
+          "integer"
+        ],
+        "$/jobs/[]/job_resources/threads_per_core/set": [
+          "boolean"
+        ],
+        "$/jobs/[]/job_size_str": [
+          "array"
+        ],
+        "$/jobs/[]/job_state": [
+          "array"
+        ],
+        "$/jobs/[]/job_state/[]": [
+          "string"
+        ],
+        "$/jobs/[]/last_sched_evaluation": [
+          "object"
+        ],
+        "$/jobs/[]/last_sched_evaluation/infinite": [
+          "boolean"
+        ],
+        "$/jobs/[]/last_sched_evaluation/number": [
+          "integer"
+        ],
+        "$/jobs/[]/last_sched_evaluation/set": [
+          "boolean"
+        ],
+        "$/jobs/[]/licenses": [
+          "string"
+        ],
+        "$/jobs/[]/mail_type": [
+          "array"
+        ],
+        "$/jobs/[]/mail_type/[]": [
+          "string"
+        ],
+        "$/jobs/[]/mail_user": [
+          "string"
+        ],
+        "$/jobs/[]/max_cpus": [
+          "object"
+        ],
+        "$/jobs/[]/max_cpus/infinite": [
+          "boolean"
+        ],
+        "$/jobs/[]/max_cpus/number": [
+          "integer"
+        ],
+        "$/jobs/[]/max_cpus/set": [
+          "boolean"
+        ],
+        "$/jobs/[]/max_nodes": [
+          "object"
+        ],
+        "$/jobs/[]/max_nodes/infinite": [
+          "boolean"
+        ],
+        "$/jobs/[]/max_nodes/number": [
+          "integer"
+        ],
+        "$/jobs/[]/max_nodes/set": [
+          "boolean"
+        ],
+        "$/jobs/[]/maximum_switch_wait_time": [
+          "integer"
+        ],
+        "$/jobs/[]/mcs_label": [
+          "string"
+        ],
+        "$/jobs/[]/memory_per_cpu": [
+          "object"
+        ],
+        "$/jobs/[]/memory_per_cpu/infinite": [
+          "boolean"
+        ],
+        "$/jobs/[]/memory_per_cpu/number": [
+          "integer"
+        ],
+        "$/jobs/[]/memory_per_cpu/set": [
+          "boolean"
+        ],
+        "$/jobs/[]/memory_per_node": [
+          "object"
+        ],
+        "$/jobs/[]/memory_per_node/infinite": [
+          "boolean"
+        ],
+        "$/jobs/[]/memory_per_node/number": [
+          "integer"
+        ],
+        "$/jobs/[]/memory_per_node/set": [
+          "boolean"
+        ],
+        "$/jobs/[]/memory_per_tres": [
+          "string"
+        ],
+        "$/jobs/[]/minimum_cpus_per_node": [
+          "object"
+        ],
+        "$/jobs/[]/minimum_cpus_per_node/infinite": [
+          "boolean"
+        ],
+        "$/jobs/[]/minimum_cpus_per_node/number": [
+          "integer"
+        ],
+        "$/jobs/[]/minimum_cpus_per_node/set": [
+          "boolean"
+        ],
+        "$/jobs/[]/minimum_switches": [
+          "integer"
+        ],
+        "$/jobs/[]/minimum_tmp_disk_per_node": [
+          "object"
+        ],
+        "$/jobs/[]/minimum_tmp_disk_per_node/infinite": [
+          "boolean"
+        ],
+        "$/jobs/[]/minimum_tmp_disk_per_node/number": [
+          "integer"
+        ],
+        "$/jobs/[]/minimum_tmp_disk_per_node/set": [
+          "boolean"
+        ],
+        "$/jobs/[]/name": [
+          "string"
+        ],
+        "$/jobs/[]/network": [
+          "string"
+        ],
+        "$/jobs/[]/nice": [
+          "integer"
+        ],
+        "$/jobs/[]/node_count": [
+          "object"
+        ],
+        "$/jobs/[]/node_count/infinite": [
+          "boolean"
+        ],
+        "$/jobs/[]/node_count/number": [
+          "integer"
+        ],
+        "$/jobs/[]/node_count/set": [
+          "boolean"
+        ],
+        "$/jobs/[]/nodes": [
+          "string"
+        ],
+        "$/jobs/[]/oversubscribe": [
+          "boolean"
+        ],
+        "$/jobs/[]/partition": [
+          "string"
+        ],
+        "$/jobs/[]/power": [
+          "object"
+        ],
+        "$/jobs/[]/power/flags": [
+          "array"
+        ],
+        "$/jobs/[]/pre_sus_time": [
+          "object"
+        ],
+        "$/jobs/[]/pre_sus_time/infinite": [
+          "boolean"
+        ],
+        "$/jobs/[]/pre_sus_time/number": [
+          "integer"
+        ],
+        "$/jobs/[]/pre_sus_time/set": [
+          "boolean"
+        ],
+        "$/jobs/[]/preempt_time": [
+          "object"
+        ],
+        "$/jobs/[]/preempt_time/infinite": [
+          "boolean"
+        ],
+        "$/jobs/[]/preempt_time/number": [
+          "integer"
+        ],
+        "$/jobs/[]/preempt_time/set": [
+          "boolean"
+        ],
+        "$/jobs/[]/preemptable_time": [
+          "object"
+        ],
+        "$/jobs/[]/preemptable_time/infinite": [
+          "boolean"
+        ],
+        "$/jobs/[]/preemptable_time/number": [
+          "integer"
+        ],
+        "$/jobs/[]/preemptable_time/set": [
+          "boolean"
+        ],
+        "$/jobs/[]/prefer": [
+          "string"
+        ],
+        "$/jobs/[]/priority": [
+          "object"
+        ],
+        "$/jobs/[]/priority/infinite": [
+          "boolean"
+        ],
+        "$/jobs/[]/priority/number": [
+          "integer"
+        ],
+        "$/jobs/[]/priority/set": [
+          "boolean"
+        ],
+        "$/jobs/[]/profile": [
+          "array"
+        ],
+        "$/jobs/[]/profile/[]": [
+          "string"
+        ],
+        "$/jobs/[]/qos": [
+          "string"
+        ],
+        "$/jobs/[]/reboot": [
+          "boolean"
+        ],
+        "$/jobs/[]/requeue": [
+          "boolean"
+        ],
+        "$/jobs/[]/required_nodes": [
+          "string"
+        ],
+        "$/jobs/[]/resize_time": [
+          "object"
+        ],
+        "$/jobs/[]/resize_time/infinite": [
+          "boolean"
+        ],
+        "$/jobs/[]/resize_time/number": [
+          "integer"
+        ],
+        "$/jobs/[]/resize_time/set": [
+          "boolean"
+        ],
+        "$/jobs/[]/restart_cnt": [
+          "integer"
+        ],
+        "$/jobs/[]/resv_name": [
+          "string"
+        ],
+        "$/jobs/[]/scheduled_nodes": [
+          "string"
+        ],
+        "$/jobs/[]/selinux_context": [
+          "string"
+        ],
+        "$/jobs/[]/shared": [
+          "array"
+        ],
+        "$/jobs/[]/shared/[]": [
+          "string"
+        ],
+        "$/jobs/[]/show_flags": [
+          "array"
+        ],
+        "$/jobs/[]/show_flags/[]": [
+          "string"
+        ],
+        "$/jobs/[]/sockets_per_board": [
+          "integer"
+        ],
+        "$/jobs/[]/sockets_per_node": [
+          "object"
+        ],
+        "$/jobs/[]/sockets_per_node/infinite": [
+          "boolean"
+        ],
+        "$/jobs/[]/sockets_per_node/number": [
+          "integer"
+        ],
+        "$/jobs/[]/sockets_per_node/set": [
+          "boolean"
+        ],
+        "$/jobs/[]/standard_error": [
+          "string"
+        ],
+        "$/jobs/[]/standard_input": [
+          "string"
+        ],
+        "$/jobs/[]/standard_output": [
+          "string"
+        ],
+        "$/jobs/[]/start_time": [
+          "object"
+        ],
+        "$/jobs/[]/start_time/infinite": [
+          "boolean"
+        ],
+        "$/jobs/[]/start_time/number": [
+          "integer"
+        ],
+        "$/jobs/[]/start_time/set": [
+          "boolean"
+        ],
+        "$/jobs/[]/state_description": [
+          "string"
+        ],
+        "$/jobs/[]/state_reason": [
+          "string"
+        ],
+        "$/jobs/[]/submit_time": [
+          "object"
+        ],
+        "$/jobs/[]/submit_time/infinite": [
+          "boolean"
+        ],
+        "$/jobs/[]/submit_time/number": [
+          "integer"
+        ],
+        "$/jobs/[]/submit_time/set": [
+          "boolean"
+        ],
+        "$/jobs/[]/suspend_time": [
+          "object"
+        ],
+        "$/jobs/[]/suspend_time/infinite": [
+          "boolean"
+        ],
+        "$/jobs/[]/suspend_time/number": [
+          "integer"
+        ],
+        "$/jobs/[]/suspend_time/set": [
+          "boolean"
+        ],
+        "$/jobs/[]/system_comment": [
+          "string"
+        ],
+        "$/jobs/[]/tasks": [
+          "object"
+        ],
+        "$/jobs/[]/tasks/infinite": [
+          "boolean"
+        ],
+        "$/jobs/[]/tasks/number": [
+          "integer"
+        ],
+        "$/jobs/[]/tasks/set": [
+          "boolean"
+        ],
+        "$/jobs/[]/tasks_per_board": [
+          "object"
+        ],
+        "$/jobs/[]/tasks_per_board/infinite": [
+          "boolean"
+        ],
+        "$/jobs/[]/tasks_per_board/number": [
+          "integer"
+        ],
+        "$/jobs/[]/tasks_per_board/set": [
+          "boolean"
+        ],
+        "$/jobs/[]/tasks_per_core": [
+          "object"
+        ],
+        "$/jobs/[]/tasks_per_core/infinite": [
+          "boolean"
+        ],
+        "$/jobs/[]/tasks_per_core/number": [
+          "integer"
+        ],
+        "$/jobs/[]/tasks_per_core/set": [
+          "boolean"
+        ],
+        "$/jobs/[]/tasks_per_node": [
+          "object"
+        ],
+        "$/jobs/[]/tasks_per_node/infinite": [
+          "boolean"
+        ],
+        "$/jobs/[]/tasks_per_node/number": [
+          "integer"
+        ],
+        "$/jobs/[]/tasks_per_node/set": [
+          "boolean"
+        ],
+        "$/jobs/[]/tasks_per_socket": [
+          "object"
+        ],
+        "$/jobs/[]/tasks_per_socket/infinite": [
+          "boolean"
+        ],
+        "$/jobs/[]/tasks_per_socket/number": [
+          "integer"
+        ],
+        "$/jobs/[]/tasks_per_socket/set": [
+          "boolean"
+        ],
+        "$/jobs/[]/tasks_per_tres": [
+          "object"
+        ],
+        "$/jobs/[]/tasks_per_tres/infinite": [
+          "boolean"
+        ],
+        "$/jobs/[]/tasks_per_tres/number": [
+          "integer"
+        ],
+        "$/jobs/[]/tasks_per_tres/set": [
+          "boolean"
+        ],
+        "$/jobs/[]/thread_spec": [
+          "integer"
+        ],
+        "$/jobs/[]/threads_per_core": [
+          "object"
+        ],
+        "$/jobs/[]/threads_per_core/infinite": [
+          "boolean"
+        ],
+        "$/jobs/[]/threads_per_core/number": [
+          "integer"
+        ],
+        "$/jobs/[]/threads_per_core/set": [
+          "boolean"
+        ],
+        "$/jobs/[]/time_limit": [
+          "object"
+        ],
+        "$/jobs/[]/time_limit/infinite": [
+          "boolean"
+        ],
+        "$/jobs/[]/time_limit/number": [
+          "integer"
+        ],
+        "$/jobs/[]/time_limit/set": [
+          "boolean"
+        ],
+        "$/jobs/[]/time_minimum": [
+          "object"
+        ],
+        "$/jobs/[]/time_minimum/infinite": [
+          "boolean"
+        ],
+        "$/jobs/[]/time_minimum/number": [
+          "integer"
+        ],
+        "$/jobs/[]/time_minimum/set": [
+          "boolean"
+        ],
+        "$/jobs/[]/tres_alloc_str": [
+          "string"
+        ],
+        "$/jobs/[]/tres_bind": [
+          "string"
+        ],
+        "$/jobs/[]/tres_freq": [
+          "string"
+        ],
+        "$/jobs/[]/tres_per_job": [
+          "string"
+        ],
+        "$/jobs/[]/tres_per_node": [
+          "string"
+        ],
+        "$/jobs/[]/tres_per_socket": [
+          "string"
+        ],
+        "$/jobs/[]/tres_per_task": [
+          "string"
+        ],
+        "$/jobs/[]/tres_req_str": [
+          "string"
+        ],
+        "$/jobs/[]/user_id": [
+          "integer"
+        ],
+        "$/jobs/[]/user_name": [
+          "string"
+        ],
+        "$/jobs/[]/wckey": [
+          "string"
+        ],
+        "$/last_backfill": [
+          "object"
+        ],
+        "$/last_backfill/infinite": [
+          "boolean"
+        ],
+        "$/last_backfill/number": [
+          "integer"
+        ],
+        "$/last_backfill/set": [
+          "boolean"
+        ],
+        "$/last_update": [
+          "object"
+        ],
+        "$/last_update/infinite": [
+          "boolean"
+        ],
+        "$/last_update/number": [
+          "integer"
+        ],
+        "$/last_update/set": [
+          "boolean"
+        ]
+      },
+      "parser": "data_parser/v0.0.41",
+      "status": "ok"
+    },
+    "scontrol show nodes --json": {
+      "fields": {
+        "$": [
+          "object"
+        ],
+        "$/last_update": [
+          "object"
+        ],
+        "$/last_update/infinite": [
+          "boolean"
+        ],
+        "$/last_update/number": [
+          "integer"
+        ],
+        "$/last_update/set": [
+          "boolean"
+        ],
+        "$/nodes": [
+          "array"
+        ],
+        "$/nodes/[]": [
+          "object"
+        ],
+        "$/nodes/[]/active_features": [
+          "array"
+        ],
+        "$/nodes/[]/active_features/[]": [
+          "string"
+        ],
+        "$/nodes/[]/address": [
+          "string"
+        ],
+        "$/nodes/[]/alloc_cpus": [
+          "integer"
+        ],
+        "$/nodes/[]/alloc_idle_cpus": [
+          "integer"
+        ],
+        "$/nodes/[]/alloc_memory": [
+          "integer"
+        ],
+        "$/nodes/[]/architecture": [
+          "string"
+        ],
+        "$/nodes/[]/boards": [
+          "integer"
+        ],
+        "$/nodes/[]/boot_time": [
+          "object"
+        ],
+        "$/nodes/[]/boot_time/infinite": [
+          "boolean"
+        ],
+        "$/nodes/[]/boot_time/number": [
+          "integer"
+        ],
+        "$/nodes/[]/boot_time/set": [
+          "boolean"
+        ],
+        "$/nodes/[]/burstbuffer_network_address": [
+          "string"
+        ],
+        "$/nodes/[]/cluster_name": [
+          "string"
+        ],
+        "$/nodes/[]/comment": [
+          "string"
+        ],
+        "$/nodes/[]/cores": [
+          "integer"
+        ],
+        "$/nodes/[]/cpu_binding": [
+          "integer"
+        ],
+        "$/nodes/[]/cpu_load": [
+          "integer"
+        ],
+        "$/nodes/[]/cpus": [
+          "integer"
+        ],
+        "$/nodes/[]/effective_cpus": [
+          "integer"
+        ],
+        "$/nodes/[]/energy": [
+          "object"
+        ],
+        "$/nodes/[]/energy/average_watts": [
+          "integer"
+        ],
+        "$/nodes/[]/energy/base_consumed_energy": [
+          "integer"
+        ],
+        "$/nodes/[]/energy/consumed_energy": [
+          "integer"
+        ],
+        "$/nodes/[]/energy/current_watts": [
+          "object"
+        ],
+        "$/nodes/[]/energy/current_watts/infinite": [
+          "boolean"
+        ],
+        "$/nodes/[]/energy/current_watts/number": [
+          "integer"
+        ],
+        "$/nodes/[]/energy/current_watts/set": [
+          "boolean"
+        ],
+        "$/nodes/[]/energy/last_collected": [
+          "integer"
+        ],
+        "$/nodes/[]/energy/previous_consumed_energy": [
+          "integer"
+        ],
+        "$/nodes/[]/external_sensors": [
+          "object"
+        ],
+        "$/nodes/[]/extra": [
+          "string"
+        ],
+        "$/nodes/[]/features": [
+          "array"
+        ],
+        "$/nodes/[]/features/[]": [
+          "string"
+        ],
+        "$/nodes/[]/free_mem": [
+          "object"
+        ],
+        "$/nodes/[]/free_mem/infinite": [
+          "boolean"
+        ],
+        "$/nodes/[]/free_mem/number": [
+          "integer"
+        ],
+        "$/nodes/[]/free_mem/set": [
+          "boolean"
+        ],
+        "$/nodes/[]/gpu_spec": [
+          "string"
+        ],
+        "$/nodes/[]/gres": [
+          "string"
+        ],
+        "$/nodes/[]/gres_drained": [
+          "string"
+        ],
+        "$/nodes/[]/gres_used": [
+          "string"
+        ],
+        "$/nodes/[]/hostname": [
+          "string"
+        ],
+        "$/nodes/[]/instance_id": [
+          "string"
+        ],
+        "$/nodes/[]/instance_type": [
+          "string"
+        ],
+        "$/nodes/[]/last_busy": [
+          "object"
+        ],
+        "$/nodes/[]/last_busy/infinite": [
+          "boolean"
+        ],
+        "$/nodes/[]/last_busy/number": [
+          "integer"
+        ],
+        "$/nodes/[]/last_busy/set": [
+          "boolean"
+        ],
+        "$/nodes/[]/mcs_label": [
+          "string"
+        ],
+        "$/nodes/[]/name": [
+          "string"
+        ],
+        "$/nodes/[]/next_state_after_reboot": [
+          "array"
+        ],
+        "$/nodes/[]/next_state_after_reboot/[]": [
+          "string"
+        ],
+        "$/nodes/[]/operating_system": [
+          "string"
+        ],
+        "$/nodes/[]/owner": [
+          "string"
+        ],
+        "$/nodes/[]/partitions": [
+          "array"
+        ],
+        "$/nodes/[]/partitions/[]": [
+          "string"
+        ],
+        "$/nodes/[]/port": [
+          "integer"
+        ],
+        "$/nodes/[]/power": [
+          "object"
+        ],
+        "$/nodes/[]/real_memory": [
+          "integer"
+        ],
+        "$/nodes/[]/reason": [
+          "string"
+        ],
+        "$/nodes/[]/reason_changed_at": [
+          "object"
+        ],
+        "$/nodes/[]/reason_changed_at/infinite": [
+          "boolean"
+        ],
+        "$/nodes/[]/reason_changed_at/number": [
+          "integer"
+        ],
+        "$/nodes/[]/reason_changed_at/set": [
+          "boolean"
+        ],
+        "$/nodes/[]/reason_set_by_user": [
+          "string"
+        ],
+        "$/nodes/[]/res_cores_per_gpu": [
+          "integer"
+        ],
+        "$/nodes/[]/reservation": [
+          "string"
+        ],
+        "$/nodes/[]/resume_after": [
+          "object"
+        ],
+        "$/nodes/[]/resume_after/infinite": [
+          "boolean"
+        ],
+        "$/nodes/[]/resume_after/number": [
+          "integer"
+        ],
+        "$/nodes/[]/resume_after/set": [
+          "boolean"
+        ],
+        "$/nodes/[]/slurmd_start_time": [
+          "object"
+        ],
+        "$/nodes/[]/slurmd_start_time/infinite": [
+          "boolean"
+        ],
+        "$/nodes/[]/slurmd_start_time/number": [
+          "integer"
+        ],
+        "$/nodes/[]/slurmd_start_time/set": [
+          "boolean"
+        ],
+        "$/nodes/[]/sockets": [
+          "integer"
+        ],
+        "$/nodes/[]/specialized_cores": [
+          "integer"
+        ],
+        "$/nodes/[]/specialized_cpus": [
+          "string"
+        ],
+        "$/nodes/[]/specialized_memory": [
+          "integer"
+        ],
+        "$/nodes/[]/state": [
+          "array"
+        ],
+        "$/nodes/[]/state/[]": [
+          "string"
+        ],
+        "$/nodes/[]/temporary_disk": [
+          "integer"
+        ],
+        "$/nodes/[]/threads": [
+          "integer"
+        ],
+        "$/nodes/[]/tres": [
+          "string"
+        ],
+        "$/nodes/[]/tres_used": [
+          "string"
+        ],
+        "$/nodes/[]/tres_weighted": [
+          "number"
+        ],
+        "$/nodes/[]/version": [
+          "string"
+        ],
+        "$/nodes/[]/weight": [
+          "integer"
+        ]
+      },
+      "parser": "data_parser/v0.0.41",
+      "status": "ok"
+    },
+    "scontrol show partitions --details": {
+      "fields": {
+        "$/AllocNodes": [
+          "string"
+        ],
+        "$/AllowAccounts": [
+          "string"
+        ],
+        "$/AllowGroups": [
+          "string"
+        ],
+        "$/AllowQos": [
+          "string"
+        ],
+        "$/DefMemPerNode": [
+          "string"
+        ],
+        "$/Default": [
+          "string"
+        ],
+        "$/DefaultTime": [
+          "string"
+        ],
+        "$/DisableRootJobs": [
+          "string"
+        ],
+        "$/ExclusiveTopo": [
+          "string"
+        ],
+        "$/ExclusiveUser": [
+          "string"
+        ],
+        "$/GraceTime": [
+          "string"
+        ],
+        "$/Hidden": [
+          "string"
+        ],
+        "$/JobDefaults": [
+          "string"
+        ],
+        "$/LLN": [
+          "string"
+        ],
+        "$/MaxCPUsPerNode": [
+          "string"
+        ],
+        "$/MaxCPUsPerSocket": [
+          "string"
+        ],
+        "$/MaxMemPerNode": [
+          "string"
+        ],
+        "$/MaxNodes": [
+          "string"
+        ],
+        "$/MaxTime": [
+          "string"
+        ],
+        "$/MinNodes": [
+          "string"
+        ],
+        "$/NodeSets": [
+          "string"
+        ],
+        "$/Nodes": [
+          "string"
+        ],
+        "$/OverSubscribe": [
+          "string"
+        ],
+        "$/OverTimeLimit": [
+          "string"
+        ],
+        "$/PartitionName": [
+          "string"
+        ],
+        "$/PreemptMode": [
+          "string"
+        ],
+        "$/PriorityJobFactor": [
+          "string"
+        ],
+        "$/PriorityTier": [
+          "string"
+        ],
+        "$/QoS": [
+          "string"
+        ],
+        "$/ReqResv": [
+          "string"
+        ],
+        "$/RootOnly": [
+          "string"
+        ],
+        "$/SelectTypeParameters": [
+          "string"
+        ],
+        "$/State": [
+          "string"
+        ],
+        "$/TRES": [
+          "string"
+        ],
+        "$/TRESBillingWeights": [
+          "string"
+        ],
+        "$/TotalCPUs": [
+          "string"
+        ],
+        "$/TotalNodes": [
+          "string"
+        ]
+      },
+      "status": "ok"
+    },
+    "scontrol show reservations --json": {
+      "fields": {
+        "$": [
+          "object"
+        ],
+        "$/last_update": [
+          "object"
+        ],
+        "$/last_update/infinite": [
+          "boolean"
+        ],
+        "$/last_update/number": [
+          "integer"
+        ],
+        "$/last_update/set": [
+          "boolean"
+        ],
+        "$/reservations": [
+          "array"
+        ],
+        "$/reservations/[]": [
+          "object"
+        ],
+        "$/reservations/[]/accounts": [
+          "string"
+        ],
+        "$/reservations/[]/burst_buffer": [
+          "string"
+        ],
+        "$/reservations/[]/core_count": [
+          "integer"
+        ],
+        "$/reservations/[]/core_specializations": [
+          "array"
+        ],
+        "$/reservations/[]/end_time": [
+          "object"
+        ],
+        "$/reservations/[]/end_time/infinite": [
+          "boolean"
+        ],
+        "$/reservations/[]/end_time/number": [
+          "integer"
+        ],
+        "$/reservations/[]/end_time/set": [
+          "boolean"
+        ],
+        "$/reservations/[]/features": [
+          "string"
+        ],
+        "$/reservations/[]/flags": [
+          "array"
+        ],
+        "$/reservations/[]/flags/[]": [
+          "string"
+        ],
+        "$/reservations/[]/groups": [
+          "string"
+        ],
+        "$/reservations/[]/licenses": [
+          "string"
+        ],
+        "$/reservations/[]/max_start_delay": [
+          "integer"
+        ],
+        "$/reservations/[]/name": [
+          "string"
+        ],
+        "$/reservations/[]/node_count": [
+          "integer"
+        ],
+        "$/reservations/[]/node_list": [
+          "string"
+        ],
+        "$/reservations/[]/partition": [
+          "string"
+        ],
+        "$/reservations/[]/purge_completed": [
+          "object"
+        ],
+        "$/reservations/[]/purge_completed/time": [
+          "object"
+        ],
+        "$/reservations/[]/purge_completed/time/infinite": [
+          "boolean"
+        ],
+        "$/reservations/[]/purge_completed/time/number": [
+          "integer"
+        ],
+        "$/reservations/[]/purge_completed/time/set": [
+          "boolean"
+        ],
+        "$/reservations/[]/start_time": [
+          "object"
+        ],
+        "$/reservations/[]/start_time/infinite": [
+          "boolean"
+        ],
+        "$/reservations/[]/start_time/number": [
+          "integer"
+        ],
+        "$/reservations/[]/start_time/set": [
+          "boolean"
+        ],
+        "$/reservations/[]/tres": [
+          "string"
+        ],
+        "$/reservations/[]/users": [
+          "string"
+        ],
+        "$/reservations/[]/watts": [
+          "object"
+        ]
+      },
+      "parser": "data_parser/v0.0.41",
+      "status": "ok"
+    },
+    "sinfo --json": {
+      "fields": {
+        "$": [
+          "object"
+        ],
+        "$/sinfo": [
+          "array"
+        ],
+        "$/sinfo/[]": [
+          "object"
+        ],
+        "$/sinfo/[]/cluster": [
+          "string"
+        ],
+        "$/sinfo/[]/comment": [
+          "string"
+        ],
+        "$/sinfo/[]/cores": [
+          "object"
+        ],
+        "$/sinfo/[]/cores/maximum": [
+          "integer"
+        ],
+        "$/sinfo/[]/cores/minimum": [
+          "integer"
+        ],
+        "$/sinfo/[]/cpus": [
+          "object"
+        ],
+        "$/sinfo/[]/cpus/allocated": [
+          "integer"
+        ],
+        "$/sinfo/[]/cpus/idle": [
+          "integer"
+        ],
+        "$/sinfo/[]/cpus/load": [
+          "object"
+        ],
+        "$/sinfo/[]/cpus/load/maximum": [
+          "integer"
+        ],
+        "$/sinfo/[]/cpus/load/minimum": [
+          "integer"
+        ],
+        "$/sinfo/[]/cpus/maximum": [
+          "integer"
+        ],
+        "$/sinfo/[]/cpus/minimum": [
+          "integer"
+        ],
+        "$/sinfo/[]/cpus/other": [
+          "integer"
+        ],
+        "$/sinfo/[]/cpus/per_node": [
+          "object"
+        ],
+        "$/sinfo/[]/cpus/per_node/max": [
+          "object"
+        ],
+        "$/sinfo/[]/cpus/per_node/max/infinite": [
+          "boolean"
+        ],
+        "$/sinfo/[]/cpus/per_node/max/number": [
+          "integer"
+        ],
+        "$/sinfo/[]/cpus/per_node/max/set": [
+          "boolean"
+        ],
+        "$/sinfo/[]/cpus/total": [
+          "integer"
+        ],
+        "$/sinfo/[]/disk": [
+          "object"
+        ],
+        "$/sinfo/[]/disk/maximum": [
+          "integer"
+        ],
+        "$/sinfo/[]/disk/minimum": [
+          "integer"
+        ],
+        "$/sinfo/[]/extra": [
+          "string"
+        ],
+        "$/sinfo/[]/features": [
+          "object"
+        ],
+        "$/sinfo/[]/features/active": [
+          "string"
+        ],
+        "$/sinfo/[]/features/total": [
+          "string"
+        ],
+        "$/sinfo/[]/gres": [
+          "object"
+        ],
+        "$/sinfo/[]/gres/total": [
+          "string"
+        ],
+        "$/sinfo/[]/gres/used": [
+          "string"
+        ],
+        "$/sinfo/[]/memory": [
+          "object"
+        ],
+        "$/sinfo/[]/memory/allocated": [
+          "integer"
+        ],
+        "$/sinfo/[]/memory/free": [
+          "object"
+        ],
+        "$/sinfo/[]/memory/free/maximum": [
+          "object"
+        ],
+        "$/sinfo/[]/memory/free/maximum/infinite": [
+          "boolean"
+        ],
+        "$/sinfo/[]/memory/free/maximum/number": [
+          "integer"
+        ],
+        "$/sinfo/[]/memory/free/maximum/set": [
+          "boolean"
+        ],
+        "$/sinfo/[]/memory/free/minimum": [
+          "object"
+        ],
+        "$/sinfo/[]/memory/free/minimum/infinite": [
+          "boolean"
+        ],
+        "$/sinfo/[]/memory/free/minimum/number": [
+          "integer"
+        ],
+        "$/sinfo/[]/memory/free/minimum/set": [
+          "boolean"
+        ],
+        "$/sinfo/[]/memory/maximum": [
+          "integer"
+        ],
+        "$/sinfo/[]/memory/minimum": [
+          "integer"
+        ],
+        "$/sinfo/[]/node": [
+          "object"
+        ],
+        "$/sinfo/[]/node/state": [
+          "array"
+        ],
+        "$/sinfo/[]/node/state/[]": [
+          "string"
+        ],
+        "$/sinfo/[]/nodes": [
+          "object"
+        ],
+        "$/sinfo/[]/nodes/addresses": [
+          "array"
+        ],
+        "$/sinfo/[]/nodes/allocated": [
+          "integer"
+        ],
+        "$/sinfo/[]/nodes/hostnames": [
+          "array"
+        ],
+        "$/sinfo/[]/nodes/idle": [
+          "integer"
+        ],
+        "$/sinfo/[]/nodes/nodes": [
+          "array"
+        ],
+        "$/sinfo/[]/nodes/nodes/[]": [
+          "string"
+        ],
+        "$/sinfo/[]/nodes/other": [
+          "integer"
+        ],
+        "$/sinfo/[]/nodes/total": [
+          "integer"
+        ],
+        "$/sinfo/[]/partition": [
+          "object"
+        ],
+        "$/sinfo/[]/partition/accounts": [
+          "object"
+        ],
+        "$/sinfo/[]/partition/accounts/allowed": [
+          "string"
+        ],
+        "$/sinfo/[]/partition/accounts/deny": [
+          "string"
+        ],
+        "$/sinfo/[]/partition/alternate": [
+          "string"
+        ],
+        "$/sinfo/[]/partition/cluster": [
+          "string"
+        ],
+        "$/sinfo/[]/partition/cpus": [
+          "object"
+        ],
+        "$/sinfo/[]/partition/cpus/task_binding": [
+          "integer"
+        ],
+        "$/sinfo/[]/partition/cpus/total": [
+          "integer"
+        ],
+        "$/sinfo/[]/partition/defaults": [
+          "object"
+        ],
+        "$/sinfo/[]/partition/defaults/job": [
+          "string"
+        ],
+        "$/sinfo/[]/partition/defaults/memory_per_cpu": [
+          "integer"
+        ],
+        "$/sinfo/[]/partition/defaults/partition_memory_per_cpu": [
+          "object"
+        ],
+        "$/sinfo/[]/partition/defaults/partition_memory_per_cpu/infinite": [
+          "boolean"
+        ],
+        "$/sinfo/[]/partition/defaults/partition_memory_per_cpu/number": [
+          "integer"
+        ],
+        "$/sinfo/[]/partition/defaults/partition_memory_per_cpu/set": [
+          "boolean"
+        ],
+        "$/sinfo/[]/partition/defaults/partition_memory_per_node": [
+          "object"
+        ],
+        "$/sinfo/[]/partition/defaults/partition_memory_per_node/infinite": [
+          "boolean"
+        ],
+        "$/sinfo/[]/partition/defaults/partition_memory_per_node/number": [
+          "integer"
+        ],
+        "$/sinfo/[]/partition/defaults/partition_memory_per_node/set": [
+          "boolean"
+        ],
+        "$/sinfo/[]/partition/defaults/time": [
+          "object"
+        ],
+        "$/sinfo/[]/partition/defaults/time/infinite": [
+          "boolean"
+        ],
+        "$/sinfo/[]/partition/defaults/time/number": [
+          "integer"
+        ],
+        "$/sinfo/[]/partition/defaults/time/set": [
+          "boolean"
+        ],
+        "$/sinfo/[]/partition/grace_time": [
+          "integer"
+        ],
+        "$/sinfo/[]/partition/groups": [
+          "object"
+        ],
+        "$/sinfo/[]/partition/groups/allowed": [
+          "string"
+        ],
+        "$/sinfo/[]/partition/maximums": [
+          "object"
+        ],
+        "$/sinfo/[]/partition/maximums/cpus_per_node": [
+          "object"
+        ],
+        "$/sinfo/[]/partition/maximums/cpus_per_node/infinite": [
+          "boolean"
+        ],
+        "$/sinfo/[]/partition/maximums/cpus_per_node/number": [
+          "integer"
+        ],
+        "$/sinfo/[]/partition/maximums/cpus_per_node/set": [
+          "boolean"
+        ],
+        "$/sinfo/[]/partition/maximums/cpus_per_socket": [
+          "object"
+        ],
+        "$/sinfo/[]/partition/maximums/cpus_per_socket/infinite": [
+          "boolean"
+        ],
+        "$/sinfo/[]/partition/maximums/cpus_per_socket/number": [
+          "integer"
+        ],
+        "$/sinfo/[]/partition/maximums/cpus_per_socket/set": [
+          "boolean"
+        ],
+        "$/sinfo/[]/partition/maximums/memory_per_cpu": [
+          "integer"
+        ],
+        "$/sinfo/[]/partition/maximums/nodes": [
+          "object"
+        ],
+        "$/sinfo/[]/partition/maximums/nodes/infinite": [
+          "boolean"
+        ],
+        "$/sinfo/[]/partition/maximums/nodes/number": [
+          "integer"
+        ],
+        "$/sinfo/[]/partition/maximums/nodes/set": [
+          "boolean"
+        ],
+        "$/sinfo/[]/partition/maximums/over_time_limit": [
+          "object"
+        ],
+        "$/sinfo/[]/partition/maximums/over_time_limit/infinite": [
+          "boolean"
+        ],
+        "$/sinfo/[]/partition/maximums/over_time_limit/number": [
+          "integer"
+        ],
+        "$/sinfo/[]/partition/maximums/over_time_limit/set": [
+          "boolean"
+        ],
+        "$/sinfo/[]/partition/maximums/oversubscribe": [
+          "object"
+        ],
+        "$/sinfo/[]/partition/maximums/oversubscribe/flags": [
+          "array"
+        ],
+        "$/sinfo/[]/partition/maximums/oversubscribe/jobs": [
+          "integer"
+        ],
+        "$/sinfo/[]/partition/maximums/partition_memory_per_cpu": [
+          "object"
+        ],
+        "$/sinfo/[]/partition/maximums/partition_memory_per_cpu/infinite": [
+          "boolean"
+        ],
+        "$/sinfo/[]/partition/maximums/partition_memory_per_cpu/number": [
+          "integer"
+        ],
+        "$/sinfo/[]/partition/maximums/partition_memory_per_cpu/set": [
+          "boolean"
+        ],
+        "$/sinfo/[]/partition/maximums/partition_memory_per_node": [
+          "object"
+        ],
+        "$/sinfo/[]/partition/maximums/partition_memory_per_node/infinite": [
+          "boolean"
+        ],
+        "$/sinfo/[]/partition/maximums/partition_memory_per_node/number": [
+          "integer"
+        ],
+        "$/sinfo/[]/partition/maximums/partition_memory_per_node/set": [
+          "boolean"
+        ],
+        "$/sinfo/[]/partition/maximums/shares": [
+          "integer"
+        ],
+        "$/sinfo/[]/partition/maximums/time": [
+          "object"
+        ],
+        "$/sinfo/[]/partition/maximums/time/infinite": [
+          "boolean"
+        ],
+        "$/sinfo/[]/partition/maximums/time/number": [
+          "integer"
+        ],
+        "$/sinfo/[]/partition/maximums/time/set": [
+          "boolean"
+        ],
+        "$/sinfo/[]/partition/minimums": [
+          "object"
+        ],
+        "$/sinfo/[]/partition/minimums/nodes": [
+          "integer"
+        ],
+        "$/sinfo/[]/partition/name": [
+          "string"
+        ],
+        "$/sinfo/[]/partition/node_sets": [
+          "string"
+        ],
+        "$/sinfo/[]/partition/nodes": [
+          "object"
+        ],
+        "$/sinfo/[]/partition/nodes/allowed_allocation": [
+          "string"
+        ],
+        "$/sinfo/[]/partition/nodes/configured": [
+          "string"
+        ],
+        "$/sinfo/[]/partition/nodes/total": [
+          "integer"
+        ],
+        "$/sinfo/[]/partition/partition": [
+          "object"
+        ],
+        "$/sinfo/[]/partition/partition/state": [
+          "array"
+        ],
+        "$/sinfo/[]/partition/partition/state/[]": [
+          "string"
+        ],
+        "$/sinfo/[]/partition/priority": [
+          "object"
+        ],
+        "$/sinfo/[]/partition/priority/job_factor": [
+          "integer"
+        ],
+        "$/sinfo/[]/partition/priority/tier": [
+          "integer"
+        ],
+        "$/sinfo/[]/partition/qos": [
+          "object"
+        ],
+        "$/sinfo/[]/partition/qos/allowed": [
+          "string"
+        ],
+        "$/sinfo/[]/partition/qos/assigned": [
+          "string"
+        ],
+        "$/sinfo/[]/partition/qos/deny": [
+          "string"
+        ],
+        "$/sinfo/[]/partition/select_type": [
+          "array"
+        ],
+        "$/sinfo/[]/partition/suspend_time": [
+          "object"
+        ],
+        "$/sinfo/[]/partition/suspend_time/infinite": [
+          "boolean"
+        ],
+        "$/sinfo/[]/partition/suspend_time/number": [
+          "integer"
+        ],
+        "$/sinfo/[]/partition/suspend_time/set": [
+          "boolean"
+        ],
+        "$/sinfo/[]/partition/timeouts": [
+          "object"
+        ],
+        "$/sinfo/[]/partition/timeouts/resume": [
+          "object"
+        ],
+        "$/sinfo/[]/partition/timeouts/resume/infinite": [
+          "boolean"
+        ],
+        "$/sinfo/[]/partition/timeouts/resume/number": [
+          "integer"
+        ],
+        "$/sinfo/[]/partition/timeouts/resume/set": [
+          "boolean"
+        ],
+        "$/sinfo/[]/partition/timeouts/suspend": [
+          "object"
+        ],
+        "$/sinfo/[]/partition/timeouts/suspend/infinite": [
+          "boolean"
+        ],
+        "$/sinfo/[]/partition/timeouts/suspend/number": [
+          "integer"
+        ],
+        "$/sinfo/[]/partition/timeouts/suspend/set": [
+          "boolean"
+        ],
+        "$/sinfo/[]/partition/tres": [
+          "object"
+        ],
+        "$/sinfo/[]/partition/tres/billing_weights": [
+          "string"
+        ],
+        "$/sinfo/[]/partition/tres/configured": [
+          "string"
+        ],
+        "$/sinfo/[]/port": [
+          "integer"
+        ],
+        "$/sinfo/[]/reason": [
+          "object"
+        ],
+        "$/sinfo/[]/reason/description": [
+          "string"
+        ],
+        "$/sinfo/[]/reason/time": [
+          "integer"
+        ],
+        "$/sinfo/[]/reason/user": [
+          "string"
+        ],
+        "$/sinfo/[]/reservation": [
+          "string"
+        ],
+        "$/sinfo/[]/sockets": [
+          "object"
+        ],
+        "$/sinfo/[]/sockets/maximum": [
+          "integer"
+        ],
+        "$/sinfo/[]/sockets/minimum": [
+          "integer"
+        ],
+        "$/sinfo/[]/threads": [
+          "object"
+        ],
+        "$/sinfo/[]/threads/maximum": [
+          "integer"
+        ],
+        "$/sinfo/[]/threads/minimum": [
+          "integer"
+        ],
+        "$/sinfo/[]/weight": [
+          "object"
+        ],
+        "$/sinfo/[]/weight/maximum": [
+          "integer"
+        ],
+        "$/sinfo/[]/weight/minimum": [
+          "integer"
+        ]
+      },
+      "parser": "data_parser/v0.0.41",
+      "status": "ok"
+    },
+    "squeue --json": {
+      "fields": {
+        "$": [
+          "object"
+        ],
+        "$/jobs": [
+          "array"
+        ],
+        "$/jobs/[]": [
+          "object"
+        ],
+        "$/jobs/[]/account": [
+          "string"
+        ],
+        "$/jobs/[]/accrue_time": [
+          "object"
+        ],
+        "$/jobs/[]/accrue_time/infinite": [
+          "boolean"
+        ],
+        "$/jobs/[]/accrue_time/number": [
+          "integer"
+        ],
+        "$/jobs/[]/accrue_time/set": [
+          "boolean"
+        ],
+        "$/jobs/[]/admin_comment": [
+          "string"
+        ],
+        "$/jobs/[]/allocating_node": [
+          "string"
+        ],
+        "$/jobs/[]/array_job_id": [
+          "object"
+        ],
+        "$/jobs/[]/array_job_id/infinite": [
+          "boolean"
+        ],
+        "$/jobs/[]/array_job_id/number": [
+          "integer"
+        ],
+        "$/jobs/[]/array_job_id/set": [
+          "boolean"
+        ],
+        "$/jobs/[]/array_max_tasks": [
+          "object"
+        ],
+        "$/jobs/[]/array_max_tasks/infinite": [
+          "boolean"
+        ],
+        "$/jobs/[]/array_max_tasks/number": [
+          "integer"
+        ],
+        "$/jobs/[]/array_max_tasks/set": [
+          "boolean"
+        ],
+        "$/jobs/[]/array_task_id": [
+          "object"
+        ],
+        "$/jobs/[]/array_task_id/infinite": [
+          "boolean"
+        ],
+        "$/jobs/[]/array_task_id/number": [
+          "integer"
+        ],
+        "$/jobs/[]/array_task_id/set": [
+          "boolean"
+        ],
+        "$/jobs/[]/array_task_string": [
+          "string"
+        ],
+        "$/jobs/[]/association_id": [
+          "integer"
+        ],
+        "$/jobs/[]/batch_features": [
+          "string"
+        ],
+        "$/jobs/[]/batch_flag": [
+          "boolean"
+        ],
+        "$/jobs/[]/batch_host": [
+          "string"
+        ],
+        "$/jobs/[]/billable_tres": [
+          "object"
+        ],
+        "$/jobs/[]/billable_tres/infinite": [
+          "boolean"
+        ],
+        "$/jobs/[]/billable_tres/number": [
+          "number"
+        ],
+        "$/jobs/[]/billable_tres/set": [
+          "boolean"
+        ],
+        "$/jobs/[]/burst_buffer": [
+          "string"
+        ],
+        "$/jobs/[]/burst_buffer_state": [
+          "string"
+        ],
+        "$/jobs/[]/cluster": [
+          "string"
+        ],
+        "$/jobs/[]/cluster_features": [
+          "string"
+        ],
+        "$/jobs/[]/command": [
+          "string"
+        ],
+        "$/jobs/[]/comment": [
+          "string"
+        ],
+        "$/jobs/[]/container": [
+          "string"
+        ],
+        "$/jobs/[]/container_id": [
+          "string"
+        ],
+        "$/jobs/[]/contiguous": [
+          "boolean"
+        ],
+        "$/jobs/[]/core_spec": [
+          "integer"
+        ],
+        "$/jobs/[]/cores_per_socket": [
+          "object"
+        ],
+        "$/jobs/[]/cores_per_socket/infinite": [
+          "boolean"
+        ],
+        "$/jobs/[]/cores_per_socket/number": [
+          "integer"
+        ],
+        "$/jobs/[]/cores_per_socket/set": [
+          "boolean"
+        ],
+        "$/jobs/[]/cpu_frequency_governor": [
+          "object"
+        ],
+        "$/jobs/[]/cpu_frequency_governor/infinite": [
+          "boolean"
+        ],
+        "$/jobs/[]/cpu_frequency_governor/number": [
+          "integer"
+        ],
+        "$/jobs/[]/cpu_frequency_governor/set": [
+          "boolean"
+        ],
+        "$/jobs/[]/cpu_frequency_maximum": [
+          "object"
+        ],
+        "$/jobs/[]/cpu_frequency_maximum/infinite": [
+          "boolean"
+        ],
+        "$/jobs/[]/cpu_frequency_maximum/number": [
+          "integer"
+        ],
+        "$/jobs/[]/cpu_frequency_maximum/set": [
+          "boolean"
+        ],
+        "$/jobs/[]/cpu_frequency_minimum": [
+          "object"
+        ],
+        "$/jobs/[]/cpu_frequency_minimum/infinite": [
+          "boolean"
+        ],
+        "$/jobs/[]/cpu_frequency_minimum/number": [
+          "integer"
+        ],
+        "$/jobs/[]/cpu_frequency_minimum/set": [
+          "boolean"
+        ],
+        "$/jobs/[]/cpus": [
+          "object"
+        ],
+        "$/jobs/[]/cpus/infinite": [
+          "boolean"
+        ],
+        "$/jobs/[]/cpus/number": [
+          "integer"
+        ],
+        "$/jobs/[]/cpus/set": [
+          "boolean"
+        ],
+        "$/jobs/[]/cpus_per_task": [
+          "object"
+        ],
+        "$/jobs/[]/cpus_per_task/infinite": [
+          "boolean"
+        ],
+        "$/jobs/[]/cpus_per_task/number": [
+          "integer"
+        ],
+        "$/jobs/[]/cpus_per_task/set": [
+          "boolean"
+        ],
+        "$/jobs/[]/cpus_per_tres": [
+          "string"
+        ],
+        "$/jobs/[]/cron": [
+          "string"
+        ],
+        "$/jobs/[]/current_working_directory": [
+          "string"
+        ],
+        "$/jobs/[]/deadline": [
+          "object"
+        ],
+        "$/jobs/[]/deadline/infinite": [
+          "boolean"
+        ],
+        "$/jobs/[]/deadline/number": [
+          "integer"
+        ],
+        "$/jobs/[]/deadline/set": [
+          "boolean"
+        ],
+        "$/jobs/[]/delay_boot": [
+          "object"
+        ],
+        "$/jobs/[]/delay_boot/infinite": [
+          "boolean"
+        ],
+        "$/jobs/[]/delay_boot/number": [
+          "integer"
+        ],
+        "$/jobs/[]/delay_boot/set": [
+          "boolean"
+        ],
+        "$/jobs/[]/dependency": [
+          "string"
+        ],
+        "$/jobs/[]/derived_exit_code": [
+          "object"
+        ],
+        "$/jobs/[]/derived_exit_code/return_code": [
+          "object"
+        ],
+        "$/jobs/[]/derived_exit_code/return_code/infinite": [
+          "boolean"
+        ],
+        "$/jobs/[]/derived_exit_code/return_code/number": [
+          "integer"
+        ],
+        "$/jobs/[]/derived_exit_code/return_code/set": [
+          "boolean"
+        ],
+        "$/jobs/[]/derived_exit_code/signal": [
+          "object"
+        ],
+        "$/jobs/[]/derived_exit_code/signal/id": [
+          "object"
+        ],
+        "$/jobs/[]/derived_exit_code/signal/id/infinite": [
+          "boolean"
+        ],
+        "$/jobs/[]/derived_exit_code/signal/id/number": [
+          "integer"
+        ],
+        "$/jobs/[]/derived_exit_code/signal/id/set": [
+          "boolean"
+        ],
+        "$/jobs/[]/derived_exit_code/signal/name": [
+          "string"
+        ],
+        "$/jobs/[]/derived_exit_code/status": [
+          "array"
+        ],
+        "$/jobs/[]/derived_exit_code/status/[]": [
+          "string"
+        ],
+        "$/jobs/[]/eligible_time": [
+          "object"
+        ],
+        "$/jobs/[]/eligible_time/infinite": [
+          "boolean"
+        ],
+        "$/jobs/[]/eligible_time/number": [
+          "integer"
+        ],
+        "$/jobs/[]/eligible_time/set": [
+          "boolean"
+        ],
+        "$/jobs/[]/end_time": [
+          "object"
+        ],
+        "$/jobs/[]/end_time/infinite": [
+          "boolean"
+        ],
+        "$/jobs/[]/end_time/number": [
+          "integer"
+        ],
+        "$/jobs/[]/end_time/set": [
+          "boolean"
+        ],
+        "$/jobs/[]/excluded_nodes": [
+          "string"
+        ],
+        "$/jobs/[]/exclusive": [
+          "array"
+        ],
+        "$/jobs/[]/exclusive/[]": [
+          "string"
+        ],
+        "$/jobs/[]/exit_code": [
+          "object"
+        ],
+        "$/jobs/[]/exit_code/return_code": [
+          "object"
+        ],
+        "$/jobs/[]/exit_code/return_code/infinite": [
+          "boolean"
+        ],
+        "$/jobs/[]/exit_code/return_code/number": [
+          "integer"
+        ],
+        "$/jobs/[]/exit_code/return_code/set": [
+          "boolean"
+        ],
+        "$/jobs/[]/exit_code/signal": [
+          "object"
+        ],
+        "$/jobs/[]/exit_code/signal/id": [
+          "object"
+        ],
+        "$/jobs/[]/exit_code/signal/id/infinite": [
+          "boolean"
+        ],
+        "$/jobs/[]/exit_code/signal/id/number": [
+          "integer"
+        ],
+        "$/jobs/[]/exit_code/signal/id/set": [
+          "boolean"
+        ],
+        "$/jobs/[]/exit_code/signal/name": [
+          "string"
+        ],
+        "$/jobs/[]/exit_code/status": [
+          "array"
+        ],
+        "$/jobs/[]/exit_code/status/[]": [
+          "string"
+        ],
+        "$/jobs/[]/extra": [
+          "string"
+        ],
+        "$/jobs/[]/failed_node": [
+          "string"
+        ],
+        "$/jobs/[]/features": [
+          "string"
+        ],
+        "$/jobs/[]/federation_origin": [
+          "string"
+        ],
+        "$/jobs/[]/federation_siblings_active": [
+          "string"
+        ],
+        "$/jobs/[]/federation_siblings_viable": [
+          "string"
+        ],
+        "$/jobs/[]/flags": [
+          "array"
+        ],
+        "$/jobs/[]/flags/[]": [
+          "string"
+        ],
+        "$/jobs/[]/gres_detail": [
+          "array"
+        ],
+        "$/jobs/[]/gres_detail/[]": [
+          "string"
+        ],
+        "$/jobs/[]/group_id": [
+          "integer"
+        ],
+        "$/jobs/[]/group_name": [
+          "string"
+        ],
+        "$/jobs/[]/het_job_id": [
+          "object"
+        ],
+        "$/jobs/[]/het_job_id/infinite": [
+          "boolean"
+        ],
+        "$/jobs/[]/het_job_id/number": [
+          "integer"
+        ],
+        "$/jobs/[]/het_job_id/set": [
+          "boolean"
+        ],
+        "$/jobs/[]/het_job_id_set": [
+          "string"
+        ],
+        "$/jobs/[]/het_job_offset": [
+          "object"
+        ],
+        "$/jobs/[]/het_job_offset/infinite": [
+          "boolean"
+        ],
+        "$/jobs/[]/het_job_offset/number": [
+          "integer"
+        ],
+        "$/jobs/[]/het_job_offset/set": [
+          "boolean"
+        ],
+        "$/jobs/[]/hold": [
+          "boolean"
+        ],
+        "$/jobs/[]/job_id": [
+          "integer"
+        ],
+        "$/jobs/[]/job_resources": [
+          "null",
+          "object"
+        ],
+        "$/jobs/[]/job_resources/cpus": [
+          "integer"
+        ],
+        "$/jobs/[]/job_resources/nodes": [
+          "object"
+        ],
+        "$/jobs/[]/job_resources/nodes/allocation": [
+          "array"
+        ],
+        "$/jobs/[]/job_resources/nodes/allocation/[]": [
+          "object"
+        ],
+        "$/jobs/[]/job_resources/nodes/allocation/[]/cpus": [
+          "object"
+        ],
+        "$/jobs/[]/job_resources/nodes/allocation/[]/cpus/count": [
+          "integer"
+        ],
+        "$/jobs/[]/job_resources/nodes/allocation/[]/cpus/used": [
+          "integer"
+        ],
+        "$/jobs/[]/job_resources/nodes/allocation/[]/index": [
+          "integer"
+        ],
+        "$/jobs/[]/job_resources/nodes/allocation/[]/memory": [
+          "object"
+        ],
+        "$/jobs/[]/job_resources/nodes/allocation/[]/memory/allocated": [
+          "integer"
+        ],
+        "$/jobs/[]/job_resources/nodes/allocation/[]/memory/used": [
+          "integer"
+        ],
+        "$/jobs/[]/job_resources/nodes/allocation/[]/name": [
+          "string"
+        ],
+        "$/jobs/[]/job_resources/nodes/allocation/[]/sockets": [
+          "array"
+        ],
+        "$/jobs/[]/job_resources/nodes/allocation/[]/sockets/[]": [
+          "object"
+        ],
+        "$/jobs/[]/job_resources/nodes/allocation/[]/sockets/[]/cores": [
+          "array"
+        ],
+        "$/jobs/[]/job_resources/nodes/allocation/[]/sockets/[]/cores/[]": [
+          "object"
+        ],
+        "$/jobs/[]/job_resources/nodes/allocation/[]/sockets/[]/cores/[]/index": [
+          "integer"
+        ],
+        "$/jobs/[]/job_resources/nodes/allocation/[]/sockets/[]/cores/[]/status": [
+          "array"
+        ],
+        "$/jobs/[]/job_resources/nodes/allocation/[]/sockets/[]/cores/[]/status/[]": [
+          "string"
+        ],
+        "$/jobs/[]/job_resources/nodes/allocation/[]/sockets/[]/index": [
+          "integer"
+        ],
+        "$/jobs/[]/job_resources/nodes/count": [
+          "integer"
+        ],
+        "$/jobs/[]/job_resources/nodes/list": [
+          "string"
+        ],
+        "$/jobs/[]/job_resources/nodes/select_type": [
+          "array"
+        ],
+        "$/jobs/[]/job_resources/nodes/select_type/[]": [
+          "string"
+        ],
+        "$/jobs/[]/job_resources/nodes/whole": [
+          "boolean"
+        ],
+        "$/jobs/[]/job_resources/select_type": [
+          "array"
+        ],
+        "$/jobs/[]/job_resources/select_type/[]": [
+          "string"
+        ],
+        "$/jobs/[]/job_resources/threads_per_core": [
+          "object"
+        ],
+        "$/jobs/[]/job_resources/threads_per_core/infinite": [
+          "boolean"
+        ],
+        "$/jobs/[]/job_resources/threads_per_core/number": [
+          "integer"
+        ],
+        "$/jobs/[]/job_resources/threads_per_core/set": [
+          "boolean"
+        ],
+        "$/jobs/[]/job_size_str": [
+          "array"
+        ],
+        "$/jobs/[]/job_state": [
+          "array"
+        ],
+        "$/jobs/[]/job_state/[]": [
+          "string"
+        ],
+        "$/jobs/[]/last_sched_evaluation": [
+          "object"
+        ],
+        "$/jobs/[]/last_sched_evaluation/infinite": [
+          "boolean"
+        ],
+        "$/jobs/[]/last_sched_evaluation/number": [
+          "integer"
+        ],
+        "$/jobs/[]/last_sched_evaluation/set": [
+          "boolean"
+        ],
+        "$/jobs/[]/licenses": [
+          "string"
+        ],
+        "$/jobs/[]/mail_type": [
+          "array"
+        ],
+        "$/jobs/[]/mail_type/[]": [
+          "string"
+        ],
+        "$/jobs/[]/mail_user": [
+          "string"
+        ],
+        "$/jobs/[]/max_cpus": [
+          "object"
+        ],
+        "$/jobs/[]/max_cpus/infinite": [
+          "boolean"
+        ],
+        "$/jobs/[]/max_cpus/number": [
+          "integer"
+        ],
+        "$/jobs/[]/max_cpus/set": [
+          "boolean"
+        ],
+        "$/jobs/[]/max_nodes": [
+          "object"
+        ],
+        "$/jobs/[]/max_nodes/infinite": [
+          "boolean"
+        ],
+        "$/jobs/[]/max_nodes/number": [
+          "integer"
+        ],
+        "$/jobs/[]/max_nodes/set": [
+          "boolean"
+        ],
+        "$/jobs/[]/maximum_switch_wait_time": [
+          "integer"
+        ],
+        "$/jobs/[]/mcs_label": [
+          "string"
+        ],
+        "$/jobs/[]/memory_per_cpu": [
+          "object"
+        ],
+        "$/jobs/[]/memory_per_cpu/infinite": [
+          "boolean"
+        ],
+        "$/jobs/[]/memory_per_cpu/number": [
+          "integer"
+        ],
+        "$/jobs/[]/memory_per_cpu/set": [
+          "boolean"
+        ],
+        "$/jobs/[]/memory_per_node": [
+          "object"
+        ],
+        "$/jobs/[]/memory_per_node/infinite": [
+          "boolean"
+        ],
+        "$/jobs/[]/memory_per_node/number": [
+          "integer"
+        ],
+        "$/jobs/[]/memory_per_node/set": [
+          "boolean"
+        ],
+        "$/jobs/[]/memory_per_tres": [
+          "string"
+        ],
+        "$/jobs/[]/minimum_cpus_per_node": [
+          "object"
+        ],
+        "$/jobs/[]/minimum_cpus_per_node/infinite": [
+          "boolean"
+        ],
+        "$/jobs/[]/minimum_cpus_per_node/number": [
+          "integer"
+        ],
+        "$/jobs/[]/minimum_cpus_per_node/set": [
+          "boolean"
+        ],
+        "$/jobs/[]/minimum_switches": [
+          "integer"
+        ],
+        "$/jobs/[]/minimum_tmp_disk_per_node": [
+          "object"
+        ],
+        "$/jobs/[]/minimum_tmp_disk_per_node/infinite": [
+          "boolean"
+        ],
+        "$/jobs/[]/minimum_tmp_disk_per_node/number": [
+          "integer"
+        ],
+        "$/jobs/[]/minimum_tmp_disk_per_node/set": [
+          "boolean"
+        ],
+        "$/jobs/[]/name": [
+          "string"
+        ],
+        "$/jobs/[]/network": [
+          "string"
+        ],
+        "$/jobs/[]/nice": [
+          "integer"
+        ],
+        "$/jobs/[]/node_count": [
+          "object"
+        ],
+        "$/jobs/[]/node_count/infinite": [
+          "boolean"
+        ],
+        "$/jobs/[]/node_count/number": [
+          "integer"
+        ],
+        "$/jobs/[]/node_count/set": [
+          "boolean"
+        ],
+        "$/jobs/[]/nodes": [
+          "string"
+        ],
+        "$/jobs/[]/oversubscribe": [
+          "boolean"
+        ],
+        "$/jobs/[]/partition": [
+          "string"
+        ],
+        "$/jobs/[]/power": [
+          "object"
+        ],
+        "$/jobs/[]/power/flags": [
+          "array"
+        ],
+        "$/jobs/[]/pre_sus_time": [
+          "object"
+        ],
+        "$/jobs/[]/pre_sus_time/infinite": [
+          "boolean"
+        ],
+        "$/jobs/[]/pre_sus_time/number": [
+          "integer"
+        ],
+        "$/jobs/[]/pre_sus_time/set": [
+          "boolean"
+        ],
+        "$/jobs/[]/preempt_time": [
+          "object"
+        ],
+        "$/jobs/[]/preempt_time/infinite": [
+          "boolean"
+        ],
+        "$/jobs/[]/preempt_time/number": [
+          "integer"
+        ],
+        "$/jobs/[]/preempt_time/set": [
+          "boolean"
+        ],
+        "$/jobs/[]/preemptable_time": [
+          "object"
+        ],
+        "$/jobs/[]/preemptable_time/infinite": [
+          "boolean"
+        ],
+        "$/jobs/[]/preemptable_time/number": [
+          "integer"
+        ],
+        "$/jobs/[]/preemptable_time/set": [
+          "boolean"
+        ],
+        "$/jobs/[]/prefer": [
+          "string"
+        ],
+        "$/jobs/[]/priority": [
+          "object"
+        ],
+        "$/jobs/[]/priority/infinite": [
+          "boolean"
+        ],
+        "$/jobs/[]/priority/number": [
+          "integer"
+        ],
+        "$/jobs/[]/priority/set": [
+          "boolean"
+        ],
+        "$/jobs/[]/profile": [
+          "array"
+        ],
+        "$/jobs/[]/profile/[]": [
+          "string"
+        ],
+        "$/jobs/[]/qos": [
+          "string"
+        ],
+        "$/jobs/[]/reboot": [
+          "boolean"
+        ],
+        "$/jobs/[]/requeue": [
+          "boolean"
+        ],
+        "$/jobs/[]/required_nodes": [
+          "string"
+        ],
+        "$/jobs/[]/resize_time": [
+          "object"
+        ],
+        "$/jobs/[]/resize_time/infinite": [
+          "boolean"
+        ],
+        "$/jobs/[]/resize_time/number": [
+          "integer"
+        ],
+        "$/jobs/[]/resize_time/set": [
+          "boolean"
+        ],
+        "$/jobs/[]/restart_cnt": [
+          "integer"
+        ],
+        "$/jobs/[]/resv_name": [
+          "string"
+        ],
+        "$/jobs/[]/scheduled_nodes": [
+          "string"
+        ],
+        "$/jobs/[]/selinux_context": [
+          "string"
+        ],
+        "$/jobs/[]/shared": [
+          "array"
+        ],
+        "$/jobs/[]/shared/[]": [
+          "string"
+        ],
+        "$/jobs/[]/show_flags": [
+          "array"
+        ],
+        "$/jobs/[]/show_flags/[]": [
+          "string"
+        ],
+        "$/jobs/[]/sockets_per_board": [
+          "integer"
+        ],
+        "$/jobs/[]/sockets_per_node": [
+          "object"
+        ],
+        "$/jobs/[]/sockets_per_node/infinite": [
+          "boolean"
+        ],
+        "$/jobs/[]/sockets_per_node/number": [
+          "integer"
+        ],
+        "$/jobs/[]/sockets_per_node/set": [
+          "boolean"
+        ],
+        "$/jobs/[]/standard_error": [
+          "string"
+        ],
+        "$/jobs/[]/standard_input": [
+          "string"
+        ],
+        "$/jobs/[]/standard_output": [
+          "string"
+        ],
+        "$/jobs/[]/start_time": [
+          "object"
+        ],
+        "$/jobs/[]/start_time/infinite": [
+          "boolean"
+        ],
+        "$/jobs/[]/start_time/number": [
+          "integer"
+        ],
+        "$/jobs/[]/start_time/set": [
+          "boolean"
+        ],
+        "$/jobs/[]/state_description": [
+          "string"
+        ],
+        "$/jobs/[]/state_reason": [
+          "string"
+        ],
+        "$/jobs/[]/submit_time": [
+          "object"
+        ],
+        "$/jobs/[]/submit_time/infinite": [
+          "boolean"
+        ],
+        "$/jobs/[]/submit_time/number": [
+          "integer"
+        ],
+        "$/jobs/[]/submit_time/set": [
+          "boolean"
+        ],
+        "$/jobs/[]/suspend_time": [
+          "object"
+        ],
+        "$/jobs/[]/suspend_time/infinite": [
+          "boolean"
+        ],
+        "$/jobs/[]/suspend_time/number": [
+          "integer"
+        ],
+        "$/jobs/[]/suspend_time/set": [
+          "boolean"
+        ],
+        "$/jobs/[]/system_comment": [
+          "string"
+        ],
+        "$/jobs/[]/tasks": [
+          "object"
+        ],
+        "$/jobs/[]/tasks/infinite": [
+          "boolean"
+        ],
+        "$/jobs/[]/tasks/number": [
+          "integer"
+        ],
+        "$/jobs/[]/tasks/set": [
+          "boolean"
+        ],
+        "$/jobs/[]/tasks_per_board": [
+          "object"
+        ],
+        "$/jobs/[]/tasks_per_board/infinite": [
+          "boolean"
+        ],
+        "$/jobs/[]/tasks_per_board/number": [
+          "integer"
+        ],
+        "$/jobs/[]/tasks_per_board/set": [
+          "boolean"
+        ],
+        "$/jobs/[]/tasks_per_core": [
+          "object"
+        ],
+        "$/jobs/[]/tasks_per_core/infinite": [
+          "boolean"
+        ],
+        "$/jobs/[]/tasks_per_core/number": [
+          "integer"
+        ],
+        "$/jobs/[]/tasks_per_core/set": [
+          "boolean"
+        ],
+        "$/jobs/[]/tasks_per_node": [
+          "object"
+        ],
+        "$/jobs/[]/tasks_per_node/infinite": [
+          "boolean"
+        ],
+        "$/jobs/[]/tasks_per_node/number": [
+          "integer"
+        ],
+        "$/jobs/[]/tasks_per_node/set": [
+          "boolean"
+        ],
+        "$/jobs/[]/tasks_per_socket": [
+          "object"
+        ],
+        "$/jobs/[]/tasks_per_socket/infinite": [
+          "boolean"
+        ],
+        "$/jobs/[]/tasks_per_socket/number": [
+          "integer"
+        ],
+        "$/jobs/[]/tasks_per_socket/set": [
+          "boolean"
+        ],
+        "$/jobs/[]/tasks_per_tres": [
+          "object"
+        ],
+        "$/jobs/[]/tasks_per_tres/infinite": [
+          "boolean"
+        ],
+        "$/jobs/[]/tasks_per_tres/number": [
+          "integer"
+        ],
+        "$/jobs/[]/tasks_per_tres/set": [
+          "boolean"
+        ],
+        "$/jobs/[]/thread_spec": [
+          "integer"
+        ],
+        "$/jobs/[]/threads_per_core": [
+          "object"
+        ],
+        "$/jobs/[]/threads_per_core/infinite": [
+          "boolean"
+        ],
+        "$/jobs/[]/threads_per_core/number": [
+          "integer"
+        ],
+        "$/jobs/[]/threads_per_core/set": [
+          "boolean"
+        ],
+        "$/jobs/[]/time_limit": [
+          "object"
+        ],
+        "$/jobs/[]/time_limit/infinite": [
+          "boolean"
+        ],
+        "$/jobs/[]/time_limit/number": [
+          "integer"
+        ],
+        "$/jobs/[]/time_limit/set": [
+          "boolean"
+        ],
+        "$/jobs/[]/time_minimum": [
+          "object"
+        ],
+        "$/jobs/[]/time_minimum/infinite": [
+          "boolean"
+        ],
+        "$/jobs/[]/time_minimum/number": [
+          "integer"
+        ],
+        "$/jobs/[]/time_minimum/set": [
+          "boolean"
+        ],
+        "$/jobs/[]/tres_alloc_str": [
+          "string"
+        ],
+        "$/jobs/[]/tres_bind": [
+          "string"
+        ],
+        "$/jobs/[]/tres_freq": [
+          "string"
+        ],
+        "$/jobs/[]/tres_per_job": [
+          "string"
+        ],
+        "$/jobs/[]/tres_per_node": [
+          "string"
+        ],
+        "$/jobs/[]/tres_per_socket": [
+          "string"
+        ],
+        "$/jobs/[]/tres_per_task": [
+          "string"
+        ],
+        "$/jobs/[]/tres_req_str": [
+          "string"
+        ],
+        "$/jobs/[]/user_id": [
+          "integer"
+        ],
+        "$/jobs/[]/user_name": [
+          "string"
+        ],
+        "$/jobs/[]/wckey": [
+          "string"
+        ],
+        "$/last_backfill": [
+          "object"
+        ],
+        "$/last_backfill/infinite": [
+          "boolean"
+        ],
+        "$/last_backfill/number": [
+          "integer"
+        ],
+        "$/last_backfill/set": [
+          "boolean"
+        ],
+        "$/last_update": [
+          "object"
+        ],
+        "$/last_update/infinite": [
+          "boolean"
+        ],
+        "$/last_update/number": [
+          "integer"
+        ],
+        "$/last_update/set": [
+          "boolean"
+        ]
+      },
+      "parser": "data_parser/v0.0.41",
+      "status": "ok"
+    }
+  },
+  "schema": 1,
+  "tools": {
+    "sacct": "24.05.5",
+    "sacctmgr": "24.05.5",
+    "scontrol": "24.05.5",
+    "sinfo": "24.05.5",
+    "squeue": "24.05.5"
+  }
+}

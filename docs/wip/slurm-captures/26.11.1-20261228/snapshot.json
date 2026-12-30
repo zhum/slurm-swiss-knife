@@ -1,0 +1,1737 @@
+{
+  "collected_at": "2026-12-29T01:03:54.135262+00:00",
+  "commands": {
+    "paths": [
+      "!!",
+      "abort",
+      "all",
+      "cancel_reboot",
+      "cluster",
+      "completing",
+      "create",
+      "delete",
+      "details",
+      "errnumstr",
+      "exact",
+      "exit",
+      "fsdampeningfactor",
+      "getent",
+      "help",
+      "hide",
+      "hold",
+      "holdu",
+      "listjobs",
+      "listpids",
+      "liststeps",
+      "notify",
+      "oneliner",
+      "pidinfo",
+      "ping",
+      "power down",
+      "power up",
+      "quiet",
+      "quit",
+      "reboot",
+      "reconfigure",
+      "release",
+      "requeue",
+      "requeuehold",
+      "resume",
+      "schedloglevel",
+      "setdebug",
+      "setdebugflags",
+      "show aliases",
+      "show assoc_mgr",
+      "show bbstat",
+      "show burstbuffer",
+      "show config",
+      "show daemons",
+      "show drainedtres",
+      "show dwstat",
+      "show federation",
+      "show hostlist",
+      "show hostlistsorted",
+      "show hostnames",
+      "show job",
+      "show licenses",
+      "show node",
+      "show partition",
+      "show reservation",
+      "show slurmd",
+      "show step",
+      "show topoconf",
+      "show topology",
+      "shutdown",
+      "suspend",
+      "takeover",
+      "tasknode",
+      "token",
+      "top",
+      "uhold",
+      "update",
+      "verbose",
+      "version",
+      "wait_job",
+      "write batch_script",
+      "write config"
+    ],
+    "status": "ok"
+  },
+  "inventories": {
+    "sacct": {
+      "options": [
+        "--accounts",
+        "--allclusters",
+        "--allocations",
+        "--allusers",
+        "--array",
+        "--associations",
+        "--batch-script",
+        "--brief",
+        "--clusters",
+        "--completion",
+        "--delimiter",
+        "--duplicates",
+        "--endtime",
+        "--env-vars",
+        "--expand-pattern",
+        "--federation",
+        "--file",
+        "--format",
+        "--gid",
+        "--group",
+        "--help",
+        "--helpformat",
+        "--helpreason",
+        "--helpstate",
+        "--job-name",
+        "--jobs",
+        "--json",
+        "--kv",
+        "--local",
+        "--long",
+        "--ncpus",
+        "--nnodes",
+        "--noconvert",
+        "--nodelist",
+        "--noheader",
+        "--parsable",
+        "--parsable2",
+        "--partition",
+        "--qos",
+        "--reason",
+        "--starttime",
+        "--state",
+        "--timelimit-max",
+        "--timelimit-min",
+        "--truncate",
+        "--uid",
+        "--units",
+        "--usage",
+        "--user",
+        "--verbose",
+        "--version",
+        "--wckeys",
+        "--whole-hetjob",
+        "--yaml",
+        "-A",
+        "-B",
+        "-D",
+        "-E",
+        "-I",
+        "-J",
+        "-K",
+        "-L",
+        "-M",
+        "-N",
+        "-P",
+        "-R",
+        "-S",
+        "-T",
+        "-V",
+        "-W",
+        "-X",
+        "-a",
+        "-b",
+        "-c",
+        "-e",
+        "-f",
+        "-g",
+        "-h",
+        "-i",
+        "-j",
+        "-k",
+        "-l",
+        "-n",
+        "-o",
+        "-p",
+        "-q",
+        "-r",
+        "-s",
+        "-u",
+        "-v",
+        "-x"
+      ],
+      "paths": [],
+      "status": "ok"
+    },
+    "sacctmgr": {
+      "options": [
+        "--associations",
+        "--help",
+        "--immediate",
+        "--json",
+        "--noheader",
+        "--oneliner",
+        "--parsable",
+        "--parsable2",
+        "--quiet",
+        "--readonly",
+        "--verbose",
+        "--version",
+        "--yaml",
+        "-P",
+        "-Q",
+        "-V",
+        "-h",
+        "-i",
+        "-n",
+        "-o",
+        "-p",
+        "-r",
+        "-s",
+        "-v"
+      ],
+      "paths": [
+        "!!",
+        "add",
+        "add account",
+        "add cluster",
+        "add coordinator",
+        "add federation",
+        "add qos",
+        "add resource",
+        "add user",
+        "archive",
+        "archive dump",
+        "archive load",
+        "associations",
+        "clear",
+        "delete",
+        "delete account",
+        "delete cluster",
+        "delete coordinator",
+        "delete federation",
+        "delete qos",
+        "delete resource",
+        "delete user",
+        "dump",
+        "exit",
+        "help",
+        "list",
+        "list account",
+        "list associations",
+        "list cluster",
+        "list events",
+        "list federation",
+        "list qos",
+        "list reservation",
+        "list resource",
+        "list runawayjobs",
+        "list transactions",
+        "list tres",
+        "list user",
+        "list wckey",
+        "load",
+        "modify",
+        "modify account",
+        "modify cluster",
+        "modify federation",
+        "modify job",
+        "modify qos",
+        "modify resource",
+        "modify user",
+        "oneliner",
+        "parsable",
+        "parsable2",
+        "ping",
+        "quiet",
+        "quit",
+        "readonly",
+        "reconfigure",
+        "show",
+        "shutdown",
+        "verbose",
+        "version"
+      ],
+      "status": "ok"
+    },
+    "scancel": {
+      "options": [
+        "--account",
+        "--admin-comment",
+        "--batch",
+        "--clusters",
+        "--cron",
+        "--ctld",
+        "--full",
+        "--help",
+        "--hurry",
+        "--interactive",
+        "--job-name",
+        "--nodelist",
+        "--partition",
+        "--qos",
+        "--quiet",
+        "--reservation",
+        "--sibling",
+        "--signal",
+        "--state",
+        "--usage",
+        "--user",
+        "--verbose",
+        "--version",
+        "--wckey",
+        "-A",
+        "-H",
+        "-J",
+        "-M",
+        "-Q",
+        "-R",
+        "-V",
+        "-b",
+        "-c",
+        "-f",
+        "-i",
+        "-p",
+        "-q",
+        "-s",
+        "-t",
+        "-u",
+        "-v",
+        "-w"
+      ],
+      "paths": [],
+      "status": "ok"
+    },
+    "scontrol": {
+      "options": [
+        "--all",
+        "--cluster",
+        "--details",
+        "--exact",
+        "--federation",
+        "--future",
+        "--help",
+        "--hide",
+        "--json",
+        "--local",
+        "--oneliner",
+        "--quiet",
+        "--sibling",
+        "--uid",
+        "--verbose",
+        "--version",
+        "--yaml",
+        "-F",
+        "-M",
+        "-Q",
+        "-V",
+        "-a",
+        "-d",
+        "-e",
+        "-h",
+        "-o",
+        "-u",
+        "-v"
+      ],
+      "paths": [
+        "!!",
+        "abort",
+        "all",
+        "cancel_reboot",
+        "cluster",
+        "completing",
+        "create",
+        "delete",
+        "details",
+        "errnumstr",
+        "exact",
+        "exit",
+        "fsdampeningfactor",
+        "getent",
+        "help",
+        "hide",
+        "hold",
+        "holdu",
+        "listjobs",
+        "listpids",
+        "liststeps",
+        "notify",
+        "oneliner",
+        "pidinfo",
+        "ping",
+        "power down",
+        "power up",
+        "quiet",
+        "quit",
+        "reboot",
+        "reconfigure",
+        "release",
+        "requeue",
+        "requeuehold",
+        "resume",
+        "schedloglevel",
+        "setdebug",
+        "setdebugflags",
+        "show aliases",
+        "show assoc_mgr",
+        "show bbstat",
+        "show burstbuffer",
+        "show config",
+        "show daemons",
+        "show drainedtres",
+        "show dwstat",
+        "show federation",
+        "show hostlist",
+        "show hostlistsorted",
+        "show hostnames",
+        "show job",
+        "show licenses",
+        "show node",
+        "show partition",
+        "show reservation",
+        "show slurmd",
+        "show step",
+        "show topoconf",
+        "show topology",
+        "shutdown",
+        "suspend",
+        "takeover",
+        "tasknode",
+        "token",
+        "top",
+        "uhold",
+        "update",
+        "verbose",
+        "version",
+        "wait_job",
+        "write batch_script",
+        "write config"
+      ],
+      "status": "ok"
+    },
+    "sinfo": {
+      "options": [
+        "--Format",
+        "--Node",
+        "--all",
+        "--clusters",
+        "--dead",
+        "--exact",
+        "--federation",
+        "--format",
+        "--future",
+        "--help",
+        "--helpFormat",
+        "--helpformat",
+        "--helpstate",
+        "--hide",
+        "--iterate",
+        "--json",
+        "--list-reasons",
+        "--local",
+        "--long",
+        "--noconvert",
+        "--nodes",
+        "--noheader",
+        "--partition",
+        "--reservation",
+        "--responding",
+        "--sort",
+        "--states",
+        "--summarize",
+        "--usage",
+        "--verbose",
+        "--version",
+        "--yaml",
+        "-F",
+        "-M",
+        "-N",
+        "-O",
+        "-R",
+        "-S",
+        "-T",
+        "-V",
+        "-a",
+        "-d",
+        "-e",
+        "-h",
+        "-i",
+        "-l",
+        "-n",
+        "-o",
+        "-p",
+        "-r",
+        "-s",
+        "-t",
+        "-v"
+      ],
+      "paths": [],
+      "status": "ok"
+    },
+    "squeue": {
+      "options": [
+        "--Format",
+        "--account",
+        "--all",
+        "--array",
+        "--clusters",
+        "--federation",
+        "--format",
+        "--help",
+        "--helpFormat",
+        "--helpformat",
+        "--helpstate",
+        "--hide",
+        "--iterate",
+        "--job-name",
+        "--jobs",
+        "--json",
+        "--licenses",
+        "--local",
+        "--long",
+        "--noconvert",
+        "--nodelist",
+        "--noheader",
+        "--only-job-state",
+        "--partition",
+        "--qos",
+        "--reservation",
+        "--running-over",
+        "--running-under",
+        "--sibling",
+        "--sort",
+        "--start",
+        "--states",
+        "--step",
+        "--usage",
+        "--user",
+        "--verbose",
+        "--version",
+        "--yaml",
+        "-A",
+        "-J",
+        "-L",
+        "-M",
+        "-O",
+        "-R",
+        "-S",
+        "-V",
+        "-a",
+        "-h",
+        "-i",
+        "-j",
+        "-l",
+        "-o",
+        "-p",
+        "-q",
+        "-r",
+        "-s",
+        "-t",
+        "-u",
+        "-v",
+        "-w"
+      ],
+      "paths": [],
+      "status": "ok"
+    }
+  },
+  "probes": {
+    "sacct --helpformat": {
+      "fields": {
+        "$/Account": [
+          "format"
+        ],
+        "$/AdminComment": [
+          "format"
+        ],
+        "$/AllocCPUS": [
+          "format"
+        ],
+        "$/AllocNodes": [
+          "format"
+        ],
+        "$/AllocTRES": [
+          "format"
+        ],
+        "$/AssocID": [
+          "format"
+        ],
+        "$/AveCPU": [
+          "format"
+        ],
+        "$/AveCPUFreq": [
+          "format"
+        ],
+        "$/AveDiskRead": [
+          "format"
+        ],
+        "$/AveDiskWrite": [
+          "format"
+        ],
+        "$/AvePages": [
+          "format"
+        ],
+        "$/AvePids": [
+          "format"
+        ],
+        "$/AveRSS": [
+          "format"
+        ],
+        "$/AveVMSize": [
+          "format"
+        ],
+        "$/Billing": [
+          "format"
+        ],
+        "$/BillingRaw": [
+          "format"
+        ],
+        "$/BlockID": [
+          "format"
+        ],
+        "$/CPUTime": [
+          "format"
+        ],
+        "$/CPUTimeRAW": [
+          "format"
+        ],
+        "$/Cluster": [
+          "format"
+        ],
+        "$/Comment": [
+          "format"
+        ],
+        "$/Constraints": [
+          "format"
+        ],
+        "$/ConsumedEnergy": [
+          "format"
+        ],
+        "$/ConsumedEnergyRaw": [
+          "format"
+        ],
+        "$/Container": [
+          "format"
+        ],
+        "$/DBIndex": [
+          "format"
+        ],
+        "$/DerivedExitCode": [
+          "format"
+        ],
+        "$/Elapsed": [
+          "format"
+        ],
+        "$/ElapsedRaw": [
+          "format"
+        ],
+        "$/Eligible": [
+          "format"
+        ],
+        "$/End": [
+          "format"
+        ],
+        "$/Exclusive": [
+          "format"
+        ],
+        "$/ExitCode": [
+          "format"
+        ],
+        "$/Extra": [
+          "format"
+        ],
+        "$/FailedNode": [
+          "format"
+        ],
+        "$/Flags": [
+          "format"
+        ],
+        "$/GID": [
+          "format"
+        ],
+        "$/Group": [
+          "format"
+        ],
+        "$/JobID": [
+          "format"
+        ],
+        "$/JobIDRaw": [
+          "format"
+        ],
+        "$/JobName": [
+          "format"
+        ],
+        "$/Layout": [
+          "format"
+        ],
+        "$/Licenses": [
+          "format"
+        ],
+        "$/MaxDiskRead": [
+          "format"
+        ],
+        "$/MaxDiskReadNode": [
+          "format"
+        ],
+        "$/MaxDiskReadTask": [
+          "format"
+        ],
+        "$/MaxDiskWrite": [
+          "format"
+        ],
+        "$/MaxDiskWriteNode": [
+          "format"
+        ],
+        "$/MaxDiskWriteTask": [
+          "format"
+        ],
+        "$/MaxPages": [
+          "format"
+        ],
+        "$/MaxPagesNode": [
+          "format"
+        ],
+        "$/MaxPagesTask": [
+          "format"
+        ],
+        "$/MaxPids": [
+          "format"
+        ],
+        "$/MaxPidsNode": [
+          "format"
+        ],
+        "$/MaxPidsTask": [
+          "format"
+        ],
+        "$/MaxRSS": [
+          "format"
+        ],
+        "$/MaxRSSNode": [
+          "format"
+        ],
+        "$/MaxRSSTask": [
+          "format"
+        ],
+        "$/MaxVMSize": [
+          "format"
+        ],
+        "$/MaxVMSizeNode": [
+          "format"
+        ],
+        "$/MaxVMSizeTask": [
+          "format"
+        ],
+        "$/McsLabel": [
+          "format"
+        ],
+        "$/MinCPU": [
+          "format"
+        ],
+        "$/MinCPUNode": [
+          "format"
+        ],
+        "$/MinCPUTask": [
+          "format"
+        ],
+        "$/NCPUS": [
+          "format"
+        ],
+        "$/NNodes": [
+          "format"
+        ],
+        "$/NTasks": [
+          "format"
+        ],
+        "$/NodeList": [
+          "format"
+        ],
+        "$/OriginalSLUID": [
+          "format"
+        ],
+        "$/OverSubscribe": [
+          "format"
+        ],
+        "$/Partition": [
+          "format"
+        ],
+        "$/Planned": [
+          "format"
+        ],
+        "$/PlannedCPU": [
+          "format"
+        ],
+        "$/PlannedCPURAW": [
+          "format"
+        ],
+        "$/Priority": [
+          "format"
+        ],
+        "$/QOS": [
+          "format"
+        ],
+        "$/QOSRAW": [
+          "format"
+        ],
+        "$/QOSREQ": [
+          "format"
+        ],
+        "$/Reason": [
+          "format"
+        ],
+        "$/ReqCPUFreq": [
+          "format"
+        ],
+        "$/ReqCPUFreqGov": [
+          "format"
+        ],
+        "$/ReqCPUFreqMax": [
+          "format"
+        ],
+        "$/ReqCPUFreqMin": [
+          "format"
+        ],
+        "$/ReqCPUS": [
+          "format"
+        ],
+        "$/ReqMem": [
+          "format"
+        ],
+        "$/ReqNodes": [
+          "format"
+        ],
+        "$/ReqReservation": [
+          "format"
+        ],
+        "$/ReqTRES": [
+          "format"
+        ],
+        "$/Reservation": [
+          "format"
+        ],
+        "$/ReservationId": [
+          "format"
+        ],
+        "$/Restarts": [
+          "format"
+        ],
+        "$/SLUID": [
+          "format"
+        ],
+        "$/SegmentSize": [
+          "format"
+        ],
+        "$/SlurmRC": [
+          "format"
+        ],
+        "$/Start": [
+          "format"
+        ],
+        "$/State": [
+          "format"
+        ],
+        "$/StdErr": [
+          "format"
+        ],
+        "$/StdIn": [
+          "format"
+        ],
+        "$/StdOut": [
+          "format"
+        ],
+        "$/Submit": [
+          "format"
+        ],
+        "$/SubmitLine": [
+          "format"
+        ],
+        "$/Suspended": [
+          "format"
+        ],
+        "$/SystemCPU": [
+          "format"
+        ],
+        "$/SystemComment": [
+          "format"
+        ],
+        "$/TRESUsageInAve": [
+          "format"
+        ],
+        "$/TRESUsageInMax": [
+          "format"
+        ],
+        "$/TRESUsageInMaxNode": [
+          "format"
+        ],
+        "$/TRESUsageInMaxTask": [
+          "format"
+        ],
+        "$/TRESUsageInMin": [
+          "format"
+        ],
+        "$/TRESUsageInMinNode": [
+          "format"
+        ],
+        "$/TRESUsageInMinTask": [
+          "format"
+        ],
+        "$/TRESUsageInTot": [
+          "format"
+        ],
+        "$/TRESUsageOutAve": [
+          "format"
+        ],
+        "$/TRESUsageOutMax": [
+          "format"
+        ],
+        "$/TRESUsageOutMaxNode": [
+          "format"
+        ],
+        "$/TRESUsageOutMaxTask": [
+          "format"
+        ],
+        "$/TRESUsageOutMin": [
+          "format"
+        ],
+        "$/TRESUsageOutMinNode": [
+          "format"
+        ],
+        "$/TRESUsageOutMinTask": [
+          "format"
+        ],
+        "$/TRESUsageOutTot": [
+          "format"
+        ],
+        "$/Timelimit": [
+          "format"
+        ],
+        "$/TimelimitRaw": [
+          "format"
+        ],
+        "$/TotalCPU": [
+          "format"
+        ],
+        "$/UID": [
+          "format"
+        ],
+        "$/User": [
+          "format"
+        ],
+        "$/UserCPU": [
+          "format"
+        ],
+        "$/WCKey": [
+          "format"
+        ],
+        "$/WCKeyID": [
+          "format"
+        ],
+        "$/WorkDir": [
+          "format"
+        ]
+      },
+      "status": "ok"
+    },
+    "sacct --json": {
+      "fields": {
+        "$": [
+          "object"
+        ],
+        "$/jobs": [
+          "array"
+        ]
+      },
+      "parser": "data_parser/v0.0.46",
+      "record_counts": {
+        "jobs": 0
+      },
+      "status": "ok"
+    },
+    "sacctmgr list event --json": {
+      "status": "invalid_json"
+    },
+    "sacctmgr show accounts --json": {
+      "fields": {
+        "$": [
+          "object"
+        ],
+        "$/accounts": [
+          "array"
+        ],
+        "$/accounts/[]": [
+          "object"
+        ],
+        "$/accounts/[]/associations": [
+          "array"
+        ],
+        "$/accounts/[]/coordinators": [
+          "array"
+        ],
+        "$/accounts/[]/description": [
+          "string"
+        ],
+        "$/accounts/[]/flags": [
+          "array"
+        ],
+        "$/accounts/[]/name": [
+          "string"
+        ],
+        "$/accounts/[]/organization": [
+          "string"
+        ]
+      },
+      "parser": "data_parser/v0.0.46",
+      "record_counts": {
+        "accounts": 1
+      },
+      "status": "ok"
+    },
+    "sacctmgr show accounts withcoord --json": {
+      "fields": {
+        "$": [
+          "object"
+        ],
+        "$/accounts": [
+          "array"
+        ],
+        "$/accounts/[]": [
+          "object"
+        ],
+        "$/accounts/[]/associations": [
+          "array"
+        ],
+        "$/accounts/[]/coordinators": [
+          "array"
+        ],
+        "$/accounts/[]/description": [
+          "string"
+        ],
+        "$/accounts/[]/flags": [
+          "array"
+        ],
+        "$/accounts/[]/name": [
+          "string"
+        ],
+        "$/accounts/[]/organization": [
+          "string"
+        ]
+      },
+      "parser": "data_parser/v0.0.46",
+      "record_counts": {
+        "accounts": 1
+      },
+      "status": "ok"
+    },
+    "sacctmgr show associations --json": {
+      "fields": {
+        "$": [
+          "object"
+        ],
+        "$/associations": [
+          "array"
+        ],
+        "$/associations/[]": [
+          "object"
+        ],
+        "$/associations/[]/account": [
+          "string"
+        ],
+        "$/associations/[]/accounting": [
+          "array"
+        ],
+        "$/associations/[]/cluster": [
+          "string"
+        ],
+        "$/associations/[]/comment": [
+          "string"
+        ],
+        "$/associations/[]/default": [
+          "object"
+        ],
+        "$/associations/[]/default/qos": [
+          "string"
+        ],
+        "$/associations/[]/flags": [
+          "array"
+        ],
+        "$/associations/[]/id": [
+          "integer"
+        ],
+        "$/associations/[]/is_default": [
+          "boolean"
+        ],
+        "$/associations/[]/lineage": [
+          "string"
+        ],
+        "$/associations/[]/max": [
+          "object"
+        ],
+        "$/associations/[]/max/jobs": [
+          "object"
+        ],
+        "$/associations/[]/max/jobs/accruing": [
+          "object"
+        ],
+        "$/associations/[]/max/jobs/accruing/infinite": [
+          "boolean"
+        ],
+        "$/associations/[]/max/jobs/accruing/number": [
+          "integer"
+        ],
+        "$/associations/[]/max/jobs/accruing/set": [
+          "boolean"
+        ],
+        "$/associations/[]/max/jobs/active": [
+          "object"
+        ],
+        "$/associations/[]/max/jobs/active/infinite": [
+          "boolean"
+        ],
+        "$/associations/[]/max/jobs/active/number": [
+          "integer"
+        ],
+        "$/associations/[]/max/jobs/active/set": [
+          "boolean"
+        ],
+        "$/associations/[]/max/jobs/per": [
+          "object"
+        ],
+        "$/associations/[]/max/jobs/per/accruing": [
+          "object"
+        ],
+        "$/associations/[]/max/jobs/per/accruing/infinite": [
+          "boolean"
+        ],
+        "$/associations/[]/max/jobs/per/accruing/number": [
+          "integer"
+        ],
+        "$/associations/[]/max/jobs/per/accruing/set": [
+          "boolean"
+        ],
+        "$/associations/[]/max/jobs/per/count": [
+          "object"
+        ],
+        "$/associations/[]/max/jobs/per/count/infinite": [
+          "boolean"
+        ],
+        "$/associations/[]/max/jobs/per/count/number": [
+          "integer"
+        ],
+        "$/associations/[]/max/jobs/per/count/set": [
+          "boolean"
+        ],
+        "$/associations/[]/max/jobs/per/submitted": [
+          "object"
+        ],
+        "$/associations/[]/max/jobs/per/submitted/infinite": [
+          "boolean"
+        ],
+        "$/associations/[]/max/jobs/per/submitted/number": [
+          "integer"
+        ],
+        "$/associations/[]/max/jobs/per/submitted/set": [
+          "boolean"
+        ],
+        "$/associations/[]/max/jobs/per/wall_clock": [
+          "object"
+        ],
+        "$/associations/[]/max/jobs/per/wall_clock/infinite": [
+          "boolean"
+        ],
+        "$/associations/[]/max/jobs/per/wall_clock/number": [
+          "integer"
+        ],
+        "$/associations/[]/max/jobs/per/wall_clock/set": [
+          "boolean"
+        ],
+        "$/associations/[]/max/jobs/total": [
+          "object"
+        ],
+        "$/associations/[]/max/jobs/total/infinite": [
+          "boolean"
+        ],
+        "$/associations/[]/max/jobs/total/number": [
+          "integer"
+        ],
+        "$/associations/[]/max/jobs/total/set": [
+          "boolean"
+        ],
+        "$/associations/[]/max/per": [
+          "object"
+        ],
+        "$/associations/[]/max/per/account": [
+          "object"
+        ],
+        "$/associations/[]/max/per/account/wall_clock": [
+          "object"
+        ],
+        "$/associations/[]/max/per/account/wall_clock/infinite": [
+          "boolean"
+        ],
+        "$/associations/[]/max/per/account/wall_clock/number": [
+          "integer"
+        ],
+        "$/associations/[]/max/per/account/wall_clock/set": [
+          "boolean"
+        ],
+        "$/associations/[]/max/tres": [
+          "object"
+        ],
+        "$/associations/[]/max/tres/group": [
+          "object"
+        ],
+        "$/associations/[]/max/tres/group/active": [
+          "array"
+        ],
+        "$/associations/[]/max/tres/group/minutes": [
+          "array"
+        ],
+        "$/associations/[]/max/tres/minutes": [
+          "object"
+        ],
+        "$/associations/[]/max/tres/minutes/per": [
+          "object"
+        ],
+        "$/associations/[]/max/tres/minutes/per/job": [
+          "array"
+        ],
+        "$/associations/[]/max/tres/minutes/total": [
+          "array"
+        ],
+        "$/associations/[]/max/tres/per": [
+          "object"
+        ],
+        "$/associations/[]/max/tres/per/job": [
+          "array"
+        ],
+        "$/associations/[]/max/tres/per/node": [
+          "array"
+        ],
+        "$/associations/[]/max/tres/total": [
+          "array"
+        ],
+        "$/associations/[]/min": [
+          "object"
+        ],
+        "$/associations/[]/min/priority_threshold": [
+          "object"
+        ],
+        "$/associations/[]/min/priority_threshold/infinite": [
+          "boolean"
+        ],
+        "$/associations/[]/min/priority_threshold/number": [
+          "integer"
+        ],
+        "$/associations/[]/min/priority_threshold/set": [
+          "boolean"
+        ],
+        "$/associations/[]/parent_account": [
+          "string"
+        ],
+        "$/associations/[]/partition": [
+          "string"
+        ],
+        "$/associations/[]/priority": [
+          "object"
+        ],
+        "$/associations/[]/priority/infinite": [
+          "boolean"
+        ],
+        "$/associations/[]/priority/number": [
+          "integer"
+        ],
+        "$/associations/[]/priority/set": [
+          "boolean"
+        ],
+        "$/associations/[]/qos": [
+          "array"
+        ],
+        "$/associations/[]/qos/[]": [
+          "string"
+        ],
+        "$/associations/[]/shares_raw": [
+          "object"
+        ],
+        "$/associations/[]/shares_raw/infinite": [
+          "boolean"
+        ],
+        "$/associations/[]/shares_raw/number": [
+          "integer"
+        ],
+        "$/associations/[]/shares_raw/parent": [
+          "boolean"
+        ],
+        "$/associations/[]/shares_raw/set": [
+          "boolean"
+        ],
+        "$/associations/[]/tres": [
+          "object"
+        ],
+        "$/associations/[]/tres/decay": [
+          "object"
+        ],
+        "$/associations/[]/tres/decay/half_life": [
+          "array"
+        ],
+        "$/associations/[]/user": [
+          "string"
+        ]
+      },
+      "parser": "data_parser/v0.0.46",
+      "record_counts": {
+        "associations": 2
+      },
+      "status": "ok"
+    },
+    "sacctmgr show coordinators --json": {
+      "exit_code": 1,
+      "status": "command_failed"
+    },
+    "sacctmgr show qos --json": {
+      "fields": {
+        "$": [
+          "object"
+        ],
+        "$/qos": [
+          "array"
+        ],
+        "$/qos/[]": [
+          "object"
+        ],
+        "$/qos/[]/description": [
+          "string"
+        ],
+        "$/qos/[]/flags": [
+          "array"
+        ],
+        "$/qos/[]/id": [
+          "integer"
+        ],
+        "$/qos/[]/limits": [
+          "object"
+        ],
+        "$/qos/[]/limits/factor": [
+          "object"
+        ],
+        "$/qos/[]/limits/factor/infinite": [
+          "boolean"
+        ],
+        "$/qos/[]/limits/factor/number": [
+          "number"
+        ],
+        "$/qos/[]/limits/factor/set": [
+          "boolean"
+        ],
+        "$/qos/[]/limits/grace_time": [
+          "integer"
+        ],
+        "$/qos/[]/limits/max": [
+          "object"
+        ],
+        "$/qos/[]/limits/max/accruing": [
+          "object"
+        ],
+        "$/qos/[]/limits/max/accruing/per": [
+          "object"
+        ],
+        "$/qos/[]/limits/max/accruing/per/account": [
+          "object"
+        ],
+        "$/qos/[]/limits/max/accruing/per/account/infinite": [
+          "boolean"
+        ],
+        "$/qos/[]/limits/max/accruing/per/account/number": [
+          "integer"
+        ],
+        "$/qos/[]/limits/max/accruing/per/account/set": [
+          "boolean"
+        ],
+        "$/qos/[]/limits/max/accruing/per/user": [
+          "object"
+        ],
+        "$/qos/[]/limits/max/accruing/per/user/infinite": [
+          "boolean"
+        ],
+        "$/qos/[]/limits/max/accruing/per/user/number": [
+          "integer"
+        ],
+        "$/qos/[]/limits/max/accruing/per/user/set": [
+          "boolean"
+        ],
+        "$/qos/[]/limits/max/active_jobs": [
+          "object"
+        ],
+        "$/qos/[]/limits/max/active_jobs/accruing": [
+          "object"
+        ],
+        "$/qos/[]/limits/max/active_jobs/accruing/infinite": [
+          "boolean"
+        ],
+        "$/qos/[]/limits/max/active_jobs/accruing/number": [
+          "integer"
+        ],
+        "$/qos/[]/limits/max/active_jobs/accruing/set": [
+          "boolean"
+        ],
+        "$/qos/[]/limits/max/active_jobs/count": [
+          "object"
+        ],
+        "$/qos/[]/limits/max/active_jobs/count/infinite": [
+          "boolean"
+        ],
+        "$/qos/[]/limits/max/active_jobs/count/number": [
+          "integer"
+        ],
+        "$/qos/[]/limits/max/active_jobs/count/set": [
+          "boolean"
+        ],
+        "$/qos/[]/limits/max/jobs": [
+          "object"
+        ],
+        "$/qos/[]/limits/max/jobs/active_jobs": [
+          "object"
+        ],
+        "$/qos/[]/limits/max/jobs/active_jobs/per": [
+          "object"
+        ],
+        "$/qos/[]/limits/max/jobs/active_jobs/per/account": [
+          "object"
+        ],
+        "$/qos/[]/limits/max/jobs/active_jobs/per/account/infinite": [
+          "boolean"
+        ],
+        "$/qos/[]/limits/max/jobs/active_jobs/per/account/number": [
+          "integer"
+        ],
+        "$/qos/[]/limits/max/jobs/active_jobs/per/account/set": [
+          "boolean"
+        ],
+        "$/qos/[]/limits/max/jobs/active_jobs/per/user": [
+          "object"
+        ],
+        "$/qos/[]/limits/max/jobs/active_jobs/per/user/infinite": [
+          "boolean"
+        ],
+        "$/qos/[]/limits/max/jobs/active_jobs/per/user/number": [
+          "integer"
+        ],
+        "$/qos/[]/limits/max/jobs/active_jobs/per/user/set": [
+          "boolean"
+        ],
+        "$/qos/[]/limits/max/jobs/count": [
+          "object"
+        ],
+        "$/qos/[]/limits/max/jobs/count/infinite": [
+          "boolean"
+        ],
+        "$/qos/[]/limits/max/jobs/count/number": [
+          "integer"
+        ],
+        "$/qos/[]/limits/max/jobs/count/set": [
+          "boolean"
+        ],
+        "$/qos/[]/limits/max/jobs/per": [
+          "object"
+        ],
+        "$/qos/[]/limits/max/jobs/per/account": [
+          "object"
+        ],
+        "$/qos/[]/limits/max/jobs/per/account/infinite": [
+          "boolean"
+        ],
+        "$/qos/[]/limits/max/jobs/per/account/number": [
+          "integer"
+        ],
+        "$/qos/[]/limits/max/jobs/per/account/set": [
+          "boolean"
+        ],
+        "$/qos/[]/limits/max/jobs/per/user": [
+          "object"
+        ],
+        "$/qos/[]/limits/max/jobs/per/user/infinite": [
+          "boolean"
+        ],
+        "$/qos/[]/limits/max/jobs/per/user/number": [
+          "integer"
+        ],
+        "$/qos/[]/limits/max/jobs/per/user/set": [
+          "boolean"
+        ],
+        "$/qos/[]/limits/max/tres": [
+          "object"
+        ],
+        "$/qos/[]/limits/max/tres/minutes": [
+          "object"
+        ],
+        "$/qos/[]/limits/max/tres/minutes/per": [
+          "object"
+        ],
+        "$/qos/[]/limits/max/tres/minutes/per/account": [
+          "array"
+        ],
+        "$/qos/[]/limits/max/tres/minutes/per/job": [
+          "array"
+        ],
+        "$/qos/[]/limits/max/tres/minutes/per/qos": [
+          "array"
+        ],
+        "$/qos/[]/limits/max/tres/minutes/per/user": [
+          "array"
+        ],
+        "$/qos/[]/limits/max/tres/minutes/total": [
+          "array"
+        ],
+        "$/qos/[]/limits/max/tres/per": [
+          "object"
+        ],
+        "$/qos/[]/limits/max/tres/per/account": [
+          "array"
+        ],
+        "$/qos/[]/limits/max/tres/per/job": [
+          "array"
+        ],
+        "$/qos/[]/limits/max/tres/per/node": [
+          "array"
+        ],
+        "$/qos/[]/limits/max/tres/per/user": [
+          "array"
+        ],
+        "$/qos/[]/limits/max/tres/total": [
+          "array"
+        ],
+        "$/qos/[]/limits/max/wall_clock": [
+          "object"
+        ],
+        "$/qos/[]/limits/max/wall_clock/per": [
+          "object"
+        ],
+        "$/qos/[]/limits/max/wall_clock/per/job": [
+          "object"
+        ],
+        "$/qos/[]/limits/max/wall_clock/per/job/infinite": [
+          "boolean"
+        ],
+        "$/qos/[]/limits/max/wall_clock/per/job/number": [
+          "integer"
+        ],
+        "$/qos/[]/limits/max/wall_clock/per/job/set": [
+          "boolean"
+        ],
+        "$/qos/[]/limits/max/wall_clock/per/qos": [
+          "object"
+        ],
+        "$/qos/[]/limits/max/wall_clock/per/qos/infinite": [
+          "boolean"
+        ],
+        "$/qos/[]/limits/max/wall_clock/per/qos/number": [
+          "integer"
+        ],
+        "$/qos/[]/limits/max/wall_clock/per/qos/set": [
+          "boolean"
+        ],
+        "$/qos/[]/limits/min": [
+          "object"
+        ],
+        "$/qos/[]/limits/min/priority_threshold": [
+          "object"
+        ],
+        "$/qos/[]/limits/min/priority_threshold/infinite": [
+          "boolean"
+        ],
+        "$/qos/[]/limits/min/priority_threshold/number": [
+          "integer"
+        ],
+        "$/qos/[]/limits/min/priority_threshold/set": [
+          "boolean"
+        ],
+        "$/qos/[]/limits/min/tres": [
+          "object"
+        ],
+        "$/qos/[]/limits/min/tres/per": [
+          "object"
+        ],
+        "$/qos/[]/limits/min/tres/per/job": [
+          "array"
+        ],
+        "$/qos/[]/limits/tres": [
+          "object"
+        ],
+        "$/qos/[]/limits/tres/decay": [
+          "object"
+        ],
+        "$/qos/[]/limits/tres/decay/half_life": [
+          "array"
+        ],
+        "$/qos/[]/name": [
+          "string"
+        ],
+        "$/qos/[]/preempt": [
+          "object"
+        ],
+        "$/qos/[]/preempt/exempt_time": [
+          "object"
+        ],
+        "$/qos/[]/preempt/exempt_time/infinite": [
+          "boolean"
+        ],
+        "$/qos/[]/preempt/exempt_time/number": [
+          "integer"
+        ],
+        "$/qos/[]/preempt/exempt_time/set": [
+          "boolean"
+        ],
+        "$/qos/[]/preempt/list": [
+          "array"
+        ],
+        "$/qos/[]/preempt/mode": [
+          "array"
+        ],
+        "$/qos/[]/preempt/mode/[]": [
+          "string"
+        ],
+        "$/qos/[]/priority": [
+          "object"
+        ],
+        "$/qos/[]/priority/infinite": [
+          "boolean"
+        ],
+        "$/qos/[]/priority/number": [
+          "integer"
+        ],
+        "$/qos/[]/priority/set": [
+          "boolean"
+        ],
+        "$/qos/[]/usage_factor": [
+          "object"
+        ],
+        "$/qos/[]/usage_factor/infinite": [
+          "boolean"
+        ],
+        "$/qos/[]/usage_factor/number": [
+          "number"
+        ],
+        "$/qos/[]/usage_factor/set": [
+          "boolean"
+        ],
+        "$/qos/[]/usage_threshold": [
+          "object"
+        ],
+        "$/qos/[]/usage_threshold/infinite": [
+          "boolean"
+        ],
+        "$/qos/[]/usage_threshold/number": [
+          "number"
+        ],
+        "$/qos/[]/usage_threshold/set": [
+          "boolean"
+        ]
+      },
+      "parser": "data_parser/v0.0.46",
+      "record_counts": {
+        "qos": 1
+      },
+      "status": "ok"
+    },
+    "sacctmgr show users --json": {
+      "fields": {
+        "$": [
+          "object"
+        ],
+        "$/users": [
+          "array"
+        ],
+        "$/users/[]": [
+          "object"
+        ],
+        "$/users/[]/administrator_level": [
+          "array"
+        ],
+        "$/users/[]/administrator_level/[]": [
+          "string"
+        ],
+        "$/users/[]/associations": [
+          "array"
+        ],
+        "$/users/[]/coordinators": [
+          "array"
+        ],
+        "$/users/[]/default": [
+          "object"
+        ],
+        "$/users/[]/default/account": [
+          "string"
+        ],
+        "$/users/[]/default/qos": [
+          "integer"
+        ],
+        "$/users/[]/default/wckey": [
+          "string"
+        ],
+        "$/users/[]/flags": [
+          "array"
+        ],
+        "$/users/[]/flags/[]": [
+          "string"
+        ],
+        "$/users/[]/name": [
+          "string"
+        ],
+        "$/users/[]/old_name": [
+          "string"
+        ],
+        "$/users/[]/wckeys": [
+          "array"
+        ]
+      },
+      "parser": "data_parser/v0.0.46",
+      "record_counts": {
+        "users": 1
+      },
+      "status": "ok"
+    },
+    "scontrol show config": {
+      "status": "timeout"
+    },
+    "scontrol show config --json": {
+      "status": "timeout"
+    },
+    "scontrol show job --json": {
+      "status": "timeout"
+    },
+    "scontrol show nodes --json": {
+      "status": "timeout"
+    },
+    "scontrol show partitions --details": {
+      "status": "timeout"
+    },
+    "scontrol show reservations --json": {
+      "status": "timeout"
+    },
+    "sinfo --json": {
+      "status": "timeout"
+    },
+    "squeue --json": {
+      "status": "timeout"
+    }
+  },
+  "schema": 1,
+  "tools": {
+    "sacct": "26.11.1",
+    "sacctmgr": "26.11.1",
+    "scancel": "26.11.1",
+    "scontrol": "26.11.1",
+    "sinfo": "26.11.1",
+    "squeue": "26.11.1"
+  }
+}

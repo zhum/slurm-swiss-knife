@@ -3,6 +3,7 @@
 import json
 from unittest.mock import MagicMock, patch
 
+import click
 import pytest
 
 from slurm_cli.utils.associations import (
@@ -140,8 +141,10 @@ class TestAssociationUpdate:
 
         mock_run.side_effect = CalledProcessError(1, "cmd", stderr="error")
 
-        # Should not raise, just print error
-        Association.update("nvidia", False, shares="100")
+        # Native failures must reach the CLI as errors.
+        with pytest.raises(click.ClickException) as failure:
+            Association.update("nvidia", False, shares="100")
+        assert "error" in str(failure.value)
 
 
 class TestAssociationDelete:
@@ -747,8 +750,10 @@ class TestAssociationCreate:
             1, "cmd", stderr="User already exists"
         )
 
-        # Should not raise, just print error
-        Association.create("testuser", account="nvidia")
+        # Native failures must reach the CLI as errors.
+        with pytest.raises(click.ClickException) as failure:
+            Association.create("testuser", account="nvidia")
+        assert "User already exists" in str(failure.value)
 
 
 class TestAssociationUpdateVerbose:
@@ -788,5 +793,7 @@ class TestAssociationDeleteEdgeCases:
             1, "cmd", stderr="No associations found"
         )
 
-        # Should not raise, just print error
-        Association.delete(["user=nonexistent"])
+        # Native failures must reach the CLI as errors.
+        with pytest.raises(click.ClickException) as failure:
+            Association.delete(["user=nonexistent"])
+        assert "No associations found" in str(failure.value)

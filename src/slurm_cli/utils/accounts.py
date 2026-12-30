@@ -4,15 +4,17 @@ import json
 import subprocess
 from typing import Any, Dict, List, Optional, Union
 
+import click
 from rich.box import SIMPLE_HEAVY
 from rich.table import Table
 
 from .active import active_accounts
 from .base_resource import BaseSlurmResource
+from .features import parameter_supported, require_write_options, run_slurm
 from .profiles import (
     format_rows,
-    header_kwargs,
     get_profile_config,
+    header_kwargs,
     sort_data,
     sort_hierarchical_data,
 )
@@ -21,6 +23,7 @@ from .utils import console
 # Account configuration options (sacctmgr field names)
 # Note: Flags is read-only (shows status like "Deleted"), not settable
 ACCOUNT_OPTIONS: List[str] = [
+    "TresDecayHalfLife",
     "Cluster",
     # "DefaultQOS",
     "Description",
@@ -65,7 +68,11 @@ class Account(BaseSlurmResource):
     @classmethod
     def generate_autocomplete_options(cls) -> str:
         """Generate bash autocomplete script for account options."""
-        valid_keys = [opt.lower() for opt in ACCOUNT_OPTIONS]
+        valid_keys = [
+            opt.lower()
+            for opt in ACCOUNT_OPTIONS
+            if opt != "TresDecayHalfLife" or parameter_supported("sacctmgr")
+        ]
         filter_opts = " ".join(f"{k}=" for k in valid_keys)
 
         script = f"""
@@ -121,7 +128,7 @@ _slurm_cli_accounts_autocomplete() {{
             args.append(f"{key}={value}")
 
         try:
-            result = subprocess.run(
+            result = run_slurm(
                 args,
                 check=True,
                 capture_output=True,
@@ -186,12 +193,13 @@ _slurm_cli_accounts_autocomplete() {{
             if not dry_run:
                 console.print(f"Updating account: {name}")
 
+        require_write_options("sacctmgr", args[1:])
         if dry_run:
             console.print(f"[yellow]DRY RUN:[/yellow] {' '.join(args)}")
             return
 
         try:
-            result = subprocess.run(
+            result = run_slurm(
                 args,
                 check=True,
                 capture_output=True,
@@ -207,8 +215,14 @@ _slurm_cli_accounts_autocomplete() {{
     @classmethod
     def delete(cls, name: str) -> None:
         """Delete an account."""
-        # TODO: Implement actual account deletion using sacctmgr delete account
+        if not name or not name.strip():
+            raise click.BadParameter("An account name is required")
+        args = ["sacctmgr", "-i", "delete", "account", "where", f"name={name}"]
         console.print(f"Deleting account: {name}")
+        result = run_slurm(args, check=True, capture_output=True, text=True)
+        if result.stdout:
+            console.print(result.stdout)
+        console.print(f"[green]Account '{name}' deleted successfully.[/green]")
 
     # Default column configuration for accounts
     DEFAULT_COLUMNS = [
@@ -387,7 +401,7 @@ _slurm_cli_accounts_autocomplete() {{
         """
         try:
             # Always get JSON output from sacctmgr
-            result = subprocess.run(
+            result = run_slurm(
                 ["sacctmgr", "show", "accounts", "--json"],
                 check=True,
                 capture_output=True,

@@ -1,13 +1,5 @@
 """Configuration constants for Slurm CLI."""
 
-VERBS = {
-    "show": ["ls", "list", "get"],
-    "update": ["set", "modify", "edit"],
-    "create": ["add", "create", "new"],
-    "delete": ["remove", "delete", "rm"],
-    "write_config": ["wconf"],
-}
-
 ROUTES = {
     "get-set": {
         "partitions": {
